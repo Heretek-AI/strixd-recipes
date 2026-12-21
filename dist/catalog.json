@@ -39,6 +39,31 @@
       "artifacts": [
         {
           "kind": "weights",
+          "revision": "4.05bpw_h6_ng6",
+          "source": "hf://turboderp/Qwen3.8-Flash-Next-exl3",
+          "tier": "model_dir"
+        }
+      ],
+      "context_length": 524288,
+      "engine": "crucible-strix-halo",
+      "id": "crucible-strix-halo/flash-next-exl3-4.05bpw",
+      "launch": {
+        "extra_args": [
+          "--speculative"
+        ]
+      },
+      "memory": {
+        "estimated_ram_gib": 108.0,
+        "min_host_ram_gib": 128
+      },
+      "name": "Qwen3.8-Flash-Next EXL3 4.05bpw (crucible-strix-halo)",
+      "revision": "4.05bpw_h6_ng6",
+      "schema": "strixd.recipe.v1"
+    },
+    {
+      "artifacts": [
+        {
+          "kind": "weights",
           "source": "hf://jaedync/qwen4-exl3",
           "tier": "model_dir"
         },

@@ -236,3 +236,79 @@
   18 Recipes, `actionlint` clean). Rebuilding did not change the
   tracked `dist/catalog.json` (SHA-256 unchanged before/after), which
   confirms the published catalog matches the committed one.
+
+## Issue #2 follow-up — `revision` field and required fields
+
+- Decision (Depth-0, 2026-12-21): add an optional `revision` field to the
+  `strixd.recipe.v1` contract everywhere instead of dropping
+  revision-only packs, and tighten `context_length` and
+  `memory.min_host_ram_gib` from optional to required. This resolves the
+  C2 contract observation above and reinstates the dropped
+  `crucible-strix-halo/flash-next-exl3-4.05bpw` Recipe (19 Recipes total).
+- Placement mirrors `sha256`, which already lives at all three levels:
+  top-level `revision` declares the primary weights revision,
+  `artifacts[].revision` pins one artifact source, and a component
+  (`overlays[]` / `drafter` / `vision`) `revision` pins that component
+  source. A source-level revision is authoritative for its source when
+  present; the reinstated Recipe sets both levels to the same value
+  because it has a single repo-level weights artifact. The schema
+  (`$defs/revision`, referenced from all three levels,
+  `additionalProperties: false` unchanged) and the validator
+  (`REVISION_RE` plus `_valid_revision`, allowed-keys sets at all three
+  levels) enforce the identical grammar. The validator also rejects
+  non-string values via an `isinstance(..., str)` guard before matching,
+  and uses `re.fullmatch`, never `re.match` with `$`.
+- Pattern rationale: `revision` is a Hub branch name, tag, or full
+  commit SHA, so the grammar is one or more slash-separated ASCII
+  components, each starting with an alphanumeric and continuing with
+  alphanumerics, `.`, `_`, or `-`, additionally banning `..`, a trailing
+  `.`, and a trailing `.lock`. That charset excludes whitespace and
+  control characters and every git-forbidden punctuation character
+  (`~ ^ : ? * [ \ @`, DEL) by construction, mirrors the strictness of
+  the existing `id` and `source` patterns, and accepts both
+  `4.05bpw_h6_ng6` and a 40-hex commit SHA. Absent `revision` remains
+  valid and means "fetch at the source's default revision" (`main`).
+- Required-field tightening: top-level `required` now includes
+  `context_length`, and `memory.required` is now
+  `["estimated_ram_gib", "min_host_ram_gib"]`, matching the required
+  `u64` fields in `strixd-core::Recipe` / `RecipeMemory`.
+  `min_host_ram_gib` is also tightened from `number` to integer
+  (`minimum: 1` in the schema, positive-`int` in the validator) to match
+  the Rust `u64`. Verified against the stacked C3 tree before relying
+  on it: all 18 existing Recipes already set both fields (integer tiers
+  32/64/128), so no existing Recipe needed editing.
+- Dropped-recipe recovery:
+  `recipes/crucible-strix-halo/flash-next-exl3-4.05bpw.toml` is the
+  verbatim C2 content from commit `06755db` (dropped in `d36e26c`),
+  plus `revision = "4.05bpw_h6_ng6"` at recipe and artifact level.
+  Corroborated against the Hub API at
+  `/revision/4.05bpw_h6_ng6?blobs=true` (commit
+  `55a732e0c4c3d4614bc42b68493bb930d9b02c0a`): nine model shards
+  totalling 67709213431 B, `ngram_embedding.safetensors` 39040193720 B,
+  and `vision_k6.safetensors` 561389181 B (99.94 GiB of safetensors),
+  matching the original C2 notes; the repo `main` branch holds no
+  weights. Repo-level multi-file weights still carry no digest
+  (`sha256` omitted — unverified, per the C2 convention). Context
+  524288, estimated 108.0 GiB, 128 GiB tier, `--speculative` launch, and
+  the `model_dir` weights tier are unchanged from the dropped Recipe.
+- Catalog: `scripts/build-catalog.py` needs no change. It passes parsed
+  Recipe tables through generically (sorted by `id`, sorted JSON keys),
+  so `revision` flows into `dist/catalog.json` automatically once the
+  validator allows the key; the rebuild was verified to carry it.
+- Rust contract mismatch (flagged, not edited here): the sibling
+  `strixd-core::Recipe`, `RecipeArtifact`, and `RecipeComponent` structs
+  have no `revision` field yet and use `deny_unknown_fields`, so the
+  Rust parser will reject the reinstated Recipe until the queued Rust
+  mirror (optional `revision` on the recipe and on
+  artifact/component sources, mirroring `sha256`) lands in `strixd`.
+  Field naming chosen here (`revision` at the same three levels as
+  `sha256`) is intended to match that mirror exactly.
+- Tests: this repo has no Python test harness (`scripts/` holds only
+  the validator and catalog builder, and CI runs only the validator),
+  so no test file was added. The tightening was instead proven with a
+  one-off regression exercise against a real Recipe dict that failed
+  on the pre-change validator (missing `context_length` and missing
+  `min_host_ram_gib` accepted; valid `revision` rejected as an unknown
+  key) and passes after the change: valid revision accepted, absent
+  revision still valid, empty/whitespace/bad-character revisions
+  rejected, and both missing-required cases rejected.

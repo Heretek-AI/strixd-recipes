@@ -27,6 +27,7 @@ RECIPE_KEYS = {
     "name",
     "engine",
     "context_length",
+    "revision",
     "sha256",
     "memory",
     "launch",
@@ -37,11 +38,18 @@ RECIPE_KEYS = {
 }
 MEMORY_KEYS = {"estimated_ram_gib", "min_host_ram_gib"}
 LAUNCH_KEYS = {"extra_args"}
-ARTIFACT_KEYS = {"kind", "tier", "source", "sha256"}
-COMPONENT_KEYS = {"tier", "source", "sha256"}
+ARTIFACT_KEYS = {"kind", "tier", "source", "revision", "sha256"}
+COMPONENT_KEYS = {"tier", "source", "revision", "sha256"}
 
 SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 ID_RE = re.compile(r"^([a-z0-9][a-z0-9._-]*)/([a-z0-9][a-z0-9._-]*)$")
+# Mirrors $defs/revision in schemas/recipe.schema.json: ASCII Hub revision
+# (branch, tag, or commit SHA) of slash-separated components that each start
+# alphanumeric; bans '..', a trailing '.', and a trailing '.lock'.
+REVISION_RE = re.compile(
+    r"^(?!.*\.\.)(?!.*\.$)(?!.*\.lock$)"
+    r"[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*$"
+)
 
 
 def _is_number(value: object) -> bool:
@@ -66,6 +74,14 @@ def _valid_sha256(value: object) -> bool:
     )
 
 
+def _valid_revision(value: object) -> bool:
+    if not isinstance(value, str) or not value:
+        return False
+    if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        return False
+    return REVISION_RE.fullmatch(value) is not None
+
+
 def _valid_source(value: object) -> bool:
     if not isinstance(value, str) or not value:
         return False
@@ -85,6 +101,8 @@ def _check_component(errors: list[str], label: str, comp: object) -> None:
         errors.append(
             f"{label}.source must be a URI with scheme in {list(VALID_SOURCE_SCHEMES)}"
         )
+    if "revision" in comp and not _valid_revision(comp["revision"]):
+        errors.append(f"{label}.revision must be a valid Hub revision name")
     if "sha256" in comp and not _valid_sha256(comp["sha256"]):
         errors.append(f"{label}.sha256 must be a 64-hex digest or null")
     if "tier" in comp and (
@@ -101,7 +119,7 @@ def validate_recipe(
         try:
             with path.open("rb") as f:
                 data = tomllib.load(f)
-        except ValueError as exc:
+        except (ValueError, UnicodeDecodeError) as exc:
             return [f"TOML parse error: {exc}"]
         except OSError as exc:
             return [f"cannot read file: {exc}"]
@@ -145,10 +163,15 @@ def validate_recipe(
                 f"recipe for engine '{engine}' must live under recipes/{engine}/"
             )
 
-    if "context_length" in data:
+    if "context_length" not in data:
+        errors.append("context_length is required and must be a positive integer")
+    else:
         ctx = data["context_length"]
         if not isinstance(ctx, int) or isinstance(ctx, bool) or ctx < 1:
             errors.append("context_length must be a positive integer")
+
+    if "revision" in data and not _valid_revision(data["revision"]):
+        errors.append("revision must be a valid Hub revision name")
 
     if "sha256" in data and not _valid_sha256(data["sha256"]):
         errors.append("sha256 must be a 64-hex digest or null")
@@ -162,10 +185,14 @@ def validate_recipe(
         or mem.get("estimated_ram_gib", 0) <= 0
     ):
         errors.append("memory.estimated_ram_gib must be a positive finite number")
-    if isinstance(mem, dict) and "min_host_ram_gib" in mem:
+    if isinstance(mem, dict) and "min_host_ram_gib" not in mem:
+        errors.append(
+            "memory.min_host_ram_gib is required and must be a positive integer"
+        )
+    elif isinstance(mem, dict):
         min_ram = mem["min_host_ram_gib"]
-        if not _is_number(min_ram) or min_ram <= 0:
-            errors.append("memory.min_host_ram_gib must be a positive finite number")
+        if not isinstance(min_ram, int) or isinstance(min_ram, bool) or min_ram < 1:
+            errors.append("memory.min_host_ram_gib must be a positive integer")
 
     if "launch" in data:
         launch = data["launch"]
@@ -200,6 +227,10 @@ def validate_recipe(
                 errors.append(
                     f"artifacts[{idx}].source must be a URI with scheme in "
                     f"{list(VALID_SOURCE_SCHEMES)}"
+                )
+            if "revision" in art and not _valid_revision(art["revision"]):
+                errors.append(
+                    f"artifacts[{idx}].revision must be a valid Hub revision name"
                 )
             if "sha256" in art and not _valid_sha256(art["sha256"]):
                 errors.append(
@@ -238,7 +269,7 @@ def load_and_validate(
         try:
             with path.open("rb") as f:
                 data = tomllib.load(f)
-        except ValueError as exc:
+        except (ValueError, UnicodeDecodeError) as exc:
             errors_by_path[path] = [f"TOML parse error: {exc}"]
             continue
         except OSError as exc:
