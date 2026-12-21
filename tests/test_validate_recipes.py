@@ -15,7 +15,11 @@ and must never be copied into a real Recipe.
 
 import copy
 import importlib.util
+import json
 import pathlib
+import shutil
+import subprocess
+import sys
 import tempfile
 import textwrap
 import unittest
@@ -703,6 +707,165 @@ class LoadAndValidateTreeTests(unittest.TestCase):
             self.assertTrue(
                 all(not errs for errs in errors_by_path.values()), errors_by_path
             )
+
+
+class ContextAssumptionAdvisoryTests(unittest.TestCase):
+    def test_absent_assumption_warns_but_does_not_fail(self):
+        recipe = valid_recipe()
+        self.assertEqual([], validate(recipe))
+        warnings = validator.recipe_warnings(recipe)
+        self.assertEqual(1, len(warnings), warnings)
+        self.assertIn("absent", warnings[0])
+        self.assertIn("memory.context_assumption", warnings[0])
+
+    def test_below_context_length_warns_naming_both_numbers(self):
+        recipe = valid_recipe()
+        recipe["memory"]["context_assumption"] = 65536
+        self.assertEqual([], validate(recipe))
+        warnings = validator.recipe_warnings(recipe)
+        self.assertEqual(1, len(warnings), warnings)
+        self.assertIn("65536", warnings[0])
+        self.assertIn("131072", warnings[0])
+        self.assertIn("below", warnings[0])
+
+    def test_equal_and_greater_assumption_no_warning(self):
+        for value in (131072, 262144, 524288):
+            recipe = valid_recipe()
+            recipe["memory"]["context_assumption"] = value
+            with self.subTest(value=value):
+                self.assertEqual([], validate(recipe))
+                self.assertEqual([], validator.recipe_warnings(recipe))
+
+    def test_invalid_assumption_fails_and_warnings_do_not_crash(self):
+        for label, value in (
+            ("zero", 0),
+            ("negative", -1),
+            ("fractional float", 1.5),
+            ("whole float", 131072.0),
+            ("bool", True),
+            ("string", "262144"),
+            ("null", None),
+        ):
+            recipe = valid_recipe()
+            recipe["memory"]["context_assumption"] = value
+            with self.subTest(case=label, value=value):
+                errors = validate(recipe)
+                self.assertTrue(
+                    any(
+                        err == "memory.context_assumption must be a positive integer"
+                        for err in errors
+                    ),
+                    errors,
+                )
+                self.assertEqual([], validator.recipe_warnings(recipe))
+
+    def test_non_dict_memory_and_missing_memory_no_warning(self):
+        for label, mutate in (
+            ("string memory", lambda r: r.update(memory="nope")),
+            ("int memory", lambda r: r.update(memory=123)),
+            ("null memory", lambda r: r.update(memory=None)),
+            ("list memory", lambda r: r.update(memory=[])),
+            ("missing memory", lambda r: r.pop("memory")),
+        ):
+            recipe = valid_recipe()
+            mutate(recipe)
+            with self.subTest(case=label):
+                self.assertEqual([], validator.recipe_warnings(recipe))
+
+    def test_valid_assumption_with_invalid_context_length_no_warning(self):
+        for label, value in (
+            ("missing", None),
+            ("zero", 0),
+            ("float", 131072.0),
+            ("bool", True),
+            ("string", "131072"),
+        ):
+            recipe = valid_recipe()
+            recipe["memory"]["context_assumption"] = 65536
+            if label == "missing":
+                del recipe["context_length"]
+            else:
+                recipe["context_length"] = value
+            with self.subTest(case=label, value=value):
+                self.assertEqual([], validator.recipe_warnings(recipe))
+
+    def test_non_dict_data_no_warning(self):
+        self.assertEqual([], validator.recipe_warnings(None))
+        self.assertEqual([], validator.recipe_warnings({}))
+
+
+class ContextAssumptionSchemaParityTests(unittest.TestCase):
+    def test_schema_memory_properties_match_validator_keys(self):
+        schema_path = REPO_ROOT / "schemas" / "recipe.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        memory_schema = schema["properties"]["memory"]
+        self.assertEqual(
+            set(memory_schema["properties"].keys()), set(validator.MEMORY_KEYS)
+        )
+        self.assertIn("context_assumption", memory_schema["properties"])
+        self.assertIn("context_assumption", validator.MEMORY_KEYS)
+        self.assertEqual(
+            ["estimated_ram_gib", "min_host_ram_gib"], memory_schema["required"]
+        )
+        assumption_schema = memory_schema["properties"]["context_assumption"]
+        self.assertEqual("integer", assumption_schema["type"])
+        self.assertEqual(1, assumption_schema["minimum"])
+
+
+class ContextAssumptionCliTests(unittest.TestCase):
+    def _make_tree(self, root: pathlib.Path) -> pathlib.Path:
+        scripts_dir = root / "scripts"
+        scripts_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(
+            REPO_ROOT / "scripts" / "validate-recipes.py",
+            scripts_dir / "validate-recipes.py",
+        )
+        return scripts_dir / "validate-recipes.py"
+
+    def _write_recipe(self, root: pathlib.Path, rel: str, content: str) -> None:
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+    def _run_validator(self, validator_path: pathlib.Path, cwd: pathlib.Path):
+        return subprocess.run(
+            [sys.executable, str(validator_path)],
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_cli_absent_assumption_warns_and_exits_zero(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            validator_path = self._make_tree(root)
+            self._write_recipe(
+                root,
+                "recipes/llama-cpp/advisory-absent.toml",
+                minimal_toml("llama-cpp/advisory-absent", "llama-cpp"),
+            )
+            result = self._run_validator(validator_path, root)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertIn("WARN ", result.stderr)
+            self.assertIn("absent", result.stderr)
+            self.assertIn("Validated 1 recipe(s), failed=0", result.stdout)
+
+    def test_cli_below_context_length_warns_naming_numbers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            validator_path = self._make_tree(root)
+            content = minimal_toml("llama-cpp/advisory-below", "llama-cpp").replace(
+                "min_host_ram_gib = 32\n",
+                "min_host_ram_gib = 32\ncontext_assumption = 65536\n",
+            )
+            self._write_recipe(root, "recipes/llama-cpp/advisory-below.toml", content)
+            result = self._run_validator(validator_path, root)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertIn("WARN ", result.stderr)
+            self.assertIn("65536", result.stderr)
+            self.assertIn("131072", result.stderr)
+            self.assertIn("Validated 1 recipe(s), failed=0", result.stdout)
 
 
 class RealRepoIntegrationTests(unittest.TestCase):

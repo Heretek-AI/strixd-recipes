@@ -49,6 +49,11 @@
           "type": "integer",
           "minimum": 1,
           "description": "Minimum unified RAM required on the Strix Halo host, in GiB. Required integer, matching the u64 field in strixd-core::RecipeMemory."
+        },
+        "context_assumption": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional context length in tokens the estimated_ram_gib footprint was budgeted at (KV headroom included). Advisory only: absence warns that the estimate declares no context budget; a value below context_length warns the estimate may understate KV at the declared context. Never clamps context_length."
         }
       }
     },

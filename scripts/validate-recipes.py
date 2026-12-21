@@ -36,7 +36,7 @@ RECIPE_KEYS = {
     "drafter",
     "vision",
 }
-MEMORY_KEYS = {"estimated_ram_gib", "min_host_ram_gib"}
+MEMORY_KEYS = {"estimated_ram_gib", "min_host_ram_gib", "context_assumption"}
 LAUNCH_KEYS = {"extra_args"}
 ARTIFACT_KEYS = {"kind", "tier", "source", "revision", "sha256"}
 COMPONENT_KEYS = {"tier", "source", "revision", "sha256"}
@@ -58,6 +58,10 @@ def _is_number(value: object) -> bool:
         and not isinstance(value, bool)
         and (isinstance(value, int) or math.isfinite(value))
     )
+
+
+def _is_positive_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
 
 
 def _check_allowed_keys(
@@ -193,6 +197,9 @@ def validate_recipe(
         min_ram = mem["min_host_ram_gib"]
         if not isinstance(min_ram, int) or isinstance(min_ram, bool) or min_ram < 1:
             errors.append("memory.min_host_ram_gib must be a positive integer")
+    if isinstance(mem, dict) and "context_assumption" in mem:
+        if not _is_positive_int(mem["context_assumption"]):
+            errors.append("memory.context_assumption must be a positive integer")
 
     if "launch" in data:
         launch = data["launch"]
@@ -252,6 +259,33 @@ def validate_recipe(
     return errors
 
 
+def recipe_warnings(data: dict) -> list[str]:
+    """Advisory context-budget warnings for a parsed Recipe (never errors)."""
+    if not isinstance(data, dict):
+        return []
+    mem = data.get("memory")
+    if not isinstance(mem, dict):
+        return []
+    if "context_assumption" not in mem:
+        return [
+            "memory.context_assumption is absent: footprint estimate declares "
+            "no context budget (advisory only)"
+        ]
+    assumption = mem["context_assumption"]
+    if not _is_positive_int(assumption):
+        return []
+    context_length = data.get("context_length")
+    if not _is_positive_int(context_length):
+        return []
+    if assumption < context_length:
+        return [
+            f"memory.context_assumption ({assumption}) is below "
+            f"context_length ({context_length}): estimated_ram_gib may "
+            "understate KV cache at the declared context (advisory only)"
+        ]
+    return []
+
+
 def load_and_validate(
     root: pathlib.Path,
 ) -> tuple[list[pathlib.Path], dict[pathlib.Path, dict], dict[pathlib.Path, list[str]]]:
@@ -296,7 +330,7 @@ def load_and_validate(
 
 def main() -> int:
     root = pathlib.Path(__file__).resolve().parent.parent
-    recipe_files, _data, errors_by_path = load_and_validate(root)
+    recipe_files, data_by_path, errors_by_path = load_and_validate(root)
     if not recipe_files:
         print("ERROR: no recipe TOML files found under recipes/", file=sys.stderr)
         return 1
@@ -310,6 +344,10 @@ def main() -> int:
                 print(f"FAIL {path.relative_to(root)}: {err}", file=sys.stderr)
         else:
             print(f"OK   {path.relative_to(root)}")
+        data = data_by_path.get(path)
+        if data is not None:
+            for warning in recipe_warnings(data):
+                print(f"WARN {path.relative_to(root)}: {warning}", file=sys.stderr)
 
     print(f"Validated {len(recipe_files)} recipe(s), failed={failed}")
     return 1 if failed else 0
