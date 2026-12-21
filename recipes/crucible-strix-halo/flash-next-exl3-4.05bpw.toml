@@ -1,0 +1,17 @@
+schema = "strixd.recipe.v1"
+id = "crucible-strix-halo/flash-next-exl3-4.05bpw"
+name = "Qwen3.8-Flash-Next EXL3 4.05bpw (crucible-strix-halo)"
+engine = "crucible-strix-halo"
+context_length = 524288
+
+[memory]
+estimated_ram_gib = 108.0
+min_host_ram_gib = 128
+
+[launch]
+extra_args = ["--speculative"]
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://turboderp/Qwen3.8-Flash-Next-exl3"

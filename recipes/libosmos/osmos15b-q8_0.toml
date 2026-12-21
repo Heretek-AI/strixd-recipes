@@ -1,0 +1,18 @@
+schema = "strixd.recipe.v1"
+id = "libosmos/osmos15b-q8_0"
+name = "osmos15b Q8_0 (libosmos)"
+engine = "libosmos"
+context_length = 524288
+
+[memory]
+estimated_ram_gib = 19.0
+min_host_ram_gib = 32
+
+[launch]
+extra_args = []
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://mrsirg97-rgb/osmos15b/osmos15b-Q8_0.gguf"
+sha256 = "2ada0f2e207871d737ecf60dd6a26e5a5c341c14da48183b4f41092daf96eb3b"

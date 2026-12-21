@@ -28,3 +28,152 @@
 - Gotcha (IMPLEMENTATION_PROMPT §7): `O_DIRECT` Engram/KV artifacts must use
   `tier = "nvme_tier_dir"`, never `model_dir`; `id` stays globally unique in
   `<engine>/<slug>` format.
+
+## Issue #2 (C2)
+
+- 14 new Recipes added (19 total: `libosmos` 4, `project-maya` 4, `gufo` 3,
+  `crucible-strix-halo` 4, `llama-cpp` 4, counting the 5 unchanged starters).
+  `min_host_ram_gib` tiers present: 32 (13 Recipes), 64 (4), 128 (2).
+- Every upstream repo below was re-verified with
+  `curl -s https://huggingface.co/api/models/<owner>/<repo>?blobs=true`
+  (the `turboderp` branch set via the `/refs` and `/tree/<branch>` APIs).
+  A cross-check script compared every file-level `hf://` artifact and
+  component digest in the new Recipes against the API `lfs.sha256` values:
+  27 paths matched, 0 mismatches. Sizes below are API `size` bytes unless
+  stated as GiB (bytes / 2^30). RAM rule used throughout:
+  `estimated_ram_gib` >= weights GiB + KV headroom, and
+  `min_host_ram_gib` is the smallest of 32/64/128 strictly greater than
+  `estimated_ram_gib`. Engram and n-gram artifacts sit in
+  `tier = "nvme_tier_dir"` (`nvme-offload` kind) in the Tier Store and are
+  not counted as resident RAM. Repo-level multi-file weights carry no
+  digest (`sha omitted — unverified`: there is no single-file digest).
+
+### libosmos
+
+- `libosmos/osmos35b-qat`: `mrsirg97-rgb/osmos35b-GGUF/osmos35b-Q2_0-QAT-Q8_0.gguf`
+  (16588982688 B, sha256 `2e2d96f4...45f918` from the API and SHA256SUMS),
+  plus the paired Engram
+  `unsloth/Qwen4-35B-A3B-GGUF/engram/Qwen4-35B-A3B-engram-BF16.gguf_file`
+  (40960917696 B, sha256 `a58ad32b...16a68f` from the API); the osmos35b
+  README states the Engram table is byte-identical to upstream
+  Qwen4-35B-A3B, and the exact path was verified in the unsloth repo.
+  Context 262144. Estimated 20.0 GiB (15.45 GiB weights + headroom),
+  32 GiB tier.
+- `libosmos/osmos15b-q8_0`: `mrsirg97-rgb/osmos15b/osmos15b-Q8_0.gguf`
+  (15971709984 B, sha256 `2ada0f2e...96eb3b` from the API).
+  Context 524288 (512K native, per the repo README).
+  Estimated 19.0 GiB, 32 GiB tier.
+- `libosmos/osmos35b-qat-bf16`: `mrsirg97-rgb/osmos35b-GGUF/osmos35b-Q2_0-QAT-BF16.gguf`
+  (19286014368 B, sha256 `d4ebcb93...32d8115` from the API and SHA256SUMS),
+  single weights artifact. Context 262144. Estimated 22.5 GiB, 32 GiB tier.
+
+### project-maya
+
+- `project-maya/qwen4-fitq-4.0bpw`:
+  `peasantsmith/Qwen4-35B-A3B-FITQ/Qwen4-35B-A3B-FITQ-4.0bpw/model.fitq`
+  (30174578560 B, sha256 `ef91c387...135955` from the API; the upstream
+  `model.fitq.sha256` agrees). One file holds weights, the MTP drafter,
+  and the n-gram table, so it is a single `model_dir` weights artifact.
+  Context 262144 (Qwen4 base length; the FITQ README serve examples use
+  131072). Estimated 33.0 GiB (28.10 GiB + headroom), 64 GiB tier.
+- `project-maya/inkling-2-mini-maya-l`:
+  `peasantsmith/Inkling-2-Mini-Maya-GGUF/Maya-L/Inkling-2-Mini-Maya-L-NVFP4.gguf`
+  (17629759680 B, sha256 `1945d7b2...f54a`), vision component
+  `vision/mmproj-Inkling-2-Mini-BF16.gguf` (641805760 B, sha256
+  `2c165c78...a666e7`), drafter component
+  `drafter/dspark-Inkling-2-Mini-Q8_0.gguf` (402278560 B, sha256
+  `2ec78510...f3773`), all from the API. Context 1048576 (README: up to
+  the 1M-token context). Estimated 21.0 GiB, 32 GiB tier.
+- `project-maya/ling-3.2-air-maya-s`:
+  `peasantsmith/Ling-3.2-air-Maya-GGUF/Ling-3.2-air-Maya-S-IQ2_XXS.gguf`
+  (36912008640 B, sha256 `9fed99fc...0dd74` from the API), vision component
+  `vision/Ling-3.2-air-mmproj-BF16.gguf` (869332480 B, sha256
+  `4a6c6063...17bb`). Context 262144. Estimated 39.0 GiB (34.38 GiB +
+  vision + KV headroom), 64 GiB tier. The larger Maya-M file in the same
+  repo was not used.
+
+### gufo
+
+- `gufo/qwen4-35b-a3b-dflash2`: weights shards
+  `unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf`
+  (24719106144 B, sha256 `df7f699d...1e6`) and
+  `...-00002-of-00002.gguf` (11520258240 B, sha256 `419b9385...dc4b4`),
+  plus drafter component
+  `gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf`
+  (240356608 B, sha256 `a03cca1d...e0cac` from the API, matching the
+  upstream README table). Launch mirrors the starter: `--dflash2`.
+  Context 262144. Estimated 38.0 GiB (33.75 GiB shards + headroom),
+  64 GiB tier.
+- `gufo/qwen3.8-27b`: `unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf`
+  (17659407264 B, sha256 `2a5f3565...1211` from the API). Context 262144.
+  Estimated 20.5 GiB, 32 GiB tier. The MTP file in the same repo
+  (`MTP/mtp-Qwen3.8-27B-Q4_0.gguf`, 1369590656 B) was verified but is not
+  bound as a drafter component in this Recipe.
+- Dropped optional `gufo` Flash-Next Recipe: both upstreams verified
+  (`unsloth/Qwen3.8-Flash-Next-GGUF` UD-Q4_K_XL shards
+  10946618 + 49720539552 + 32803030176 + 28800138432 B, and
+  `incoai/Qwen3.8-Flash-Next-DFlash2-GGUF/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf`
+  362124704 B, sha256 `2f174e59...57ff0`), but the shard total
+  (103.69 GiB including the shared tail shard) sits above the cited
+  91-96 GiB Gufo range and would land on the 128 GiB tier already covered
+  by the crucible-strix-halo Flash-Next EXL3 Recipe below. No recipe
+  substitution was needed to meet the C2 acceptance counts.
+
+### crucible-strix-halo
+
+- `crucible-strix-halo/flash-next-exl3-4.05bpw`: source is the repo-level
+  `hf://turboderp/Qwen3.8-Flash-Next-exl3` (slug encodes the 4.05bpw
+  variant; sha omitted — unverified, multi-file set). The
+  `4.05bpw_h6_ng6` branch was verified via the refs/tree APIs: nine model
+  shards totalling 67709213431 B, `ngram_embedding.safetensors`
+  (39040193720 B), and `vision_k6.safetensors` (561389181 B).
+  Context 524288 (branch README: 262144 native, extensible with YaRN;
+  524288 is the extended serving length). Estimated 108.0 GiB
+  (99.94 GiB of safetensors on that branch + headroom), 128 GiB tier.
+- `crucible-strix-halo/deepseek-v4.1-flash-exl3`: repo-level weights
+  `hf://tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw` (sha omitted —
+  unverified, multi-file set; the 18 model shards total 118028906499 B =
+  109.92 GiB), plus Engram artifacts `engram-00001-of-00002.safetensors`
+  (101535150936 B, sha256 `d2f2b00b...dc7bf`) and
+  `engram-00002-of-00002.safetensors` (101537926640 B, sha256
+  `56f2a0e3...0e9ead`) in `nvme_tier_dir`. Context 1048576.
+  Estimated 118.0 GiB (109.92 GiB weights + headroom), 128 GiB tier.
+- `crucible-strix-halo/qwen4-exl3-5.05bpw`: repo-level weights
+  `hf://ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw` (sha omitted —
+  unverified, multi-file set; the four model shards total 25379047955 B =
+  23.64 GiB), plus `ngram_embedding.safetensors` (20800491560 B, sha256
+  `786bbbd8...3ce5`) in `nvme_tier_dir`. Context 262144.
+  Estimated 28.0 GiB (23.64 GiB weights + headroom; n-gram table resides
+  in the Tier Store), 32 GiB tier.
+
+### llama-cpp
+
+- `llama-cpp/qwen3-32b-q4-k-m`: `Qwen/Qwen3-32B-GGUF/Qwen3-32B-Q4_K_M.gguf`
+  (19762149024 B, sha256 `efd97156...f689` from the API). Context 131072
+  (YaRN): the model card states 32768 natively and 131072 tokens with
+  YaRN, and that card statement is the basis for the 131072 value.
+  Estimated 22.5 GiB, 32 GiB tier.
+- `llama-cpp/qwen2.5-32b-q4-k-m`: five shards
+  `Qwen/Qwen2.5-32B-Instruct-GGUF/qwen2.5-32b-instruct-q4_k_m-0000{1..5}-of-00005.gguf`
+  (3961498272, 3948996064, 3993478688, 3950347744, 3997015616 B;
+  18.49 GiB total; per-shard sha256 values from the API in the Recipe).
+  Context 131072 (YaRN; README: full 32768, up to 131072 with YaRN).
+  Estimated 23.0 GiB, 32 GiB tier (smallest tier that fits, per the
+  RAM rule above).
+- `llama-cpp/qwen2.5-14b-q8-0`: four shards
+  `Qwen/Qwen2.5-14B-Instruct-GGUF/qwen2.5-14b-instruct-q8_0-0000{1..4}-of-00004.gguf`
+  (3975711104, 3953267776, 3986695424, 3785923680 B; 14.62 GiB total;
+  per-shard sha256 values from the API in the Recipe). Context 131072
+  (YaRN, as above). Estimated 18.0 GiB, 32 GiB tier.
+
+### Contract observation (flag for Depth-0, not changed in C2)
+
+- The Rust sibling contract (`strixd-core::Recipe`, with
+  `deny_unknown_fields`) requires `context_length` and
+  `memory.min_host_ram_gib` (a `u64`), and validates source strings
+  against embedded `..` substrings. The JSON schema and the Python
+  validator treat both fields as optional (schema `memory.required` is
+  only `estimated_ram_gib`). Every C2 Recipe therefore sets both fields
+  (integer tiers 32/64/128), so each Recipe satisfies the stricter Rust
+  contract. Aligning the schema/validator optionality with Rust is left
+  for Depth-0; C2 touched no schema, validator, or workflow files.

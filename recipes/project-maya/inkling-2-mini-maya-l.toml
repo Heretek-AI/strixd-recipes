@@ -1,0 +1,28 @@
+schema = "strixd.recipe.v1"
+id = "project-maya/inkling-2-mini-maya-l"
+name = "Inkling-2-Mini Maya-L NVFP4 (project-maya)"
+engine = "project-maya"
+context_length = 1048576
+
+[memory]
+estimated_ram_gib = 21.0
+min_host_ram_gib = 32
+
+[launch]
+extra_args = []
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://peasantsmith/Inkling-2-Mini-Maya-GGUF/Maya-L/Inkling-2-Mini-Maya-L-NVFP4.gguf"
+sha256 = "1945d7b212601f429ef9dc4f6b8208062f3b9f22a1ebbdc1665373f412ebf54a"
+
+[drafter]
+tier = "model_dir"
+source = "hf://peasantsmith/Inkling-2-Mini-Maya-GGUF/drafter/dspark-Inkling-2-Mini-Q8_0.gguf"
+sha256 = "2ec78510da837e8fc3be54a14757a0c5fbd2d8d9e85a0d92853fafdf674f3773"
+
+[vision]
+tier = "model_dir"
+source = "hf://peasantsmith/Inkling-2-Mini-Maya-GGUF/vision/mmproj-Inkling-2-Mini-BF16.gguf"
+sha256 = "2c165c78790e78a3f45a2d1e9e931083e52ee69d45ff2a0dc9c281fdf1a666e7"

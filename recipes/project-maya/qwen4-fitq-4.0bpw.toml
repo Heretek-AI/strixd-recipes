@@ -1,0 +1,18 @@
+schema = "strixd.recipe.v1"
+id = "project-maya/qwen4-fitq-4.0bpw"
+name = "Qwen4-35B-A3B FITQ 4.0bpw (project-maya)"
+engine = "project-maya"
+context_length = 262144
+
+[memory]
+estimated_ram_gib = 33.0
+min_host_ram_gib = 64
+
+[launch]
+extra_args = []
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://peasantsmith/Qwen4-35B-A3B-FITQ/Qwen4-35B-A3B-FITQ-4.0bpw/model.fitq"
+sha256 = "ef91c387f3003f36cdcaab18b8b9fbcbb5e8ffcf02da825b2d0b9f2c6a135955"

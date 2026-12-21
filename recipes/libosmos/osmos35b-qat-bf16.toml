@@ -1,0 +1,18 @@
+schema = "strixd.recipe.v1"
+id = "libosmos/osmos35b-qat-bf16"
+name = "osmos35b Q2_0 QAT BF16 (libosmos)"
+engine = "libosmos"
+context_length = 262144
+
+[memory]
+estimated_ram_gib = 22.5
+min_host_ram_gib = 32
+
+[launch]
+extra_args = []
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://mrsirg97-rgb/osmos35b-GGUF/osmos35b-Q2_0-QAT-BF16.gguf"
+sha256 = "d4ebcb93503a31553413d08b190513711cbab4f4489f6d08a21ee7c3c32d8115"

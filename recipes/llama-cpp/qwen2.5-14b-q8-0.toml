@@ -1,0 +1,36 @@
+schema = "strixd.recipe.v1"
+id = "llama-cpp/qwen2.5-14b-q8-0"
+name = "Qwen2.5-14B-Instruct Q8_0 (llama.cpp)"
+engine = "llama-cpp"
+context_length = 131072
+
+[memory]
+estimated_ram_gib = 18.0
+min_host_ram_gib = 32
+
+[launch]
+extra_args = ["--flash-attn", "on"]
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://Qwen/Qwen2.5-14B-Instruct-GGUF/qwen2.5-14b-instruct-q8_0-00001-of-00004.gguf"
+sha256 = "e09f3aef8f7fee2840d958a993b932133790aacb494af0e7b0014eba5240d9f5"
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://Qwen/Qwen2.5-14B-Instruct-GGUF/qwen2.5-14b-instruct-q8_0-00002-of-00004.gguf"
+sha256 = "fa8ae95d203b6ebcf2e3e8afaa9f400577e706cf3561e47d9eebb317d5642acb"
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://Qwen/Qwen2.5-14B-Instruct-GGUF/qwen2.5-14b-instruct-q8_0-00003-of-00004.gguf"
+sha256 = "b64f5050b3e33293d3ad4d2843a38f8eb418bed16545316f3010c08fcdb0b0c4"
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://Qwen/Qwen2.5-14B-Instruct-GGUF/qwen2.5-14b-instruct-q8_0-00004-of-00004.gguf"
+sha256 = "12e4ce99c972b709a27e7587406393578f6085791bef693dd5834bceb46bbdd6"

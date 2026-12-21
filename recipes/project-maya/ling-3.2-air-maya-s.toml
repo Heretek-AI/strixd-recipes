@@ -1,0 +1,23 @@
+schema = "strixd.recipe.v1"
+id = "project-maya/ling-3.2-air-maya-s"
+name = "Ling-3.2-air Maya-S IQ2_XXS (project-maya)"
+engine = "project-maya"
+context_length = 262144
+
+[memory]
+estimated_ram_gib = 39.0
+min_host_ram_gib = 64
+
+[launch]
+extra_args = []
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://peasantsmith/Ling-3.2-air-Maya-GGUF/Ling-3.2-air-Maya-S-IQ2_XXS.gguf"
+sha256 = "9fed99fc3beff053b96f8ef1cc40bb1b1cf926e201a121803d38f7927f60dd74"
+
+[vision]
+tier = "model_dir"
+source = "hf://peasantsmith/Ling-3.2-air-Maya-GGUF/vision/Ling-3.2-air-mmproj-BF16.gguf"
+sha256 = "4a6c6063070714617b62093baba9dfb040e4bee1f9019be6c81b6a16880117bb"

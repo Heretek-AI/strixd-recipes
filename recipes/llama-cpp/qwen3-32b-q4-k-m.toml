@@ -1,0 +1,18 @@
+schema = "strixd.recipe.v1"
+id = "llama-cpp/qwen3-32b-q4-k-m"
+name = "Qwen3-32B Q4_K_M (llama.cpp)"
+engine = "llama-cpp"
+context_length = 131072
+
+[memory]
+estimated_ram_gib = 22.5
+min_host_ram_gib = 32
+
+[launch]
+extra_args = ["--flash-attn", "on"]
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://Qwen/Qwen3-32B-GGUF/Qwen3-32B-Q4_K_M.gguf"
+sha256 = "efd971561896866f0e910cce52761ca77b1b138090c7f15fe284676d57d1f689"
