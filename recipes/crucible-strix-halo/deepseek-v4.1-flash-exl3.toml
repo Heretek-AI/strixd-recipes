@@ -1,0 +1,29 @@
+schema = "strixd.recipe.v1"
+id = "crucible-strix-halo/deepseek-v4.1-flash-exl3"
+name = "DeepSeek-V4.1-Flash EXL3 1.60bpw (crucible-strix-halo)"
+engine = "crucible-strix-halo"
+context_length = 1048576
+
+[memory]
+estimated_ram_gib = 118.0
+min_host_ram_gib = 128
+
+[launch]
+extra_args = ["--speculative"]
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw"
+
+[[artifacts]]
+kind = "nvme-offload"
+tier = "nvme_tier_dir"
+source = "hf://tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw/engram-00001-of-00002.safetensors"
+sha256 = "d2f2b00b1913d0c508acee1c04051c648ce9dcf4e0328702fc5f0ed4d14dc7bf"
+
+[[artifacts]]
+kind = "nvme-offload"
+tier = "nvme_tier_dir"
+source = "hf://tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw/engram-00002-of-00002.safetensors"
+sha256 = "56f2a0e34e77d02ced3a9a25569283b1836dd0480faeb5c26811d9fdb70e9ead"

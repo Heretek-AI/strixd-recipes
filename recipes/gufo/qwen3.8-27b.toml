@@ -1,0 +1,18 @@
+schema = "strixd.recipe.v1"
+id = "gufo/qwen3.8-27b"
+name = "Qwen3.8-27B UD-Q4_K_XL (gufo)"
+engine = "gufo"
+context_length = 262144
+
+[memory]
+estimated_ram_gib = 20.5
+min_host_ram_gib = 32
+
+[launch]
+extra_args = []
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf"
+sha256 = "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211"

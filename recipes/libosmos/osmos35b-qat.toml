@@ -1,0 +1,24 @@
+schema = "strixd.recipe.v1"
+id = "libosmos/osmos35b-qat"
+name = "osmos35b Q2_0 QAT Q8_0 (libosmos)"
+engine = "libosmos"
+context_length = 262144
+
+[memory]
+estimated_ram_gib = 20.0
+min_host_ram_gib = 32
+
+[launch]
+extra_args = []
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://mrsirg97-rgb/osmos35b-GGUF/osmos35b-Q2_0-QAT-Q8_0.gguf"
+sha256 = "2e2d96f4d6cd6ecd0e9a222da7f87444c830c02d029f2bc7f9066e14ea45f918"
+
+[[artifacts]]
+kind = "nvme-offload"
+tier = "nvme_tier_dir"
+source = "hf://unsloth/Qwen4-35B-A3B-GGUF/engram/Qwen4-35B-A3B-engram-BF16.gguf_file"
+sha256 = "a58ad32bc6398722fb79ea3a67f3cce6ac43888cec3842aefd0e10d52016a68f"

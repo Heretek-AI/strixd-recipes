@@ -1,0 +1,29 @@
+schema = "strixd.recipe.v1"
+id = "gufo/qwen4-35b-a3b-dflash2"
+name = "Qwen4-35B-A3B UD-Q4_K_XL DFlash2 (gufo)"
+engine = "gufo"
+context_length = 262144
+
+[memory]
+estimated_ram_gib = 38.0
+min_host_ram_gib = 64
+
+[launch]
+extra_args = ["--dflash2"]
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+sha256 = "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6"
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"
+sha256 = "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+
+[drafter]
+tier = "model_dir"
+source = "hf://gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf"
+sha256 = "a03cca1d7211e663fd032689fe8c128c7d7e8cb47f19632747875fa75cee0cac"

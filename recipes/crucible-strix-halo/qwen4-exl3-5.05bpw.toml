@@ -1,0 +1,23 @@
+schema = "strixd.recipe.v1"
+id = "crucible-strix-halo/qwen4-exl3-5.05bpw"
+name = "Qwen4-35B-A3B EXL3 5.05bpw (crucible-strix-halo)"
+engine = "crucible-strix-halo"
+context_length = 262144
+
+[memory]
+estimated_ram_gib = 28.0
+min_host_ram_gib = 32
+
+[launch]
+extra_args = ["--speculative"]
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw"
+
+[[artifacts]]
+kind = "nvme-offload"
+tier = "nvme_tier_dir"
+source = "hf://ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw/ngram_embedding.safetensors"
+sha256 = "786bbbd8211bea685b840d3b617390966159608682841322ed17c278550a3ce5"
