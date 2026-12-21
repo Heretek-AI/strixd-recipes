@@ -5,7 +5,7 @@
   "description": "Declarative model Recipe binding model weights (and optional overlays, drafters, vision encoders, or NVMe engrams) to an Engine, expected unified-RAM footprint, and launch flags.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "id", "name", "engine", "memory", "artifacts"],
+  "required": ["schema", "id", "name", "engine", "context_length", "memory", "artifacts"],
   "properties": {
     "schema": {
       "const": "strixd.recipe.v1"
@@ -24,7 +24,12 @@
     },
     "context_length": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "description": "Maximum context length in tokens. Required, matching the u64 field in strixd-core::Recipe."
+    },
+    "revision": {
+      "$ref": "#/$defs/revision",
+      "description": "Optional Hugging Face Hub revision (branch name, tag, or commit SHA) that the primary weights source must be fetched at; mirrors the top-level sha256 placement. A source-level artifacts[].revision or component revision is authoritative for that source when present."
     },
     "sha256": {
       "$ref": "#/$defs/sha256",
@@ -33,7 +38,7 @@
     "memory": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["estimated_ram_gib"],
+      "required": ["estimated_ram_gib", "min_host_ram_gib"],
       "properties": {
         "estimated_ram_gib": {
           "type": "number",
@@ -41,9 +46,9 @@
           "description": "Expected unified-RAM footprint of the Recipe in GiB."
         },
         "min_host_ram_gib": {
-          "type": "number",
-          "exclusiveMinimum": 0,
-          "description": "Minimum unified RAM required on the Strix Halo host, in GiB."
+          "type": "integer",
+          "minimum": 1,
+          "description": "Minimum unified RAM required on the Strix Halo host, in GiB. Required integer, matching the u64 field in strixd-core::RecipeMemory."
         }
       }
     },
@@ -110,6 +115,11 @@
       ],
       "description": "SHA-256 digest verified against Hugging Face Hub metadata or an upstream manifest, or null while unverified."
     },
+    "revision": {
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)(?!.*\\.$)(?!.*\\.lock$)[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*$",
+      "description": "Hugging Face Hub revision (branch name, tag, or full commit SHA) a source must be fetched at, for packs that exist only on a non-main revision. ASCII grammar: one or more slash-separated components, each starting with an alphanumeric and continuing with alphanumerics, '.', '_' or '-'; non-empty, no whitespace or control characters, and no '..', trailing '.', or trailing '.lock' (mirrors git check-ref-format restrictions and the '..' ban applied to sources)."
+    },
     "artifact": {
       "type": "object",
       "additionalProperties": false,
@@ -126,6 +136,10 @@
         "source": {
           "$ref": "#/$defs/source"
         },
+        "revision": {
+          "$ref": "#/$defs/revision",
+          "description": "Optional Hub revision this artifact source must be fetched at; authoritative for this artifact when present."
+        },
         "sha256": {
           "$ref": "#/$defs/sha256"
         }
@@ -141,6 +155,10 @@
         },
         "source": {
           "$ref": "#/$defs/source"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision",
+          "description": "Optional Hub revision this component source must be fetched at; authoritative for this component when present."
         },
         "sha256": {
           "$ref": "#/$defs/sha256"
