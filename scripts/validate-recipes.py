@@ -5,6 +5,7 @@ Stdlib-only (tomllib) so the plain ``python3`` on CI runners can run it;
 rules mirror schemas/recipe.schema.json.
 """
 
+import math
 import pathlib
 import re
 import sys
@@ -20,17 +21,48 @@ VALID_ENGINES = {
 VALID_TIERS = {"model_dir", "nvme_tier_dir"}
 VALID_SOURCE_SCHEMES = ("hf://", "https://", "local://")
 
+RECIPE_KEYS = {
+    "schema",
+    "id",
+    "name",
+    "engine",
+    "context_length",
+    "sha256",
+    "memory",
+    "launch",
+    "artifacts",
+    "overlays",
+    "drafter",
+    "vision",
+}
+MEMORY_KEYS = {"estimated_ram_gib", "min_host_ram_gib"}
+LAUNCH_KEYS = {"extra_args"}
+ARTIFACT_KEYS = {"kind", "tier", "source", "sha256"}
+COMPONENT_KEYS = {"tier", "source", "sha256"}
+
 SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 ID_RE = re.compile(r"^([a-z0-9][a-z0-9._-]*)/([a-z0-9][a-z0-9._-]*)$")
 
 
 def _is_number(value: object) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and (isinstance(value, int) or math.isfinite(value))
+    )
+
+
+def _check_allowed_keys(
+    errors: list[str], label: str, table: dict, allowed: set[str]
+) -> None:
+    unknown = sorted(set(table.keys()) - allowed)
+    if unknown:
+        errors.append(f"{label} contains unknown key(s): {', '.join(unknown)}")
 
 
 def _valid_sha256(value: object) -> bool:
     return value is None or (
-        isinstance(value, str) and SHA256_RE.match(value) is not None
+        isinstance(value, str) and SHA256_RE.fullmatch(value) is not None
     )
 
 
@@ -48,13 +80,16 @@ def _check_component(errors: list[str], label: str, comp: object) -> None:
     if not isinstance(comp, dict):
         errors.append(f"{label} must be a table")
         return
+    _check_allowed_keys(errors, label, comp, COMPONENT_KEYS)
     if not _valid_source(comp.get("source")):
         errors.append(
             f"{label}.source must be a URI with scheme in {list(VALID_SOURCE_SCHEMES)}"
         )
     if "sha256" in comp and not _valid_sha256(comp["sha256"]):
         errors.append(f"{label}.sha256 must be a 64-hex digest or null")
-    if "tier" in comp and comp["tier"] not in VALID_TIERS:
+    if "tier" in comp and (
+        not isinstance(comp["tier"], str) or comp["tier"] not in VALID_TIERS
+    ):
         errors.append(f"{label}.tier must be in {sorted(VALID_TIERS)}")
 
 
@@ -71,6 +106,8 @@ def validate_recipe(
         except OSError as exc:
             return [f"cannot read file: {exc}"]
 
+    _check_allowed_keys(errors, "recipe", data, RECIPE_KEYS)
+
     if data.get("schema") != "strixd.recipe.v1":
         errors.append("schema must be 'strixd.recipe.v1'")
     for key in ("id", "name", "engine"):
@@ -78,23 +115,26 @@ def validate_recipe(
             errors.append(f"missing or invalid string field '{key}'")
 
     engine = data.get("engine")
-    if engine not in VALID_ENGINES:
+    if not isinstance(engine, str) or engine not in VALID_ENGINES:
         errors.append(
             f"invalid engine '{engine}'; expected one of {sorted(VALID_ENGINES)}"
         )
 
     recipe_id = data.get("id")
-    id_match = ID_RE.match(recipe_id) if isinstance(recipe_id, str) else None
+    id_match = ID_RE.fullmatch(recipe_id) if isinstance(recipe_id, str) else None
     if isinstance(recipe_id, str) and recipe_id and id_match is None:
         errors.append("id must be in '<engine>/<slug>' format")
     elif (
-        id_match is not None and engine in VALID_ENGINES and id_match.group(1) != engine
+        id_match is not None
+        and isinstance(engine, str)
+        and engine in VALID_ENGINES
+        and id_match.group(1) != engine
     ):
         errors.append(f"id prefix '{id_match.group(1)}' must match engine '{engine}'")
 
     # Directory must be recipes/<engine>/ (the file's parent directory name,
     # validated relative to the repository root when one is known).
-    if engine in VALID_ENGINES:
+    if isinstance(engine, str) and engine in VALID_ENGINES:
         base = root if root is not None else path.parent.parent.parent
         try:
             rel_parts = path.relative_to(base).parts
@@ -114,27 +154,33 @@ def validate_recipe(
         errors.append("sha256 must be a 64-hex digest or null")
 
     mem = data.get("memory")
+    if isinstance(mem, dict):
+        _check_allowed_keys(errors, "memory", mem, MEMORY_KEYS)
     if (
         not isinstance(mem, dict)
         or not _is_number(mem.get("estimated_ram_gib"))
         or mem.get("estimated_ram_gib", 0) <= 0
     ):
-        errors.append("memory.estimated_ram_gib must be a positive number")
+        errors.append("memory.estimated_ram_gib must be a positive finite number")
     if isinstance(mem, dict) and "min_host_ram_gib" in mem:
         min_ram = mem["min_host_ram_gib"]
         if not _is_number(min_ram) or min_ram <= 0:
-            errors.append("memory.min_host_ram_gib must be a positive number")
+            errors.append("memory.min_host_ram_gib must be a positive finite number")
 
     if "launch" in data:
         launch = data["launch"]
         if not isinstance(launch, dict):
             errors.append("launch must be a table")
-        elif "extra_args" in launch:
-            args = launch["extra_args"]
-            if not isinstance(args, list) or any(
-                not isinstance(arg, str) or not arg for arg in args
-            ):
-                errors.append("launch.extra_args must be a list of non-empty strings")
+        else:
+            _check_allowed_keys(errors, "launch", launch, LAUNCH_KEYS)
+            if "extra_args" in launch:
+                args = launch["extra_args"]
+                if not isinstance(args, list) or any(
+                    not isinstance(arg, str) or not arg for arg in args
+                ):
+                    errors.append(
+                        "launch.extra_args must be a list of non-empty strings"
+                    )
 
     artifacts = data.get("artifacts")
     if not isinstance(artifacts, list) or not artifacts:
@@ -144,7 +190,9 @@ def validate_recipe(
             if not isinstance(art, dict):
                 errors.append(f"artifacts[{idx}] must be a table")
                 continue
-            if art.get("tier") not in VALID_TIERS:
+            _check_allowed_keys(errors, f"artifacts[{idx}]", art, ARTIFACT_KEYS)
+            tier = art.get("tier")
+            if not isinstance(tier, str) or tier not in VALID_TIERS:
                 errors.append(f"artifacts[{idx}].tier must be in {sorted(VALID_TIERS)}")
             if not isinstance(art.get("kind"), str) or not art["kind"]:
                 errors.append(f"artifacts[{idx}].kind must be a non-empty string")
