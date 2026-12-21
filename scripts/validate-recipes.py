@@ -101,7 +101,7 @@ def validate_recipe(
         try:
             with path.open("rb") as f:
                 data = tomllib.load(f)
-        except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
+        except ValueError as exc:
             return [f"TOML parse error: {exc}"]
         except OSError as exc:
             return [f"cannot read file: {exc}"]
@@ -238,7 +238,7 @@ def load_and_validate(
         try:
             with path.open("rb") as f:
                 data = tomllib.load(f)
-        except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
+        except ValueError as exc:
             errors_by_path[path] = [f"TOML parse error: {exc}"]
             continue
         except OSError as exc:
