@@ -179,3 +179,60 @@
   (integer tiers 32/64/128), so each Recipe satisfies the stricter Rust
   contract. Aligning the schema/validator optionality with Rust is left
   for Depth-0; C2 touched no schema, validator, or workflow files.
+
+## Issue #3 (C3)
+
+- Added `.github/workflows/publish-catalog.yml` (`Publish catalog`): on
+  push to `main` only, it checks out the tree, validates every Recipe
+  with `python3 scripts/validate-recipes.py`, rebuilds the catalog with
+  `python3 scripts/build-catalog.py` (which refuses to write output on
+  any validation error), stages the site, and deploys it to GitHub
+  Pages. The scripts are stdlib-only (the validator uses `tomllib`), so
+  the runner's plain `python3` on `ubuntu-24.04` suffices and no
+  `actions/setup-python` step is needed, matching `ci.yml`.
+- Every `uses:` is pinned to a full-length commit SHA with a `# vX.Y.Z`
+  comment (no mutable tags or branches). Each pin was verified against
+  the GitHub API tag object at
+  `repos/<owner>/<repo>/git/ref/tags/<tag>`; all four tags are
+  lightweight and point directly at the commit below (none had moved):
+  - `actions/checkout` v7.0.1 =
+    `3d3c42e5aac5ba805825da76410c181273ba90b1` (same pin as `ci.yml`).
+  - `actions/configure-pages` v6.0.0 =
+    `45bfe0192ca1faeb007ade9deae92b16b8254a0d`.
+  - `actions/upload-pages-artifact` v5.0.1 =
+    `184611a949513b20f61dfa428290541c8711cfdf`.
+  - `actions/deploy-pages` v5.0.1 =
+    `368f82528645a54fb793d4d04e342629a3f51346`.
+- Trigger/permissions rationale: `on: push: branches: [main]` only —
+  publishing happens from the merged result, never from a pull request.
+  Top-level `permissions: contents: read`; the job re-declares
+  `contents: read` and adds only the Pages deployment rights
+  `pages: write` and `id-token: write`. A top-level
+  `concurrency: { group: pages, cancel-in-progress: false }` serializes
+  deployments so two pushes to `main` cannot race a Pages release.
+- Step order follows the official Pages deployment pattern: checkout
+  (`persist-credentials: false`, as in `ci.yml`), validate, build,
+  stage, then `configure-pages` (enables Pages before the upload),
+  `upload-pages-artifact`, and finally `deploy-pages` with
+  `id: deployment`. The job targets the `github-pages` environment
+  whose URL is `steps.deployment.outputs.page_url`.
+- Staging layout: the workflow copies `dist/catalog.json` to
+  `site/catalog.json` and `schemas/recipe.schema.json` to
+  `site/recipe.schema.json`, then uploads `site/` as the Pages
+  artifact. The site root therefore serves `/catalog.json` (the
+  `strixd.catalog.v1` document listing every Recipe across all five
+  Engines, with Tier Store artifacts still described by their
+  `model_dir` / `nvme_tier_dir` tiers) and `/recipe.schema.json`.
+  The staging directory is created only in the workflow (verified
+  locally under `/tmp`); nothing staging-shaped is committed.
+- Follow-up for Depth-0/the repository owner (not a blocker for this
+  change): GitHub Pages must be enabled in the repository settings
+  with "GitHub Actions" as the source. Until then the
+  `configure-pages` / `deploy-pages` steps will fail on push to
+  `main`; this is also stated in the workflow header comment.
+- Verification: the full local gate
+  `python3 scripts/validate-recipes.py && python3 scripts/build-catalog.py && actionlint .github/workflows/*.yml`
+  exited 0 (`Validated 18 recipe(s), failed=0`, catalog rewritten with
+  18 Recipes, `actionlint` clean). Rebuilding did not change the
+  tracked `dist/catalog.json` (SHA-256 unchanged before/after), which
+  confirms the published catalog matches the committed one.
