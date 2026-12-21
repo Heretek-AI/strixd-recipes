@@ -1,0 +1,17 @@
+schema = "strixd.recipe.v1"
+id = "gufo/default-chat"
+name = "Gufo Ryzen AI Default Chat"
+engine = "gufo"
+context_length = 131072
+
+[memory]
+estimated_ram_gib = 16.0
+min_host_ram_gib = 32
+
+[launch]
+extra_args = []
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://gufo-org/default-chat"

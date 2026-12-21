@@ -1,0 +1,22 @@
+schema = "strixd.recipe.v1"
+id = "crucible-strix-halo/qwen4-exl3"
+name = "Qwen4 EXL3 (crucible-strix-halo)"
+engine = "crucible-strix-halo"
+context_length = 262144
+
+[memory]
+estimated_ram_gib = 28.0
+min_host_ram_gib = 64
+
+[launch]
+extra_args = ["--speculative"]
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://jaedync/qwen4-exl3"
+
+[[artifacts]]
+kind = "kv-pool"
+tier = "nvme_tier_dir"
+source = "local://crucible-kv/qwen4-exl3"

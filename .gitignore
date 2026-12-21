@@ -1,0 +1,4 @@
+.scratch/
+lefthook-local.yml
+.claude/settings.local.json
+__pycache__/

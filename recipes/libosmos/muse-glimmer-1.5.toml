@@ -1,0 +1,17 @@
+schema = "strixd.recipe.v1"
+id = "libosmos/muse-glimmer-1.5"
+name = "Meta Muse-Glimmer-1.5-30B (libosmos)"
+engine = "libosmos"
+context_length = 1048576
+
+[memory]
+estimated_ram_gib = 23.1
+min_host_ram_gib = 32
+
+[launch]
+extra_args = ["--dflash2"]
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "hf://mrsirg97-rgb/osmos-packs/muse-glimmer-1.5"
