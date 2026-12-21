@@ -39,29 +39,6 @@
       "artifacts": [
         {
           "kind": "weights",
-          "source": "hf://turboderp/Qwen3.8-Flash-Next-exl3",
-          "tier": "model_dir"
-        }
-      ],
-      "context_length": 524288,
-      "engine": "crucible-strix-halo",
-      "id": "crucible-strix-halo/flash-next-exl3-4.05bpw",
-      "launch": {
-        "extra_args": [
-          "--speculative"
-        ]
-      },
-      "memory": {
-        "estimated_ram_gib": 108.0,
-        "min_host_ram_gib": 128
-      },
-      "name": "Qwen3.8-Flash-Next EXL3 4.05bpw (crucible-strix-halo)",
-      "schema": "strixd.recipe.v1"
-    },
-    {
-      "artifacts": [
-        {
-          "kind": "weights",
           "source": "hf://jaedync/qwen4-exl3",
           "tier": "model_dir"
         },
@@ -273,6 +250,12 @@
           "sha256": "d4ebcb93503a31553413d08b190513711cbab4f4489f6d08a21ee7c3c32d8115",
           "source": "hf://mrsirg97-rgb/osmos35b-GGUF/osmos35b-Q2_0-QAT-BF16.gguf",
           "tier": "model_dir"
+        },
+        {
+          "kind": "nvme-offload",
+          "sha256": "a58ad32bc6398722fb79ea3a67f3cce6ac43888cec3842aefd0e10d52016a68f",
+          "source": "hf://unsloth/Qwen4-35B-A3B-GGUF/engram/Qwen4-35B-A3B-engram-BF16.gguf_file",
+          "tier": "nvme_tier_dir"
         }
       ],
       "context_length": 262144,

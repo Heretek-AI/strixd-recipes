@@ -31,12 +31,11 @@
 
 ## Issue #2 (C2)
 
-- 14 new Recipes added (19 total: `libosmos` 4, `project-maya` 4, `gufo` 3,
-  `crucible-strix-halo` 4, `llama-cpp` 4, counting the 5 unchanged starters).
-  `min_host_ram_gib` tiers present: 32 (13 Recipes), 64 (4), 128 (2).
+- 13 new Recipes added (18 total: `libosmos` 4, `project-maya` 4, `gufo` 3,
+  `crucible-strix-halo` 3, `llama-cpp` 4, counting the 5 unchanged starters).
+  `min_host_ram_gib` tiers present: 32 (13 Recipes), 64 (4), 128 (1).
 - Every upstream repo below was re-verified with
-  `curl -s https://huggingface.co/api/models/<owner>/<repo>?blobs=true`
-  (the `turboderp` branch set via the `/refs` and `/tree/<branch>` APIs).
+  `curl -s https://huggingface.co/api/models/<owner>/<repo>?blobs=true`.
   A cross-check script compared every file-level `hf://` artifact and
   component digest in the new Recipes against the API `lfs.sha256` values:
   27 paths matched, 0 mismatches. Sizes below are API `size` bytes unless
@@ -65,7 +64,8 @@
   Estimated 19.0 GiB, 32 GiB tier.
 - `libosmos/osmos35b-qat-bf16`: `mrsirg97-rgb/osmos35b-GGUF/osmos35b-Q2_0-QAT-BF16.gguf`
   (19286014368 B, sha256 `d4ebcb93...32d8115` from the API and SHA256SUMS),
-  single weights artifact. Context 262144. Estimated 22.5 GiB, 32 GiB tier.
+  plus the same paired Engram as `osmos35b-qat` (the upstream README says
+  either GGUF pairs with it). Context 262144. Estimated 22.5 GiB, 32 GiB tier.
 
 ### project-maya
 
@@ -101,7 +101,8 @@
   plus drafter component
   `gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf`
   (240356608 B, sha256 `a03cca1d...e0cac` from the API, matching the
-  upstream README table). Launch mirrors the starter: `--dflash2`.
+  upstream README table). Launch uses `--dflash2` to engage the drafter
+  component.
   Context 262144. Estimated 38.0 GiB (33.75 GiB shards + headroom),
   64 GiB tier.
 - `gufo/qwen3.8-27b`: `unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf`
@@ -121,15 +122,16 @@
 
 ### crucible-strix-halo
 
-- `crucible-strix-halo/flash-next-exl3-4.05bpw`: source is the repo-level
-  `hf://turboderp/Qwen3.8-Flash-Next-exl3` (slug encodes the 4.05bpw
-  variant; sha omitted — unverified, multi-file set). The
-  `4.05bpw_h6_ng6` branch was verified via the refs/tree APIs: nine model
-  shards totalling 67709213431 B, `ngram_embedding.safetensors`
-  (39040193720 B), and `vision_k6.safetensors` (561389181 B).
-  Context 524288 (branch README: 262144 native, extensible with YaRN;
-  524288 is the extended serving length). Estimated 108.0 GiB
-  (99.94 GiB of safetensors on that branch + headroom), 128 GiB tier.
+- Dropped optional `crucible-strix-halo/flash-next-exl3-4.05bpw`: the
+  `turboderp/Qwen3.8-Flash-Next-exl3` pack lives only on branch
+  `4.05bpw_h6_ng6` (nine model shards totalling 67709213431 B,
+  `ngram_embedding.safetensors` 39040193720 B, `vision_k6.safetensors`
+  561389181 B, verified via `/revision/4.05bpw_h6_ng6?blobs=true`), while
+  the repo `main` branch holds no weights. No `strixd.recipe.v1` source
+  convention encodes a Hub revision, and inventing one (e.g. `@<branch>`
+  in the URI) is out of scope for C2; the recipe is dropped rather than
+  shipped with a bare repo source that resolves to an empty tree.
+  Revisit once a revision encoding is agreed with Depth-0.
 - `crucible-strix-halo/deepseek-v4.1-flash-exl3`: repo-level weights
   `hf://tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw` (sha omitted —
   unverified, multi-file set; the 18 model shards total 118028906499 B =
