@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "strixd.recipe.v1",
+  "title": "strixd.recipe.v1 Recipe",
+  "description": "Declarative model Recipe binding model weights (and optional overlays, drafters, vision encoders, or NVMe engrams) to an Engine, expected unified-RAM footprint, and launch flags.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "name", "engine", "memory", "artifacts"],
+  "properties": {
+    "schema": {
+      "const": "strixd.recipe.v1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$",
+      "description": "Globally unique Recipe ID in <engine>/<slug> format; the engine prefix must match the engine field and the containing directory."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "engine": {
+      "$ref": "#/$defs/engine"
+    },
+    "context_length": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sha256": {
+      "$ref": "#/$defs/sha256",
+      "description": "Optional digest of the primary model weights. Unverified digests must be null, never invented."
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["estimated_ram_gib"],
+      "properties": {
+        "estimated_ram_gib": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Expected unified-RAM footprint of the Recipe in GiB."
+        },
+        "min_host_ram_gib": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Minimum unified RAM required on the Strix Halo host, in GiB."
+        }
+      }
+    },
+    "launch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "extra_args": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    },
+    "overlays": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/component"
+      },
+      "description": "Optional additional weight overlays bound to the primary artifacts."
+    },
+    "drafter": {
+      "$ref": "#/$defs/component",
+      "description": "Optional speculative-decoding drafter model."
+    },
+    "vision": {
+      "$ref": "#/$defs/component",
+      "description": "Optional vision encoder."
+    }
+  },
+  "$defs": {
+    "engine": {
+      "type": "string",
+      "enum": ["libosmos", "project-maya", "gufo", "crucible-strix-halo", "llama-cpp"]
+    },
+    "tier": {
+      "type": "string",
+      "enum": ["model_dir", "nvme_tier_dir"],
+      "description": "model_dir holds general weights; nvme_tier_dir holds O_DIRECT NVMe artifacts such as Engram tables and KV offload pools, which must never be placed in model_dir."
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^(hf://|https://|local://)\\S+$",
+      "description": "Artifact origin URI; scheme must be hf://, https://, or local:// followed by a non-empty, whitespace-free path."
+    },
+    "sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "SHA-256 digest verified against Hugging Face Hub metadata or an upstream manifest, or null while unverified."
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "tier", "source"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "examples": ["weights", "nvme-offload", "kv-pool"]
+        },
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source"],
+      "properties": {
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    }
+  }
+}

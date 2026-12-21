@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
-"""Validate all strixd.recipe.v1 TOML files under recipes/."""
+"""Validate all strixd.recipe.v1 TOML files under recipes/.
+
+Stdlib-only (tomllib) so the plain ``python3`` on CI runners can run it;
+rules mirror schemas/recipe.schema.json.
+"""
+
 import pathlib
+import re
 import sys
 import tomllib
 
@@ -12,12 +18,58 @@ VALID_ENGINES = {
     "llama-cpp",
 }
 VALID_TIERS = {"model_dir", "nvme_tier_dir"}
+VALID_SOURCE_SCHEMES = ("hf://", "https://", "local://")
+
+SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+ID_RE = re.compile(r"^([a-z0-9][a-z0-9._-]*)/([a-z0-9][a-z0-9._-]*)$")
 
 
-def validate_recipe(path: pathlib.Path) -> list[str]:
+def _is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _valid_sha256(value: object) -> bool:
+    return value is None or (
+        isinstance(value, str) and SHA256_RE.match(value) is not None
+    )
+
+
+def _valid_source(value: object) -> bool:
+    if not isinstance(value, str) or not value:
+        return False
+    for scheme in VALID_SOURCE_SCHEMES:
+        if value.startswith(scheme):
+            remainder = value[len(scheme) :]
+            return bool(remainder) and not any(ch.isspace() for ch in value)
+    return False
+
+
+def _check_component(errors: list[str], label: str, comp: object) -> None:
+    if not isinstance(comp, dict):
+        errors.append(f"{label} must be a table")
+        return
+    if not _valid_source(comp.get("source")):
+        errors.append(
+            f"{label}.source must be a URI with scheme in {list(VALID_SOURCE_SCHEMES)}"
+        )
+    if "sha256" in comp and not _valid_sha256(comp["sha256"]):
+        errors.append(f"{label}.sha256 must be a 64-hex digest or null")
+    if "tier" in comp and comp["tier"] not in VALID_TIERS:
+        errors.append(f"{label}.tier must be in {sorted(VALID_TIERS)}")
+
+
+def validate_recipe(
+    path: pathlib.Path, data: dict | None = None, root: pathlib.Path | None = None
+) -> list[str]:
     errors: list[str] = []
-    with path.open("rb") as f:
-        data = tomllib.load(f)
+    if data is None:
+        try:
+            with path.open("rb") as f:
+                data = tomllib.load(f)
+        except tomllib.TOMLDecodeError as exc:
+            return [f"TOML parse error: {exc}"]
+        except OSError as exc:
+            return [f"cannot read file: {exc}"]
 
     if data.get("schema") != "strixd.recipe.v1":
         errors.append("schema must be 'strixd.recipe.v1'")
@@ -27,11 +79,62 @@ def validate_recipe(path: pathlib.Path) -> list[str]:
 
     engine = data.get("engine")
     if engine not in VALID_ENGINES:
-        errors.append(f"invalid engine '{engine}'; expected one of {sorted(VALID_ENGINES)}")
+        errors.append(
+            f"invalid engine '{engine}'; expected one of {sorted(VALID_ENGINES)}"
+        )
+
+    recipe_id = data.get("id")
+    id_match = ID_RE.match(recipe_id) if isinstance(recipe_id, str) else None
+    if isinstance(recipe_id, str) and recipe_id and id_match is None:
+        errors.append("id must be in '<engine>/<slug>' format")
+    elif (
+        id_match is not None and engine in VALID_ENGINES and id_match.group(1) != engine
+    ):
+        errors.append(f"id prefix '{id_match.group(1)}' must match engine '{engine}'")
+
+    # Directory must be recipes/<engine>/ (the file's parent directory name,
+    # validated relative to the repository root when one is known).
+    if engine in VALID_ENGINES:
+        base = root if root is not None else path.parent.parent.parent
+        try:
+            rel_parts = path.relative_to(base).parts
+        except ValueError:
+            rel_parts = path.parts
+        if len(rel_parts) < 3 or rel_parts[0] != "recipes" or rel_parts[1] != engine:
+            errors.append(
+                f"recipe for engine '{engine}' must live under recipes/{engine}/"
+            )
+
+    if "context_length" in data:
+        ctx = data["context_length"]
+        if not isinstance(ctx, int) or isinstance(ctx, bool) or ctx < 1:
+            errors.append("context_length must be a positive integer")
+
+    if "sha256" in data and not _valid_sha256(data["sha256"]):
+        errors.append("sha256 must be a 64-hex digest or null")
 
     mem = data.get("memory")
-    if not isinstance(mem, dict) or not isinstance(mem.get("estimated_ram_gib"), (int, float)):
-        errors.append("memory.estimated_ram_gib must be a number")
+    if (
+        not isinstance(mem, dict)
+        or not _is_number(mem.get("estimated_ram_gib"))
+        or mem.get("estimated_ram_gib", 0) <= 0
+    ):
+        errors.append("memory.estimated_ram_gib must be a positive number")
+    if isinstance(mem, dict) and "min_host_ram_gib" in mem:
+        min_ram = mem["min_host_ram_gib"]
+        if not _is_number(min_ram) or min_ram <= 0:
+            errors.append("memory.min_host_ram_gib must be a positive number")
+
+    if "launch" in data:
+        launch = data["launch"]
+        if not isinstance(launch, dict):
+            errors.append("launch must be a table")
+        elif "extra_args" in launch:
+            args = launch["extra_args"]
+            if not isinstance(args, list) or any(
+                not isinstance(arg, str) or not arg for arg in args
+            ):
+                errors.append("launch.extra_args must be a list of non-empty strings")
 
     artifacts = data.get("artifacts")
     if not isinstance(artifacts, list) or not artifacts:
@@ -45,22 +148,83 @@ def validate_recipe(path: pathlib.Path) -> list[str]:
                 errors.append(f"artifacts[{idx}].tier must be in {sorted(VALID_TIERS)}")
             if not isinstance(art.get("kind"), str) or not art["kind"]:
                 errors.append(f"artifacts[{idx}].kind must be a non-empty string")
-            if not isinstance(art.get("source"), str) or not art["source"]:
-                errors.append(f"artifacts[{idx}].source must be a non-empty string")
+            if not _valid_source(art.get("source")):
+                errors.append(
+                    f"artifacts[{idx}].source must be a URI with scheme in "
+                    f"{list(VALID_SOURCE_SCHEMES)}"
+                )
+            if "sha256" in art and not _valid_sha256(art["sha256"]):
+                errors.append(
+                    f"artifacts[{idx}].sha256 must be a 64-hex digest or null"
+                )
+
+    if "overlays" in data:
+        overlays = data["overlays"]
+        if not isinstance(overlays, list):
+            errors.append("overlays must be a list of tables")
+        else:
+            for idx, overlay in enumerate(overlays):
+                _check_component(errors, f"overlays[{idx}]", overlay)
+
+    for key in ("drafter", "vision"):
+        if key in data:
+            _check_component(errors, key, data[key])
 
     return errors
 
 
+def load_and_validate(
+    root: pathlib.Path,
+) -> tuple[list[pathlib.Path], dict[pathlib.Path, dict], dict[pathlib.Path, list[str]]]:
+    """Parse and validate every recipe under ``root/recipes``.
+
+    Returns (files, parsed_data_by_path, errors_by_path). Duplicate ``id``
+    values are reported on every file involved in the collision.
+    """
+    recipe_files = sorted((root / "recipes").rglob("*.toml"))
+    data_by_path: dict[pathlib.Path, dict] = {}
+    errors_by_path: dict[pathlib.Path, list[str]] = {}
+    ids_seen: dict[str, list[pathlib.Path]] = {}
+
+    for path in recipe_files:
+        try:
+            with path.open("rb") as f:
+                data = tomllib.load(f)
+        except tomllib.TOMLDecodeError as exc:
+            errors_by_path[path] = [f"TOML parse error: {exc}"]
+            continue
+        except OSError as exc:
+            errors_by_path[path] = [f"cannot read file: {exc}"]
+            continue
+        data_by_path[path] = data
+        errors_by_path[path] = validate_recipe(path, data, root=root)
+        recipe_id = data.get("id")
+        if isinstance(recipe_id, str) and recipe_id:
+            ids_seen.setdefault(recipe_id, []).append(path)
+
+    for recipe_id, paths in ids_seen.items():
+        if len(paths) > 1:
+            for path in paths:
+                others = ", ".join(
+                    str(p.relative_to(root)) for p in paths if p is not path
+                )
+                errors_by_path[path].append(
+                    f"duplicate id '{recipe_id}' (also in: {others})"
+                )
+
+    return recipe_files, data_by_path, errors_by_path
+
+
 def main() -> int:
     root = pathlib.Path(__file__).resolve().parent.parent
-    recipe_files = sorted((root / "recipes").rglob("*.toml"))
+    recipe_files, _data, errors_by_path = load_and_validate(root)
     if not recipe_files:
         print("ERROR: no recipe TOML files found under recipes/", file=sys.stderr)
         return 1
 
     failed = 0
     for path in recipe_files:
-        errs = validate_recipe(path)
+        errs = errors_by_path.get(path, [])
         if errs:
             failed += 1
             for err in errs:
