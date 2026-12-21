@@ -7,6 +7,7 @@ context_length = 1048576
 [memory]
 estimated_ram_gib = 21.0
 min_host_ram_gib = 32
+source = "estimated"
 
 [launch]
 extra_args = []

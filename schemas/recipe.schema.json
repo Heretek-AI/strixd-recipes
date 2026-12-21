@@ -54,8 +54,28 @@
           "type": "integer",
           "minimum": 1,
           "description": "Optional context length in tokens the estimated_ram_gib footprint was budgeted at (KV headroom included). Advisory only: absence warns that the estimate declares no context budget; a value below context_length warns the estimate may understate KV at the declared context. Never clamps context_length."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["measured", "vendor", "estimated"],
+          "default": "estimated",
+          "description": "Provenance of estimated_ram_gib: measured on hardware, vendor-declared, or estimated (default when absent)."
+        },
+        "measured_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO calendar date (YYYY-MM-DD) the footprint was measured at. Required when source is \"measured\" (enforced here and by the Python validator)."
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {"source": {"const": "measured"}},
+            "required": ["source"]
+          },
+          "then": {"required": ["measured_on"]}
+        }
+      ]
     },
     "launch": {
       "type": "object",

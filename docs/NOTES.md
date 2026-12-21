@@ -488,3 +488,117 @@
 - Not verified: GitHub Actions CI (no push/PR from this change; the
   Depth-1 lead owns commit/push/PR) and the sibling Rust mirror,
   which needs the `strixd` core slice described above.
+
+## Issue #11 (S-39) recipes slice — footprint provenance
+
+- Semantics: `memory.source` records the provenance of
+  `estimated_ram_gib` — `measured` (measured on hardware), `vendor`
+  (vendor-declared), or `estimated`. Absent `source` means
+  `estimated` (schema `default: "estimated"`; back-compatible, no
+  error). `memory.measured_on` is the ISO calendar date
+  (`YYYY-MM-DD`) the footprint was measured at; it is required when
+  `source` is `measured`, and allowed with any other or absent
+  `source` provided it is still a valid calendar date.
+- Schema/validator: `schemas/recipe.schema.json` gains
+  `memory.properties.source` (`enum: ["measured", "vendor",
+  "estimated"]`, `default: "estimated"`) and
+  `memory.properties.measured_on` (`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`),
+  plus an `allOf` if/then requiring `measured_on` when
+  `source == "measured"`. `memory.required` stays exactly
+  `["estimated_ram_gib", "min_host_ram_gib"]` and
+  `additionalProperties: false` is untouched. The validator adds
+  `source`/`measured_on` to `MEMORY_KEYS` and `FOOTPRINT_SOURCES =
+  {"measured", "vendor", "estimated"}`; a present `source` must be a
+  string in that set (`memory.source must be one of ['estimated',
+  'measured', 'vendor']`), a present `measured_on` must be a string
+  matching `^\d{4}-\d{2}-\d{2}$` via `re.fullmatch` and a real
+  calendar date via `datetime.date.fromisoformat` (guarded by
+  `ValueError`; non-string rejected first) else
+  `memory.measured_on must be a YYYY-MM-DD date`, and
+  `source == "measured"` without `measured_on` errors with
+  `memory.measured_on is required when memory.source is 'measured'`.
+  Existing error messages and required fields are unchanged.
+- Backfill: all 19 Recipes gain `source = "estimated"` in `[memory]`
+  (after `min_host_ram_gib`, scripted edit verified to change each
+  file exactly once with TOML still parsing; no `measured_on`, no
+  peak fields anywhere). This is truthful, not a relabel: per the
+  Issue #2 (C2) derivations above, every `estimated_ram_gib` here is
+  weights GiB plus headroom, not a hardware measurement.
+- `peak_gtt_gib` / `peak_vram_gib` exclusion: neither field is added
+  to the schema, validator, any Recipe, or the catalog in this
+  slice. Per synthesis S-39 those are bench-record fields (S-37) and
+  Recipe peak fields land only on an editor decision; none has been
+  relayed, so the seam is documented here and no Recipe lands with
+  invented peak numbers.
+- Catalog: `scripts/build-catalog.py` is unchanged (it passes parsed
+  Recipe tables through generically); the rebuild carries
+  `memory.source` into the tracked `dist/catalog.json` (19 Recipes),
+  which belongs in this same change as schema + validator + Recipes.
+- Single schema owner (this repo's slice): schema↔validator parity
+  is now machine-checked in one comprehensive test (top-level
+  properties == `RECIPE_KEYS`, `memory.properties` == `MEMORY_KEYS`,
+  `launch.properties` == `LAUNCH_KEYS`,
+  `$defs/artifact.properties` == `ARTIFACT_KEYS`,
+  `$defs/component.properties` == `COMPONENT_KEYS`,
+  `$defs/engine.enum` == `VALID_ENGINES` as sets,
+  `$defs/tier.enum` == `VALID_TIERS` as sets, `memory.source.enum`
+  == `FOOTPRINT_SOURCES`, `memory.required` unchanged; the S-36
+  parity test is folded into this test, not duplicated). Rust-side
+  schema generation from this repo is blocked: the sibling
+  `strixd-core` has no `schemars` dependency (verified absent on
+  `origin/main`, `Cargo.toml` grep count 0) and its `RecipeMemory`
+  is `deny_unknown_fields` with only `estimated_ram_gib` +
+  `min_host_ram_gib` (verified read-only on `origin/main`). The
+  sibling was not edited.
+- Rust mirror diff for Depth-0 (flagged, not applied here):
+
+  ```rust
+  pub enum FootprintSource { Measured, Vendor, Estimated } // serde snake_case, Default = Estimated
+  // in RecipeMemory:
+  #[serde(default, skip_serializing_if = "is_estimated")] pub source: FootprintSource,  // naming is sibling's choice; field names source/measured_on exact
+  #[serde(default, skip_serializing_if = "Option::is_none")] pub measured_on: Option<String>,
+  ```
+
+  plus `validate()`: `source == Measured` requires `measured_on`
+  present and a valid `YYYY-MM-DD` calendar date.
+- RISK, stated plainly: until that Rust mirror lands, `strixd-core`
+  `deny_unknown_fields` rejects the backfilled Recipes and catalog
+  (`source` is an unknown field there). Depth-0 must sequence the
+  mirror with this stack landing (precedent: the `revision` field
+  in the Issue #2 follow-up above).
+- Tests: `tests/test_validate_recipes.py` gains
+  `FootprintProvenanceTests` (each enum value and absent `source`
+  pass; `guessed`/`Measured`/`123`/`True` fail with the source
+  error; `measured` + `2026-12-21` and leap-valid `2024-02-29`
+  pass; `measured` without `measured_on` fails asserting the
+  required-message substring; `2026-13-01`, `2026-02-30`,
+  `2023-02-29`, `21-12-2026`, `2026/12/21`, `20261221`, `""` fail
+  as dates; valid `measured_on` with estimated/vendor/absent
+  `source` passes), the folded comprehensive parity test above, and
+  a real-tree case (`load_and_validate` on the repo root: no errors
+  and every parsed Recipe `memory.source == "estimated"`).
+  Regression proof: the measured-without-date test was run in a
+  scratch copy against the pre-change validator from `HEAD` and
+  failed as expected (`AssertionError ... : ['memory contains
+  unknown key(s): source']`, `Ran 1 test` / `FAILED (failures=1)`)
+  — the pre-change code emits only the generic unknown-key error,
+  never the new required-message — and passes after the change. No
+  tracked files were touched by the scratch run.
+- Commands run locally (verbatim results, trimmed):
+  - `python3 scripts/validate-recipes.py` → exit 0; stdout tail
+    `Validated 19 recipe(s), failed=0`; stderr 19 `WARN` lines
+    (the S-36 `context_assumption` advisories, expected and
+    unchanged)
+  - `python3 scripts/build-catalog.py` →
+    `Wrote dist/catalog.json with 19 recipe(s)` (exit 0)
+  - `python3 -m unittest discover -s tests -v` →
+    `Ran 70 tests` / `OK` (63 prior + 6 footprint provenance + 1
+    real-tree estimated-source; parity folded, not duplicated)
+  - `actionlint .github/workflows/*.yml` → exit 0, no output
+  - `python3 -m json.tool schemas/recipe.schema.json` → exit 0
+  - `jq` on `dist/catalog.json`: 19 Recipes, every
+    `memory.source == "estimated"`, no `measured_on`/`peak_*` keys
+    → `true`, exit 0; unique sources `["estimated"]`
+- Not verified: GitHub Actions CI (no push/PR from this change; the
+  Depth-1 lead owns commit/push/PR) and the sibling Rust mirror,
+  which needs the `strixd` core slice described above.
