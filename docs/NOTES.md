@@ -602,3 +602,219 @@
 - Not verified: GitHub Actions CI (no push/PR from this change; the
   Depth-1 lead owns commit/push/PR) and the sibling Rust mirror,
   which needs the `strixd` core slice described above.
+
+## Issue #9 (S-26) dual-publish phase — `strixd.tune.v1`
+
+- Phase boundary (hard): dual-publish only, per ADR-0005 (accepted by
+  the Depth-0 relay for this phase; the sibling ADR file itself is
+  read-only here and was not edited). `strixd.recipe.v1` does **not**
+  slim in this phase: `context_length` and `launch` stay required and
+  present in every Recipe exactly as before. No Recipe gains
+  `tune_ref` (the binding is **Assignment**-phase work, S-25/S-27).
+  `dist/catalog.json` (`strixd.catalog.v1`) stays byte-identical:
+  SHA-256 `6bd5ad5558b1eb7026e7c2bfe30bb3385db1e7e8d8352577dddeba444f8cabfa`
+  before this change (on the stacked `cf9a76a` tree) and after,
+  verified by rebuild (`git diff` shows no change to that file).
+- Decisions relayed with ADR-0005 Q2/Q6/Q7: `launch.sentinel` moves to
+  the **Tune** (per-launch readiness strictness); Tune `engine` is
+  nullable-any (`null` = any **Engine**); `tunes[]` lives inside
+  `strixd.catalog.v2` (not a separate tune catalog);
+  `extra_args` override as replace-whole-vector (never token-merge)
+  is S-27 **Assignment** semantics — this slice only carries the
+  field, no merge is implemented here; `/v1/models` identity through
+  an **Assignment** is strixd-side, not recipes; the reserved toggle
+  names `vision`, `speculation`, `enable_thinking` are adopted
+  names-only (semantics specced in S-26/S-27 tune work; they carry
+  no behavior in this phase, default `false`).
+- Glossary: ADR-0005 "Proposed glossary diff" applied exactly —
+  **Recipe** definition slimmed (no launch flags),
+  **Tune** and **Assignment** entries inserted after **Recipe** and
+  before **Slot** (unchanged), **Route** definition now "one
+  **Assignment**". Resulting `GLOSSARY.md` SHA-256:
+  `ce55f6f172c8dcb5ce7a56b58753472d5aad4bfc40e8d1f515e3c903daf5c04e`.
+  No local drift pin exists in this repo (verified: no glossary
+  references in `tests/`, `scripts/`, `.github/`, or `lefthook.yml`),
+  so no pin was invented or updated here; unseen sibling pins are
+  Depth-0/lockstep work.
+- Schemas (additive only on `recipe.v1`; `required` lists unchanged):
+  `schemas/recipe.schema.json` gains top-level `tune_ref`
+  (`^[a-z0-9][a-z0-9._-]*$`, "Optional interim binding to a
+  `strixd.tune.v1` Tune id (dual-publish phase; removed at slim
+  break).") and `launch.sentinel` (`boolean`, default `false`).
+  New `schemas/tune.schema.json` (`strixd.tune.v1`,
+  `additionalProperties: false`, required
+  `[schema, id, name, context_length]`): `id` is a single-segment
+  slug `^[a-z0-9][a-z0-9._-]*$` (no slash — deliberately unlike the
+  **Recipe** `<engine>/<slug>` id); `engine` is anyOf the 5-value
+  Engine enum or `null` ("null = any Engine") and is **not** in
+  `required` (see TOML encoding below); `launch` is optional
+  (absent = defaults) with `extra_args` (array of non-empty strings,
+  default `[]`) and `sentinel` (`boolean`, default `false`); the
+  three reserved toggles are `boolean`, default `false`.
+- TOML `engine` encoding (load-bearing): TOML has no null, so in TOML
+  an absent `engine` key is exactly `null`/any-**Engine**. The
+  JSON-schema `required` list therefore omits `engine` while still
+  allowing explicit `null` for JSON emitters; the Python validator
+  accepts absent and `None` alike and rejects any other non-enum
+  value. This is stated in the Tune schema description ("in TOML,
+  omit engine for null/any Engine") and pinned by tests
+  (absent → valid, `null` → valid, `"libosmos"` → valid,
+  `"bogus"` → error).
+- Validator (`scripts/validate-recipes.py`): `LAUNCH_KEYS =
+  {"extra_args", "sentinel"}` (sentinel relief — `launch.sentinel`
+  is now allowed in recipe.v1 too, validation-only; S-04 flagged
+  `LAUNCH_KEYS` missing it; if present it must be a `bool` exactly,
+  `0`/`1` rejected, else `launch.sentinel must be a boolean`).
+  `RECIPE_KEYS` gains `tune_ref` (present → string matching the Tune
+  slug via `re.fullmatch`, else `tune_ref must be a Tune id slug`;
+  never backfilled onto the 19 Recipes). New `TUNE_KEYS`,
+  `TUNE_LAUNCH_KEYS = {"extra_args", "sentinel"}`, `TUNE_ID_RE`, and
+  `validate_tune(data, path=None)` mirroring `validate_recipe`
+  discipline (allowed keys, schema const, slug id, non-empty name,
+  engine absent/`null`/enum, positive-int `context_length` with
+  bool rejected, launch table/keys/`extra_args`/sentinel, reserved
+  toggles bool-if-present). `load_and_validate` now also globs
+  `tunes/*.toml` (missing `tunes/` dir = empty, tolerant), parses
+  with the same TOML error handling, and returns the 6-tuple
+  `(recipe_files, data_by_path, errors_by_path, tune_files,
+  tune_data_by_path, tune_errors_by_path)` — `build-catalog.py` and
+  all test callers updated accordingly. Cross-file checks:
+  (a) duplicate Tune ids reported on every colliding tune file,
+  like duplicate Recipe ids; (b) every Recipe `tune_ref` must
+  resolve to an existing Tune id (unresolved → error on the Recipe
+  naming `tune_ref` and the missing id; active only when `tune_ref`
+  is present, hence inert on the real tree today); (c) advisory
+  only — new pure `tune_warnings(recipe, tune)`: when a bound Tune's
+  `context_length` exceeds the Recipe's present
+  `memory.context_assumption`, `main()` prints a `WARN` (never an
+  error, never a clamp). Summary-line decision: the first line
+  stays exactly `Validated N recipe(s), failed=F` (N and F count
+  Recipes only, format unchanged for downstream readers); a second
+  line `Validated M tune(s), failed=TF` is added, and the exit code
+  is 1 when either count failed. Tune `FAIL` lines use the relative
+  `tunes/<file>` path.
+- Tune backfill (`tunes/`, flat — Tune ids are single-segment, no
+  Engine directories; filename `<tune-id>.toml`): 19 files, one per
+  Recipe, generated by a one-off script (not committed) that asserts
+  every derived value equals its source Recipe. Slug rule:
+  `<engine>-<recipe-slug>`, i.e. the Recipe `id` with `/` replaced
+  by `-` (e.g. `libosmos/osmos35b-qat` → `libosmos-osmos35b-qat`);
+  all 19 distinct (incl. `crucible-strix-halo-qwen4-exl3` vs
+  `crucible-strix-halo-qwen4-exl3-5.05bpw`). Content: `name` = Recipe
+  `name` verbatim (deterministic and lossless; a Tune sharing its
+  Recipe's name is intentional this phase), `engine` omitted
+  (`null`/any — no Recipe-specific reason is documented to pin an
+  Engine, so derivatives set null), `context_length` verbatim,
+  `[launch] extra_args` verbatim copy (even when `[]`),
+  `launch.sentinel = false` explicitly, and no reserved toggles
+  written (absence = default `false`). Field order: `schema, id,
+  name, context_length`, then `[launch]`.
+- Catalog dual-publish (`scripts/build-catalog.py`):
+  `dist/catalog.json` (v1) is built by the unchanged path (same
+  parsed Recipe dicts — `tune_ref` absent in all 19 — same
+  `json.dumps(indent=2, sort_keys=True) + "\n"`), so its bytes and
+  SHA-256 above are unchanged. New `dist/catalog-v2.json` =
+  `{"schema": "strixd.catalog.v2", "recipes": [...same Recipe
+  dicts...], "tunes": [...Tune dicts sorted by Tune id...]}` with
+  the same dumps settings. The builder refuses (exit 1, writes
+  neither file) on any validation error including Tunes, and its
+  print line mentions both files and both counts. The publish
+  workflow (`.github/workflows/publish-catalog.yml`) stages
+  `dist/catalog-v2.json` → `site/catalog-v2.json` and
+  `schemas/tune.schema.json` → `site/tune.schema.json` alongside the
+  existing staging (header comment updated: the site serves
+  `/catalog.json`, `/catalog-v2.json`, `/recipe.schema.json`,
+  `/tune.schema.json`); pinned actions/permissions/triggers are
+  unchanged, only the staging step and comment changed. `ci.yml`
+  needs no change: its validate step now covers Tunes via the
+  validator `main()`, and its unit-test step runs the extended
+  suite (verified `actionlint`-clean).
+- Rust mirror diffs for Depth-0 (flagged, not applied here; the
+  sibling is read-only in this slice, and its `Recipe`/
+  `deny_unknown_fields` parser will reject `tune_ref`,
+  `launch.sentinel`, and any `tunes[]` until this lands — sequence
+  with ADR-0005 Q7: strixd reads v1+v2 first):
+
+  ```rust
+  // NEW strixd.tune.v1 type (mirrors schemas/tune.schema.json exactly;
+  // engine Option = null/any Engine, absent in TOML = null):
+  pub struct Tune {
+      pub id: String,
+      pub name: String,
+      #[serde(default, skip_serializing_if = "Option::is_none")]
+      pub engine: Option<Engine>,
+      pub context_length: u64,
+      #[serde(default)] pub launch: TuneLaunch,
+      #[serde(default, skip_serializing_if = "Option::is_none")]
+      pub vision: Option<bool>,
+      #[serde(default, skip_serializing_if = "Option::is_none")]
+      pub speculation: Option<bool>,
+      #[serde(default, skip_serializing_if = "Option::is_none")]
+      pub enable_thinking: Option<bool>,
+  }
+  #[derive(Default)]
+  pub struct TuneLaunch {
+      #[serde(default)] pub extra_args: Vec<String>,
+      #[serde(default)] pub sentinel: bool,
+  }
+  // Recipe (additive in dual-publish; removed/changed at slim break):
+  //   #[serde(default, skip_serializing_if = "Option::is_none")]
+  //   pub tune_ref: Option<String>,
+  // RecipeLaunch: #[serde(default)] pub sentinel: bool,
+  // Catalog v2 reader (strixd Phase 1, ADR-0005 Q7 step 1):
+  pub struct CatalogV2 {
+      pub schema: String, // "strixd.catalog.v2"
+      pub recipes: Vec<Recipe>,
+      pub tunes: Vec<Tune>,
+  }
+  ```
+
+- Tests: `tests/test_validate_recipes.py` gains Tune gates (minimal
+  engine-absent and full valid; unknown key, bad schema const,
+  slash/bad slug id, empty name, bogus engine, `context_length`
+  0/float/bool, sentinel `1`/`"true"`, empty-string `extra_args`
+  element, non-bool toggles), Recipe `tune_ref` valid/bad-pattern
+  and `launch.sentinel` gates, cross-file cases (duplicate Tune ids,
+  unresolved `tune_ref`, resolved passes, missing-`tunes/` tolerant,
+  Tune TOML parse error), `tune_warnings` unit cases, tune CLI
+  cases (second summary line, invalid tune exits 1 with
+  `FAIL tunes/…`, bound-tune-above-assumption `WARN`),
+  Tune/recipe schema-parity guards (Tune props == `TUNE_KEYS`,
+  launch props == `TUNE_LAUNCH_KEYS`, Engine enum ==
+  `VALID_ENGINES`, `engine` not required but `null` allowed), and a
+  real-tree backfill-integrity case (every Recipe has exactly one
+  derived Tune by the slug rule, ctx/`extra_args` equal, engine
+  absent, no `tune_ref` on any Recipe, 19 Tunes parse).
+  `tests/test_build_catalog.py` gains v2 shape/sorted-Tunes (a
+  tmp A/B proving v1 bytes identical with and without `tunes/`),
+  byte-identical rebuild of both files, and invalid-Tune-writes-
+  neither cases (existing invalid-Recipe cases now also assert
+  `catalog-v2.json` is not written). Regression proof: the new Tune
+  tests were run in a scratch copy against the pre-change validator
+  from `HEAD` and failed as expected —
+  `AttributeError: module 'validate_recipes' has no attribute
+  'validate_tune'` (`Ran 12 tests` / `FAILED (errors=51)` for
+  `TuneGateTests`) — and pass after the change. No tracked files
+  were touched by the scratch run.
+- Commands run locally (verbatim results, trimmed):
+  - `sha256sum dist/catalog.json` →
+    `6bd5ad5558b1eb7026e7c2bfe30bb3385db1e7e8d8352577dddeba444f8cabfa`
+    (before and after; v1 byte-identical)
+  - `python3 scripts/validate-recipes.py` → exit 0; stdout tail
+    `Validated 19 recipe(s), failed=0` /
+    `Validated 19 tune(s), failed=0`; stderr 19 `WARN` lines (the
+    S-36 `context_assumption` advisories, expected and unchanged;
+    no tune-binding warnings — no Recipe binds a Tune yet)
+  - `python3 scripts/build-catalog.py` →
+    `Wrote dist/catalog.json with 19 recipe(s); wrote dist/catalog-v2.json with 19 tune(s) and 19 recipe(s)` (exit 0)
+  - `python3 -m unittest discover -s tests -v` →
+    `Ran 100 tests` / `OK` (70 prior + 27 validator + 3 catalog)
+  - `actionlint .github/workflows/*.yml` → exit 0, no output
+  - `python3 -m json.tool schemas/tune.schema.json` and
+    `schemas/recipe.schema.json` → exit 0
+  - `jq` on `dist/catalog-v2.json`: `strixd.catalog.v2`, 19 Recipes,
+    19 Tunes, Tune ids sorted → `true`
+- Not verified: GitHub Actions CI / Pages deployment (no push/PR
+  from this change; the Depth-1 lead owns commit/push/PR, and Pages
+  enablement remains the owner follow-up noted under Issue #3) and
+  the sibling Rust mirror / catalog-v2 reader described above.

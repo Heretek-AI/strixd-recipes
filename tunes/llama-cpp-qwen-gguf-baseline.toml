@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "llama-cpp-qwen-gguf-baseline"
+name = "Qwen GGUF Baseline (llama.cpp)"
+context_length = 65536
+
+[launch]
+extra_args = ["--flash-attn", "on"]
+sentinel = false

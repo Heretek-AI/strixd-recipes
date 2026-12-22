@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "project-maya-inkling-2-mini-maya-l"
+name = "Inkling-2-Mini Maya-L NVFP4 (project-maya)"
+context_length = 1048576
+
+[launch]
+extra_args = []
+sentinel = false

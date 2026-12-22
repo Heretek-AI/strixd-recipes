@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "gufo-qwen3.8-27b"
+name = "Qwen3.8-27B UD-Q4_K_XL (gufo)"
+context_length = 262144
+
+[launch]
+extra_args = []
+sentinel = false

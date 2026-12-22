@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "strixd.tune.v1",
+  "title": "strixd.tune.v1 Tune",
+  "description": "Reusable, named launch configuration (context length and launch flags) bound to a Recipe by an Assignment. In TOML, omit engine for null/any Engine (TOML has no null); JSON emitters may write engine as null.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "name", "context_length"],
+  "properties": {
+    "schema": {
+      "const": "strixd.tune.v1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "Globally unique Tune ID (single segment, no slash; deliberately differs from the Recipe <engine>/<slug> id format)."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "engine": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/engine"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "null = any Engine. In TOML, omit engine for null/any (TOML has no null); absent is equivalent to null."
+    },
+    "context_length": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Context length in tokens for a launch under this Tune."
+    },
+    "launch": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional launch configuration; absent launch means the defaults (extra_args [], sentinel false).",
+      "properties": {
+        "extra_args": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "default": []
+        },
+        "sentinel": {
+          "type": "boolean",
+          "default": false,
+          "description": "Opt-in readiness strictness for a launch under this Tune."
+        }
+      }
+    },
+    "vision": {
+      "type": "boolean",
+      "default": false,
+      "description": "Reserved toggle name (ADR-0005): semantics specced in S-26/S-27 tune work; carries no behavior in this phase."
+    },
+    "speculation": {
+      "type": "boolean",
+      "default": false,
+      "description": "Reserved toggle name (ADR-0005): semantics specced in S-26/S-27 tune work; carries no behavior in this phase."
+    },
+    "enable_thinking": {
+      "type": "boolean",
+      "default": false,
+      "description": "Reserved toggle name (ADR-0005): semantics specced in S-26/S-27 tune work; carries no behavior in this phase."
+    }
+  },
+  "$defs": {
+    "engine": {
+      "type": "string",
+      "enum": ["libosmos", "project-maya", "gufo", "crucible-strix-halo", "llama-cpp"]
+    }
+  }
+}

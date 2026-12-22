@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "crucible-strix-halo-flash-next-exl3-4.05bpw"
+name = "Qwen3.8-Flash-Next EXL3 4.05bpw (crucible-strix-halo)"
+context_length = 524288
+
+[launch]
+extra_args = ["--speculative"]
+sentinel = false

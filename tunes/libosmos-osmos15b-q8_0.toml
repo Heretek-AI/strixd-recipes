@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "libosmos-osmos15b-q8_0"
+name = "osmos15b Q8_0 (libosmos)"
+context_length = 524288
+
+[launch]
+extra_args = []
+sentinel = false

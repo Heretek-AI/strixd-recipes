@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "project-maya-ling-3.2-air-maya-s"
+name = "Ling-3.2-air Maya-S IQ2_XXS (project-maya)"
+context_length = 262144
+
+[launch]
+extra_args = []
+sentinel = false

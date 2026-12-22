@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "gufo-default-chat"
+name = "Gufo Ryzen AI Default Chat"
+context_length = 131072
+
+[launch]
+extra_args = []
+sentinel = false
