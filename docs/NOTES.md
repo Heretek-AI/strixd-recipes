@@ -312,3 +312,86 @@
   key) and passes after the change: valid revision accepted, absent
   revision still valid, empty/whitespace/bad-character revisions
   rejected, and both missing-required cases rejected.
+
+## Issue #14 (S-13) — Python validator/catalog tests + workflow lint
+
+- Scope is tests + CI wiring only: `scripts/validate-recipes.py`,
+  `scripts/build-catalog.py`, `schemas/`, `recipes/`, and `dist/` were
+  not changed by this issue. No validator bug was exposed by the new
+  tests (all seeded-bad cases fail validation as expected).
+- Test approach (stdlib `unittest` only, matching the plain `python3`
+  on `ubuntu-24.04` CI runners — no `pytest`/`jsonschema` assumed):
+  - `tests/test_validate_recipes.py` (49 tests) loads the hyphenated
+    validator via `importlib.util.spec_from_file_location`, the same
+    pattern as `scripts/build-catalog.py._load_validator`. A
+    `valid_recipe()` builder returns a fresh dict per call (plus a
+    `full_featured_recipe()` with `revision`/`sha256`/`drafter`/
+    `vision`/`overlays`); each fail case mutates a copy and asserts on
+    the returned error list, using `subTest` for case tables. Covered
+    gates (≥5 fail cases each): SHA-256 length 63/65 (proving
+    `re.fullmatch` anchoring), non-hex and non-string digests, and
+    uppercase-hex accepted; `context_length` missing/0/float/bool;
+    `memory.min_host_ram_gib` missing/0/float/bool;
+    `memory.estimated_ram_gib` 0/negative/`inf`/`nan`/bool;
+    unknown top-level, `memory`, `launch`, artifact, and component
+    keys (allowed-keys); `id`/Engine prefix mismatch, malformed `id`,
+    invalid Engine, and Recipe in the wrong `recipes/<engine>/`
+    directory; bad `revision` values (`""`, `"a..b"`, trailing `.`,
+    `.lock` suffix, whitespace, non-string `int`) vs. valid
+    (`"4.05bpw_h6_ng6"`, `"art/1.0"`, 40-hex) at recipe, artifact, and
+    component level; bad `source` schemes, empty remainder, and
+    whitespace; empty/missing artifacts, bad artifact `tier`, empty
+    artifact `kind`; `launch.extra_args` empty-string element;
+    non-list `overlays`; bad component SHA-256. Tree cases run
+    `load_and_validate` on `tempfile` trees: duplicate-`id` detection
+    on every colliding file, and a TOML parse-error file reported as
+    `TOML parse error: ...` instead of crashing. An integration case
+    runs `load_and_validate` on the real repo root (derived from
+    `__file__`, no machine-local paths) and requires zero errors over
+    ≥19 Recipes. Fixture SHA-256 strings are format fixtures
+    (`"a" * 64` etc.) in tests only, never Recipe digests.
+  - `tests/test_build_catalog.py` (4 tests) is subprocess
+    end-to-end in a tmp copy (`scripts/` + a minimal fixture Recipe
+    tree copied into a `TemporaryDirectory`; `build-catalog.py`
+    derives its root from `__file__`, so the copy is
+    self-contained and the real `dist/catalog.json` is never
+    clobbered): valid tree → exit 0, `dist/catalog.json` exists,
+    `schema == "strixd.catalog.v1"`, recipes sorted by `id`;
+    rebuild → byte-identical output (determinism); invalid Recipe
+    (bad Tier Store `tier`, alone or among valid Recipes) → nonzero
+    exit and catalog NOT written.
+- CI (`.github/workflows/ci.yml`, job `Validate strixd recipes`,
+  existing `actions/checkout` pin and `persist-credentials: false`
+  unchanged): after validation, added `python3
+  scripts/build-catalog.py`, `python3 -m unittest discover -s tests
+  -v`, and a pinned `actionlint` step. The step installs actionlint
+  v1.7.12 by `uname -m` (`linux_amd64` sha256
+  `8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8`;
+  `linux_arm64` sha256
+  `325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6`),
+  downloads with `curl --proto '=https' --tlsv1.2`, verifies with
+  `sha256sum -c` against the pinned hash, extracts into a
+  `mktemp -d` directory, and runs plain
+  `actionlint .github/workflows/*.yml`. Both pinned hashes were
+  verified locally against the downloaded v1.7.12 tarballs
+  (`sha256sum` output matched exactly for amd64 and arm64), and the
+  extracted step script was run locally end-to-end
+  (`.../actionlint.tar.gz: OK`, exit 0). No reusable-workflow
+  `-ignore` is used in CI: the exact plain command
+  `actionlint .github/workflows/*.yml` passes locally on the current
+  workflows, so the lefthook ignore pattern was not mirrored.
+  `publish-catalog.yml` and other fleet-managed workflows were not
+  touched.
+- Commands run locally (verbatim results, trimmed):
+  - `python3 scripts/validate-recipes.py` →
+    `Validated 19 recipe(s), failed=0`
+  - `python3 scripts/build-catalog.py` →
+    `Wrote dist/catalog.json with 19 recipe(s)`
+  - `python3 -m unittest discover -s tests -v` →
+    `Ran 53 tests` / `OK` (49 validator + 4 catalog; the seeded-bad
+    65-char SHA-256 case fails validation inside the suite, proving
+    mutation sensitivity)
+  - `actionlint .github/workflows/*.yml` → exit 0, no output
+- Not verified: the GitHub Actions CI run itself (no push/PR from
+  this change) and the `linux_arm64` actionlint binary executing on
+  ARM hardware (only its tarball sha256 was verified locally).
