@@ -395,3 +395,96 @@
 - Not verified: the GitHub Actions CI run itself (no push/PR from
   this change) and the `linux_arm64` actionlint binary executing on
   ARM hardware (only its tarball sha256 was verified locally).
+
+## Issue #10 (S-36) recipes slice — `memory.context_assumption` advisory
+
+- Semantics: `memory.context_assumption` is the optional context length
+  in tokens at which the Recipe's `estimated_ram_gib` footprint was
+  budgeted (KV headroom included). It describes the estimate, not the
+  served limit: `context_length` remains the declared maximum context,
+  and the new field never changes it.
+- Advisory-never-clamp rationale: Hal0's envelope plus gated
+  floor-clamp (`memory_envelope.py:148-194`, synthesis S-36) is
+  rejected for Recipes. This slice only warns — absence of
+  `context_assumption`, and a `context_assumption` below
+  `context_length` (the estimate may understate KV cache at the
+  declared context) — and warnings never fail validation, change the
+  exit code, or clamp `context_length`. The doctor/load warn path
+  against a live host envelope (and any `affordable_context` helper)
+  is the sibling `strixd` core/sysfs/scheduler slice, not recipes.
+- Why no backfill: the C2 estimates were recorded as weights plus
+  headroom (see Issue #2 above); the context each estimate was
+  budgeted at was never recorded per Recipe. Inventing
+  `context_assumption == context_length` for the existing Recipes
+  would fabricate provenance the catalog does not have, so no
+  `recipes/` file was edited. All 19 current Recipes therefore emit
+  one `WARN ... memory.context_assumption is absent: footprint
+  estimate declares no context budget (advisory only)` line each from
+  `validate-recipes.py` (stderr), while still passing.
+- Schema/validator: `schemas/recipe.schema.json` gains
+  `memory.properties.context_assumption` (`integer`, `minimum: 1`);
+  `memory.required` stays exactly
+  `["estimated_ram_gib", "min_host_ram_gib"]` and
+  `additionalProperties: false` is untouched. The validator adds the
+  key to `MEMORY_KEYS`, rejects a present non-positive-int value
+  (bool rejected, mirroring the `context_length` guard) with
+  `memory.context_assumption must be a positive integer`, and adds
+  the pure `recipe_warnings(data)` helper (`main()` prints
+  `WARN <relative path>: <msg>` to stderr; the
+  `Validated N recipe(s), failed=F` summary format is unchanged).
+  `scripts/build-catalog.py`, the publish workflow, `recipes/`, and
+  `dist/` are unchanged; a catalog rebuild is byte-identical
+  (SHA-256 `f38344b83bd9d1bb09dc235a1f4df7058cefa9bb0f6f8256411d0aeed5e5ee64`
+  before and after, `git diff --stat -- dist` empty).
+- Rust mirror diff for Depth-0 (sibling read-only here; flagged, not
+  edited): `strixd-core::RecipeMemory`
+  (`crates/strixd-core/src/lib.rs`, `deny_unknown_fields`, currently
+  `estimated_ram_gib: f64` + `min_host_ram_gib: u64` only) gains the
+  additive-optional field so the Rust parser accepts Recipes that
+  declare it:
+
+  ```rust
+  pub struct RecipeMemory {
+      pub estimated_ram_gib: f64,
+      pub min_host_ram_gib: u64,
+      #[serde(default, skip_serializing_if = "Option::is_none")]
+      pub context_assumption: Option<u64>,
+  }
+  ```
+
+  plus `validate()` rejecting `Some(0)` (i.e. `> 0` when present),
+  mirroring the Python positive-integer check. Until that lands, the
+  Rust `deny_unknown_fields` parser will reject any Recipe that sets
+  `context_assumption`; no current Recipe sets it.
+- Tests: `tests/test_validate_recipes.py` gains advisory unit cases
+  (absent warns but passes; below `context_length` warns naming both
+  numbers; equal/greater silent; `0`/`-1`/`1.5`/`131072.0`/`True`/
+  `"262144"`/`None` error with `recipe_warnings` returning `[]`
+  without crashing; non-dict/missing `memory` and invalid
+  `context_length` yield no warnings), a schema-parity guard
+  (`set(memory.properties) == validator.MEMORY_KEYS`,
+  `context_assumption` in both, `memory.required` unchanged), and
+  tmp-copy subprocess CLI cases (absent → exit 0 + `WARN` on stderr +
+  `failed=0`; below → `WARN` naming `65536` and `131072`). Regression
+  proof: the new absent/below/invalid tests were run in a scratch
+  copy against the pre-change validator/schema from `HEAD` and failed
+  as expected (`AttributeError: module 'validate_recipes' has no
+  attribute 'recipe_warnings'`; invalid values rejected only as
+  `memory contains unknown key(s): context_assumption`) —
+  `Ran 3 tests` / `FAILED (failures=8, errors=1)` — and pass after
+  the change. No tracked files were touched by the scratch run.
+- Commands run locally (verbatim results, trimmed):
+  - `python3 scripts/validate-recipes.py` → exit 0; stdout tail
+    `Validated 19 recipe(s), failed=0`; stderr head/tail 19 `WARN`
+    lines, e.g. `WARN recipes/crucible-strix-halo/deepseek-v4.1-flash-exl3.toml: memory.context_assumption is absent: footprint estimate declares no context budget (advisory only)`
+  - `python3 scripts/build-catalog.py` →
+    `Wrote dist/catalog.json with 19 recipe(s)` (exit 0, catalog
+    byte-identical, see above)
+  - `python3 -m unittest discover -s tests -v` →
+    `Ran 63 tests` / `OK` (53 prior + 10 new)
+  - `actionlint .github/workflows/*.yml` → exit 0, no output
+  - `python3 -m json.tool schemas/recipe.schema.json >/dev/null` →
+    exit 0
+- Not verified: GitHub Actions CI (no push/PR from this change; the
+  Depth-1 lead owns commit/push/PR) and the sibling Rust mirror,
+  which needs the `strixd` core slice described above.
