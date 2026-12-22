@@ -794,16 +794,37 @@ class ContextAssumptionAdvisoryTests(unittest.TestCase):
         self.assertEqual([], validator.recipe_warnings({}))
 
 
-class ContextAssumptionSchemaParityTests(unittest.TestCase):
-    def test_schema_memory_properties_match_validator_keys(self):
+class SchemaValidatorParityTests(unittest.TestCase):
+    def test_schema_matches_validator_single_owner_parity(self):
         schema_path = REPO_ROOT / "schemas" / "recipe.schema.json"
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
         memory_schema = schema["properties"]["memory"]
+        self.assertEqual(set(schema["properties"].keys()), set(validator.RECIPE_KEYS))
         self.assertEqual(
             set(memory_schema["properties"].keys()), set(validator.MEMORY_KEYS)
         )
-        self.assertIn("context_assumption", memory_schema["properties"])
-        self.assertIn("context_assumption", validator.MEMORY_KEYS)
+        self.assertEqual(
+            set(schema["properties"]["launch"]["properties"].keys()),
+            set(validator.LAUNCH_KEYS),
+        )
+        self.assertEqual(
+            set(schema["$defs"]["artifact"]["properties"].keys()),
+            set(validator.ARTIFACT_KEYS),
+        )
+        self.assertEqual(
+            set(schema["$defs"]["component"]["properties"].keys()),
+            set(validator.COMPONENT_KEYS),
+        )
+        self.assertEqual(
+            set(schema["$defs"]["engine"]["enum"]), set(validator.VALID_ENGINES)
+        )
+        self.assertEqual(
+            set(schema["$defs"]["tier"]["enum"]), set(validator.VALID_TIERS)
+        )
+        self.assertEqual(
+            set(memory_schema["properties"]["source"]["enum"]),
+            set(validator.FOOTPRINT_SOURCES),
+        )
         self.assertEqual(
             ["estimated_ram_gib", "min_host_ram_gib"], memory_schema["required"]
         )
@@ -868,6 +889,91 @@ class ContextAssumptionCliTests(unittest.TestCase):
             self.assertIn("Validated 1 recipe(s), failed=0", result.stdout)
 
 
+class FootprintProvenanceTests(unittest.TestCase):
+    def test_each_valid_source_and_absent_pass(self):
+        for source in ("measured", "vendor", "estimated"):
+            recipe = valid_recipe()
+            recipe["memory"]["source"] = source
+            if source == "measured":
+                recipe["memory"]["measured_on"] = "2026-12-21"
+            with self.subTest(source=source):
+                self.assertEqual([], validate(recipe))
+        with self.subTest(source="absent"):
+            self.assertEqual([], validate(valid_recipe()))
+
+    def test_bad_source_values_fail_with_source_error(self):
+        for label, value in (
+            ("guessed", "guessed"),
+            ("capitalised", "Measured"),
+            ("int", 123),
+            ("bool", True),
+        ):
+            recipe = valid_recipe()
+            recipe["memory"]["source"] = value
+            with self.subTest(case=label, value=value):
+                errors = validate(recipe)
+                self.assertTrue(
+                    any(
+                        err == "memory.source must be one of "
+                        "['estimated', 'measured', 'vendor']"
+                        for err in errors
+                    ),
+                    errors,
+                )
+
+    def test_measured_with_valid_measured_on_passes(self):
+        for measured_on in ("2026-12-21", "2024-02-29"):
+            recipe = valid_recipe()
+            recipe["memory"]["source"] = "measured"
+            recipe["memory"]["measured_on"] = measured_on
+            with self.subTest(measured_on=measured_on):
+                self.assertEqual([], validate(recipe))
+
+    def test_measured_without_measured_on_fails_with_required_message(self):
+        recipe = valid_recipe()
+        recipe["memory"]["source"] = "measured"
+        errors = validate(recipe)
+        self.assertTrue(
+            any(
+                "memory.measured_on is required when memory.source is 'measured'" in err
+                for err in errors
+            ),
+            errors,
+        )
+
+    def test_invalid_measured_on_fails(self):
+        for label, value in (
+            ("month 13", "2026-13-01"),
+            ("feb 30", "2026-02-30"),
+            ("non-leap feb 29", "2023-02-29"),
+            ("day first", "21-12-2026"),
+            ("slashes", "2026/12/21"),
+            ("int", 20261221),
+            ("empty", ""),
+        ):
+            recipe = valid_recipe()
+            recipe["memory"]["source"] = "measured"
+            recipe["memory"]["measured_on"] = value
+            with self.subTest(case=label, value=value):
+                errors = validate(recipe)
+                self.assertTrue(
+                    any(
+                        err == "memory.measured_on must be a YYYY-MM-DD date"
+                        for err in errors
+                    ),
+                    errors,
+                )
+
+    def test_measured_on_valid_with_other_or_absent_source_passes(self):
+        for source in ("estimated", "vendor", None):
+            recipe = valid_recipe()
+            if source is not None:
+                recipe["memory"]["source"] = source
+            recipe["memory"]["measured_on"] = "2026-12-21"
+            with self.subTest(source=source):
+                self.assertEqual([], validate(recipe))
+
+
 class RealRepoIntegrationTests(unittest.TestCase):
     def test_real_repo_recipes_all_validate(self):
         files, data_by_path, errors_by_path = validator.load_and_validate(REPO_ROOT)
@@ -879,6 +985,19 @@ class RealRepoIntegrationTests(unittest.TestCase):
         }
         self.assertEqual({}, failures)
         self.assertEqual(len(files), len(data_by_path))
+
+    def test_real_repo_recipes_all_declare_estimated_source(self):
+        files, data_by_path, errors_by_path = validator.load_and_validate(REPO_ROOT)
+        failures = {
+            str(path.relative_to(REPO_ROOT)): errs
+            for path, errs in errors_by_path.items()
+            if errs
+        }
+        self.assertEqual({}, failures)
+        self.assertEqual(len(files), len(data_by_path))
+        for path, data in sorted(data_by_path.items()):
+            with self.subTest(path=str(path.relative_to(REPO_ROOT))):
+                self.assertEqual("estimated", data["memory"].get("source"))
 
 
 if __name__ == "__main__":

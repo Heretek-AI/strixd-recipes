@@ -5,6 +5,7 @@ Stdlib-only (tomllib) so the plain ``python3`` on CI runners can run it;
 rules mirror schemas/recipe.schema.json.
 """
 
+import datetime
 import math
 import pathlib
 import re
@@ -19,6 +20,7 @@ VALID_ENGINES = {
     "llama-cpp",
 }
 VALID_TIERS = {"model_dir", "nvme_tier_dir"}
+FOOTPRINT_SOURCES = {"measured", "vendor", "estimated"}
 VALID_SOURCE_SCHEMES = ("hf://", "https://", "local://")
 
 RECIPE_KEYS = {
@@ -36,7 +38,13 @@ RECIPE_KEYS = {
     "drafter",
     "vision",
 }
-MEMORY_KEYS = {"estimated_ram_gib", "min_host_ram_gib", "context_assumption"}
+MEMORY_KEYS = {
+    "estimated_ram_gib",
+    "min_host_ram_gib",
+    "context_assumption",
+    "source",
+    "measured_on",
+}
 LAUNCH_KEYS = {"extra_args"}
 ARTIFACT_KEYS = {"kind", "tier", "source", "revision", "sha256"}
 COMPONENT_KEYS = {"tier", "source", "revision", "sha256"}
@@ -50,6 +58,7 @@ REVISION_RE = re.compile(
     r"^(?!.*\.\.)(?!.*\.$)(?!.*\.lock$)"
     r"[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*$"
 )
+MEASURED_ON_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def _is_number(value: object) -> bool:
@@ -84,6 +93,16 @@ def _valid_revision(value: object) -> bool:
     if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in value):
         return False
     return REVISION_RE.fullmatch(value) is not None
+
+
+def _valid_measured_on(value: object) -> bool:
+    if not isinstance(value, str) or MEASURED_ON_RE.fullmatch(value) is None:
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _valid_source(value: object) -> bool:
@@ -200,6 +219,18 @@ def validate_recipe(
     if isinstance(mem, dict) and "context_assumption" in mem:
         if not _is_positive_int(mem["context_assumption"]):
             errors.append("memory.context_assumption must be a positive integer")
+    if isinstance(mem, dict) and "source" in mem:
+        if not isinstance(mem["source"], str) or mem["source"] not in FOOTPRINT_SOURCES:
+            errors.append(f"memory.source must be one of {sorted(FOOTPRINT_SOURCES)}")
+    if isinstance(mem, dict) and "measured_on" in mem:
+        if not _valid_measured_on(mem["measured_on"]):
+            errors.append("memory.measured_on must be a YYYY-MM-DD date")
+    if (
+        isinstance(mem, dict)
+        and mem.get("source") == "measured"
+        and "measured_on" not in mem
+    ):
+        errors.append("memory.measured_on is required when memory.source is 'measured'")
 
     if "launch" in data:
         launch = data["launch"]
