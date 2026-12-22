@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "llama-cpp-qwen2.5-14b-q8-0"
+name = "Qwen2.5-14B-Instruct Q8_0 (llama.cpp)"
+context_length = 131072
+
+[launch]
+extra_args = ["--flash-attn", "on"]
+sentinel = false

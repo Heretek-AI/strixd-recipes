@@ -22,6 +22,21 @@ import unittest
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
+def tune_toml(tune_id: str, context_length: int = 131072) -> str:
+    return textwrap.dedent(
+        f"""\
+        schema = "strixd.tune.v1"
+        id = "{tune_id}"
+        name = "Catalog Test Tune ({tune_id})"
+        context_length = {context_length}
+
+        [launch]
+        extra_args = []
+        sentinel = false
+        """
+    )
+
+
 def recipe_toml(recipe_id: str, engine: str, tier: str = "model_dir") -> str:
     return textwrap.dedent(
         f"""\
@@ -59,6 +74,9 @@ class BuildCatalogTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
         return path
+
+    def _write_tune(self, root: pathlib.Path, rel: str, content: str) -> pathlib.Path:
+        return self._write_recipe(root, rel, content)
 
     def _write_valid_tree(self, root: pathlib.Path) -> None:
         # Filename (path-sorted) order deliberately opposes id order
@@ -136,6 +154,7 @@ class BuildCatalogTests(unittest.TestCase):
                 (root / "dist" / "catalog.json").exists(),
                 "catalog must not be written when validation fails",
             )
+            self.assertFalse((root / "dist" / "catalog-v2.json").exists())
 
     def test_invalid_recipe_among_valid_ones_still_writes_no_catalog(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -152,6 +171,79 @@ class BuildCatalogTests(unittest.TestCase):
 
             self.assertNotEqual(0, result.returncode, result.stdout)
             self.assertFalse((root / "dist" / "catalog.json").exists())
+            self.assertFalse((root / "dist" / "catalog-v2.json").exists())
+
+    def test_v2_shape_sorted_tunes_and_v1_unchanged_by_tunes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            builder = self._make_tree(root)
+            self._write_valid_tree(root)
+
+            first_run = self._run_builder(builder, root)
+            self.assertEqual(0, first_run.returncode, first_run.stderr)
+            v1_without_tunes = (root / "dist" / "catalog.json").read_bytes()
+            v2_no_tunes = json.loads(
+                (root / "dist" / "catalog-v2.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual("strixd.catalog.v2", v2_no_tunes["schema"])
+            self.assertEqual([], v2_no_tunes["tunes"])
+            self.assertEqual(
+                ["gufo/alpha", "gufo/zeta"],
+                [r["id"] for r in v2_no_tunes["recipes"]],
+            )
+
+            # Filename order opposes id order, like the Recipe fixture.
+            self._write_tune(root, "tunes/aaa.toml", tune_toml("gufo-zeta"))
+            self._write_tune(root, "tunes/zzz.toml", tune_toml("gufo-alpha"))
+
+            second_run = self._run_builder(builder, root)
+            self.assertEqual(0, second_run.returncode, second_run.stderr)
+            # v1 bytes identical with tunes present (A/B proof).
+            self.assertEqual(
+                v1_without_tunes, (root / "dist" / "catalog.json").read_bytes()
+            )
+            v2 = json.loads(
+                (root / "dist" / "catalog-v2.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual({"schema", "recipes", "tunes"}, set(v2.keys()))
+            self.assertEqual("strixd.catalog.v2", v2["schema"])
+            self.assertEqual(
+                ["gufo/alpha", "gufo/zeta"], [r["id"] for r in v2["recipes"]]
+            )
+            tune_ids = [t["id"] for t in v2["tunes"]]
+            self.assertEqual(["gufo-alpha", "gufo-zeta"], tune_ids)
+            self.assertEqual(sorted(tune_ids), tune_ids)
+            self.assertIn("catalog-v2.json", second_run.stdout)
+            self.assertIn("catalog.json", second_run.stdout)
+
+    def test_rebuild_byte_identical_both_catalogs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            builder = self._make_tree(root)
+            self._write_valid_tree(root)
+            self._write_tune(root, "tunes/ok.toml", tune_toml("gufo-alpha"))
+            first_run = self._run_builder(builder, root)
+            self.assertEqual(0, first_run.returncode, first_run.stderr)
+            first_v1 = (root / "dist" / "catalog.json").read_bytes()
+            first_v2 = (root / "dist" / "catalog-v2.json").read_bytes()
+            second_run = self._run_builder(builder, root)
+            self.assertEqual(0, second_run.returncode, second_run.stderr)
+            self.assertEqual(first_v1, (root / "dist" / "catalog.json").read_bytes())
+            self.assertEqual(
+                first_v2, (root / "dist" / "catalog-v2.json").read_bytes()
+            )
+
+    def test_invalid_tune_writes_neither_catalog(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            builder = self._make_tree(root)
+            self._write_valid_tree(root)
+            bad = tune_toml("bad/tune")
+            self._write_tune(root, "tunes/bad.toml", bad)
+            result = self._run_builder(builder, root)
+            self.assertNotEqual(0, result.returncode, result.stdout)
+            self.assertFalse((root / "dist" / "catalog.json").exists())
+            self.assertFalse((root / "dist" / "catalog-v2.json").exists())
 
 
 if __name__ == "__main__":

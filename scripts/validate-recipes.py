@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Validate all strixd.recipe.v1 TOML files under recipes/.
+"""Validate all strixd.recipe.v1 TOML files under recipes/ and tunes/.
 
 Stdlib-only (tomllib) so the plain ``python3`` on CI runners can run it;
-rules mirror schemas/recipe.schema.json.
+rules mirror schemas/recipe.schema.json and schemas/tune.schema.json.
+Dual-publish phase (ADR-0005): ``recipe.v1`` still requires
+``context_length`` + ``launch`` exactly as before.
 """
 
 import datetime
@@ -37,7 +39,20 @@ RECIPE_KEYS = {
     "overlays",
     "drafter",
     "vision",
+    "tune_ref",
 }
+TUNE_KEYS = {
+    "schema",
+    "id",
+    "name",
+    "engine",
+    "context_length",
+    "launch",
+    "vision",
+    "speculation",
+    "enable_thinking",
+}
+TUNE_RESERVED_TOGGLES = ("vision", "speculation", "enable_thinking")
 MEMORY_KEYS = {
     "estimated_ram_gib",
     "min_host_ram_gib",
@@ -45,7 +60,8 @@ MEMORY_KEYS = {
     "source",
     "measured_on",
 }
-LAUNCH_KEYS = {"extra_args"}
+LAUNCH_KEYS = {"extra_args", "sentinel"}
+TUNE_LAUNCH_KEYS = {"extra_args", "sentinel"}
 ARTIFACT_KEYS = {"kind", "tier", "source", "revision", "sha256"}
 COMPONENT_KEYS = {"tier", "source", "revision", "sha256"}
 
@@ -59,6 +75,8 @@ REVISION_RE = re.compile(
     r"[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*$"
 )
 MEASURED_ON_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# Tune ids are single-segment (no slash), deliberately unlike Recipe ids.
+TUNE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 
 
 def _is_number(value: object) -> bool:
@@ -199,6 +217,11 @@ def validate_recipe(
     if "sha256" in data and not _valid_sha256(data["sha256"]):
         errors.append("sha256 must be a 64-hex digest or null")
 
+    if "tune_ref" in data:
+        tune_ref = data["tune_ref"]
+        if not isinstance(tune_ref, str) or TUNE_ID_RE.fullmatch(tune_ref) is None:
+            errors.append("tune_ref must be a Tune id slug")
+
     mem = data.get("memory")
     if isinstance(mem, dict):
         _check_allowed_keys(errors, "memory", mem, MEMORY_KEYS)
@@ -246,6 +269,8 @@ def validate_recipe(
                     errors.append(
                         "launch.extra_args must be a list of non-empty strings"
                     )
+            if "sentinel" in launch and not isinstance(launch["sentinel"], bool):
+                errors.append("launch.sentinel must be a boolean")
 
     artifacts = data.get("artifacts")
     if not isinstance(artifacts, list) or not artifacts:
@@ -290,6 +315,61 @@ def validate_recipe(
     return errors
 
 
+def validate_tune(data: dict, path: pathlib.Path | None = None) -> list[str]:
+    """Validate one parsed Tune dict (mirrors validate_recipe discipline).
+
+    ``engine`` absent is equivalent to ``null`` (any Engine): TOML has no
+    null, so omission is the TOML encoding of null. A present ``engine``
+    must be ``None`` or a string in VALID_ENGINES.
+    """
+    errors: list[str] = []
+    if not isinstance(data, dict):
+        return ["tune must be a table"]
+    _check_allowed_keys(errors, "tune", data, TUNE_KEYS)
+    if data.get("schema") != "strixd.tune.v1":
+        errors.append("schema must be 'strixd.tune.v1'")
+    tune_id = data.get("id")
+    if not isinstance(tune_id, str) or not tune_id:
+        errors.append("missing or invalid string field 'id'")
+    elif TUNE_ID_RE.fullmatch(tune_id) is None:
+        errors.append("id must be a Tune id slug")
+    if not isinstance(data.get("name"), str) or not data["name"]:
+        errors.append("missing or invalid string field 'name'")
+    if "engine" in data:
+        engine = data["engine"]
+        if engine is not None and (
+            not isinstance(engine, str) or engine not in VALID_ENGINES
+        ):
+            errors.append(
+                f"invalid engine '{engine}'; expected one of "
+                f"{sorted(VALID_ENGINES)} or null (absent = any Engine)"
+            )
+    if "context_length" not in data:
+        errors.append("context_length is required and must be a positive integer")
+    elif not _is_positive_int(data["context_length"]):
+        errors.append("context_length must be a positive integer")
+    if "launch" in data:
+        launch = data["launch"]
+        if not isinstance(launch, dict):
+            errors.append("launch must be a table")
+        else:
+            _check_allowed_keys(errors, "launch", launch, TUNE_LAUNCH_KEYS)
+            if "extra_args" in launch:
+                args = launch["extra_args"]
+                if not isinstance(args, list) or any(
+                    not isinstance(arg, str) or not arg for arg in args
+                ):
+                    errors.append(
+                        "launch.extra_args must be a list of non-empty strings"
+                    )
+            if "sentinel" in launch and not isinstance(launch["sentinel"], bool):
+                errors.append("launch.sentinel must be a boolean")
+    for key in TUNE_RESERVED_TOGGLES:
+        if key in data and not isinstance(data[key], bool):
+            errors.append(f"{key} must be a boolean")
+    return errors
+
+
 def recipe_warnings(data: dict) -> list[str]:
     """Advisory context-budget warnings for a parsed Recipe (never errors)."""
     if not isinstance(data, dict):
@@ -317,13 +397,51 @@ def recipe_warnings(data: dict) -> list[str]:
     return []
 
 
+def tune_warnings(recipe: dict, tune: dict) -> list[str]:
+    """Advisory Tune-vs-Recipe context warnings (never errors, never clamp).
+
+    Warns only when the Recipe declares ``memory.context_assumption`` and
+    the bound Tune's ``context_length`` exceeds it.
+    """
+    if not isinstance(recipe, dict) or not isinstance(tune, dict):
+        return []
+    mem = recipe.get("memory")
+    if not isinstance(mem, dict):
+        return []
+    assumption = mem.get("context_assumption")
+    if not _is_positive_int(assumption):
+        return []
+    tune_ctx = tune.get("context_length")
+    if not _is_positive_int(tune_ctx):
+        return []
+    if tune_ctx > assumption:
+        tune_id = tune.get("id", "<unknown>")
+        return [
+            f"tune_ref '{tune_id}' context_length ({tune_ctx}) exceeds "
+            f"memory.context_assumption ({assumption}): estimated_ram_gib "
+            "may understate KV cache at the Tune context (advisory only)"
+        ]
+    return []
+
+
 def load_and_validate(
     root: pathlib.Path,
-) -> tuple[list[pathlib.Path], dict[pathlib.Path, dict], dict[pathlib.Path, list[str]]]:
-    """Parse and validate every recipe under ``root/recipes``.
+) -> tuple[
+    list[pathlib.Path],
+    dict[pathlib.Path, dict],
+    dict[pathlib.Path, list[str]],
+    list[pathlib.Path],
+    dict[pathlib.Path, dict],
+    dict[pathlib.Path, list[str]],
+]:
+    """Parse and validate every recipe under ``root/recipes`` and tune.
 
-    Returns (files, parsed_data_by_path, errors_by_path). Duplicate ``id``
-    values are reported on every file involved in the collision.
+    Returns (recipe_files, recipe_data_by_path, recipe_errors_by_path,
+    tune_files, tune_data_by_path, tune_errors_by_path). A missing
+    ``tunes/`` directory is treated as empty (tolerant). Duplicate Recipe
+    and Tune ``id`` values are reported on every file involved in the
+    collision; a Recipe ``tune_ref`` that names no Tune id is an error on
+    that Recipe.
     """
     recipe_files = sorted((root / "recipes").rglob("*.toml"))
     data_by_path: dict[pathlib.Path, dict] = {}
@@ -356,15 +474,78 @@ def load_and_validate(
                     f"duplicate id '{recipe_id}' (also in: {others})"
                 )
 
-    return recipe_files, data_by_path, errors_by_path
+    tune_dir = root / "tunes"
+    tune_files = sorted(tune_dir.glob("*.toml")) if tune_dir.is_dir() else []
+    tune_data_by_path: dict[pathlib.Path, dict] = {}
+    tune_errors_by_path: dict[pathlib.Path, list[str]] = {}
+    tune_ids_seen: dict[str, list[pathlib.Path]] = {}
+
+    for path in tune_files:
+        try:
+            with path.open("rb") as f:
+                data = tomllib.load(f)
+        except (ValueError, UnicodeDecodeError) as exc:
+            tune_errors_by_path[path] = [f"TOML parse error: {exc}"]
+            continue
+        except OSError as exc:
+            tune_errors_by_path[path] = [f"cannot read file: {exc}"]
+            continue
+        tune_data_by_path[path] = data
+        tune_errors_by_path[path] = validate_tune(data, path)
+        tune_id = data.get("id") if isinstance(data, dict) else None
+        if isinstance(tune_id, str) and tune_id:
+            tune_ids_seen.setdefault(tune_id, []).append(path)
+
+    for tune_id, paths in tune_ids_seen.items():
+        if len(paths) > 1:
+            for path in paths:
+                others = ", ".join(
+                    str(p.relative_to(root)) for p in paths if p is not path
+                )
+                tune_errors_by_path[path].append(
+                    f"duplicate id '{tune_id}' (also in: {others})"
+                )
+
+    tune_ids = set(tune_ids_seen.keys())
+    for path, data in data_by_path.items():
+        if not isinstance(data, dict) or "tune_ref" not in data:
+            continue
+        tune_ref = data["tune_ref"]
+        if isinstance(tune_ref, str) and tune_ref and tune_ref not in tune_ids:
+            errors_by_path[path].append(
+                f"tune_ref '{tune_ref}' does not resolve to a Tune id"
+            )
+
+    return (
+        recipe_files,
+        data_by_path,
+        errors_by_path,
+        tune_files,
+        tune_data_by_path,
+        tune_errors_by_path,
+    )
 
 
 def main() -> int:
     root = pathlib.Path(__file__).resolve().parent.parent
-    recipe_files, data_by_path, errors_by_path = load_and_validate(root)
+    (
+        recipe_files,
+        data_by_path,
+        errors_by_path,
+        tune_files,
+        tune_data_by_path,
+        tune_errors_by_path,
+    ) = load_and_validate(root)
     if not recipe_files:
         print("ERROR: no recipe TOML files found under recipes/", file=sys.stderr)
         return 1
+
+    tunes_by_id: dict[str, dict] = {}
+    for tune_data in tune_data_by_path.values():
+        if isinstance(tune_data, dict):
+            tune_id = tune_data.get("id")
+            if isinstance(tune_id, str) and tune_id and tune_id not in tunes_by_id:
+                tunes_by_id[tune_id] = tune_data
 
     failed = 0
     for path in recipe_files:
@@ -379,9 +560,28 @@ def main() -> int:
         if data is not None:
             for warning in recipe_warnings(data):
                 print(f"WARN {path.relative_to(root)}: {warning}", file=sys.stderr)
+            if isinstance(data, dict) and isinstance(data.get("tune_ref"), str):
+                bound_tune = tunes_by_id.get(data["tune_ref"])
+                if bound_tune is not None:
+                    for warning in tune_warnings(data, bound_tune):
+                        print(
+                            f"WARN {path.relative_to(root)}: {warning}",
+                            file=sys.stderr,
+                        )
+
+    tunes_failed = 0
+    for path in tune_files:
+        errs = tune_errors_by_path.get(path, [])
+        if errs:
+            tunes_failed += 1
+            for err in errs:
+                print(f"FAIL {path.relative_to(root)}: {err}", file=sys.stderr)
+        else:
+            print(f"OK   {path.relative_to(root)}")
 
     print(f"Validated {len(recipe_files)} recipe(s), failed={failed}")
-    return 1 if failed else 0
+    print(f"Validated {len(tune_files)} tune(s), failed={tunes_failed}")
+    return 1 if failed or tunes_failed else 0
 
 
 if __name__ == "__main__":

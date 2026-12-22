@@ -108,6 +108,35 @@ def validate(data: dict, path: pathlib.Path | None = None) -> list[str]:
     return validator.validate_recipe(path or recipe_path(), data, root=REPO_ROOT)
 
 
+def valid_tune() -> dict:
+    """Return a fresh minimal valid Tune dict (engine absent = any Engine)."""
+    return {
+        "schema": "strixd.tune.v1",
+        "id": "llama-cpp-minimal-test",
+        "name": "Minimal Test Tune",
+        "context_length": 131072,
+    }
+
+
+def full_tune() -> dict:
+    """Return a fresh valid Tune exercising every optional field."""
+    tune = valid_tune()
+    tune.update(
+        {
+            "engine": "llama-cpp",
+            "launch": {"extra_args": ["--flash-attn", "on"], "sentinel": True},
+            "vision": True,
+            "speculation": True,
+            "enable_thinking": True,
+        }
+    )
+    return tune
+
+
+def validate_tune_data(data: dict) -> list[str]:
+    return validator.validate_tune(data)
+
+
 def minimal_toml(recipe_id: str, engine: str) -> str:
     slug = recipe_id.split("/", 1)[1] if "/" in recipe_id else "recipe"
     return textwrap.dedent(
@@ -129,6 +158,26 @@ def minimal_toml(recipe_id: str, engine: str) -> str:
         kind = "weights"
         tier = "model_dir"
         source = "hf://example-org/minimal-test/model.gguf"
+        """
+    )
+
+
+def minimal_tune_toml(
+    tune_id: str,
+    context_length: int = 131072,
+    extra_args: str = "[]",
+    extra_top: str = "",
+) -> str:
+    return textwrap.dedent(
+        f"""\
+        schema = "strixd.tune.v1"
+        id = "{tune_id}"
+        name = "Test Tune {tune_id}"
+        context_length = {context_length}
+        {extra_top}
+        [launch]
+        extra_args = {extra_args}
+        sentinel = false
         """
     )
 
@@ -656,7 +705,14 @@ class LoadAndValidateTreeTests(unittest.TestCase):
                 "recipes/llama-cpp/dup-b.toml",
                 minimal_toml("llama-cpp/dup", "llama-cpp"),
             )
-            _files, _data, errors_by_path = validator.load_and_validate(root)
+            (
+                _files,
+                _data,
+                errors_by_path,
+                _tune_files,
+                _tune_data,
+                _tune_errors,
+            ) = validator.load_and_validate(root)
             for path in (first, second):
                 with self.subTest(path=path.name):
                     self.assertTrue(
@@ -680,7 +736,14 @@ class LoadAndValidateTreeTests(unittest.TestCase):
                 "recipes/llama-cpp/good.toml",
                 minimal_toml("llama-cpp/good", "llama-cpp"),
             )
-            files, data_by_path, errors_by_path = validator.load_and_validate(root)
+            (
+                files,
+                data_by_path,
+                errors_by_path,
+                _tune_files,
+                _tune_data,
+                _tune_errors,
+            ) = validator.load_and_validate(root)
             self.assertEqual(2, len(files))
             self.assertTrue(
                 any("TOML parse error" in err for err in errors_by_path.get(bad, [])),
@@ -702,7 +765,14 @@ class LoadAndValidateTreeTests(unittest.TestCase):
                 "recipes/gufo/two.toml",
                 minimal_toml("gufo/two", "gufo"),
             )
-            files, _data, errors_by_path = validator.load_and_validate(root)
+            (
+                files,
+                _data,
+                errors_by_path,
+                _tune_files,
+                _tune_data,
+                _tune_errors,
+            ) = validator.load_and_validate(root)
             self.assertEqual(2, len(files))
             self.assertTrue(
                 all(not errs for errs in errors_by_path.values()), errors_by_path
@@ -976,7 +1046,14 @@ class FootprintProvenanceTests(unittest.TestCase):
 
 class RealRepoIntegrationTests(unittest.TestCase):
     def test_real_repo_recipes_all_validate(self):
-        files, data_by_path, errors_by_path = validator.load_and_validate(REPO_ROOT)
+        (
+            files,
+            data_by_path,
+            errors_by_path,
+            _tune_files,
+            _tune_data,
+            _tune_errors,
+        ) = validator.load_and_validate(REPO_ROOT)
         self.assertGreaterEqual(len(files), 19)
         failures = {
             str(path.relative_to(REPO_ROOT)): errs
@@ -987,7 +1064,14 @@ class RealRepoIntegrationTests(unittest.TestCase):
         self.assertEqual(len(files), len(data_by_path))
 
     def test_real_repo_recipes_all_declare_estimated_source(self):
-        files, data_by_path, errors_by_path = validator.load_and_validate(REPO_ROOT)
+        (
+            files,
+            data_by_path,
+            errors_by_path,
+            _tune_files,
+            _tune_data,
+            _tune_errors,
+        ) = validator.load_and_validate(REPO_ROOT)
         failures = {
             str(path.relative_to(REPO_ROOT)): errs
             for path, errs in errors_by_path.items()
@@ -998,6 +1082,476 @@ class RealRepoIntegrationTests(unittest.TestCase):
         for path, data in sorted(data_by_path.items()):
             with self.subTest(path=str(path.relative_to(REPO_ROOT))):
                 self.assertEqual("estimated", data["memory"].get("source"))
+
+
+class TuneGateTests(unittest.TestCase):
+    def test_minimal_valid_tune_engine_absent_passes(self):
+        self.assertEqual([], validate_tune_data(valid_tune()))
+
+    def test_full_valid_tune_passes(self):
+        self.assertEqual([], validate_tune_data(full_tune()))
+
+    def test_engine_null_and_enum_pass(self):
+        for value in (None, "libosmos", "gufo", "crucible-strix-halo"):
+            tune = valid_tune()
+            tune["engine"] = value
+            with self.subTest(engine=value):
+                self.assertEqual([], validate_tune_data(tune))
+
+    def test_unknown_tune_key_fails(self):
+        tune = valid_tune()
+        tune["bogus"] = 1
+        errors = validate_tune_data(tune)
+        self.assertTrue(
+            any("unknown key" in err and "bogus" in err for err in errors), errors
+        )
+
+    def test_bad_schema_const_fails(self):
+        for value in ("strixd.tune.v2", "strixd.recipe.v1", "", None, 1):
+            tune = valid_tune()
+            tune["schema"] = value
+            with self.subTest(value=value):
+                errors = validate_tune_data(tune)
+                self.assertTrue(any("schema" in err for err in errors), errors)
+
+    def test_bad_tune_id_fails(self):
+        for label, value in (
+            ("slash", "llama-cpp/minimal"),
+            ("uppercase", "Minimal"),
+            ("leading dash", "-minimal"),
+            ("empty", ""),
+            ("space", "has space"),
+            ("int", 123),
+            ("null", None),
+        ):
+            tune = valid_tune()
+            tune["id"] = value
+            with self.subTest(case=label, value=value):
+                errors = validate_tune_data(tune)
+                self.assertTrue(any("id" in err for err in errors), errors)
+        tune = valid_tune()
+        del tune["id"]
+        self.assertTrue(any("id" in err for err in validate_tune_data(tune)))
+
+    def test_empty_or_bad_name_fails(self):
+        for value in ("", None, 123, True):
+            tune = valid_tune()
+            tune["name"] = value
+            with self.subTest(value=value):
+                errors = validate_tune_data(tune)
+                self.assertTrue(any("name" in err for err in errors), errors)
+
+    def test_bogus_engine_fails(self):
+        for value in ("bogus", "vllm", "LLAMA-CPP", "", 123, True):
+            tune = valid_tune()
+            tune["engine"] = value
+            with self.subTest(value=value):
+                errors = validate_tune_data(tune)
+                self.assertTrue(any("engine" in err for err in errors), errors)
+
+    def test_bad_context_length_fails(self):
+        for label, value in (
+            ("zero", 0),
+            ("negative", -1),
+            ("float", 131072.0),
+            ("fractional", 1.5),
+            ("bool", True),
+            ("string", "131072"),
+            ("null", None),
+        ):
+            tune = valid_tune()
+            tune["context_length"] = value
+            with self.subTest(case=label, value=value):
+                errors = validate_tune_data(tune)
+                self.assertTrue(any("context_length" in err for err in errors), errors)
+        tune = valid_tune()
+        del tune["context_length"]
+        self.assertTrue(
+            any("context_length" in err for err in validate_tune_data(tune))
+        )
+
+    def test_launch_gates(self):
+        tune = valid_tune()
+        tune["launch"] = {"extra_args": [""], "sentinel": False}
+        self.assertTrue(
+            any("launch.extra_args" in err for err in validate_tune_data(tune))
+        )
+        tune = valid_tune()
+        tune["launch"] = {"extra_args": [], "bogus": 1}
+        self.assertTrue(any("unknown key" in err for err in validate_tune_data(tune)))
+        tune = valid_tune()
+        tune["launch"] = "fast"
+        self.assertTrue(
+            any("launch must be a table" in err for err in validate_tune_data(tune))
+        )
+        tune = valid_tune()
+        tune["launch"] = {}
+        self.assertEqual([], validate_tune_data(tune))
+
+    def test_sentinel_bool_exact(self):
+        for value, ok in (
+            (True, True),
+            (False, True),
+            (1, False),
+            (0, False),
+            ("true", False),
+            (None, False),
+        ):
+            tune = valid_tune()
+            tune["launch"] = {"extra_args": [], "sentinel": value}
+            with self.subTest(value=value):
+                errors = validate_tune_data(tune)
+                if ok:
+                    self.assertEqual([], errors)
+                else:
+                    self.assertTrue(
+                        any(
+                            err == "launch.sentinel must be a boolean" for err in errors
+                        ),
+                        errors,
+                    )
+
+    def test_reserved_toggles_bool_if_present(self):
+        for key in ("vision", "speculation", "enable_thinking"):
+            for value in (1, 0, "true", None, 1.0):
+                tune = valid_tune()
+                tune[key] = value
+                with self.subTest(key=key, value=value):
+                    errors = validate_tune_data(tune)
+                    self.assertTrue(
+                        any(f"{key} must be a boolean" in err for err in errors), errors
+                    )
+            tune = valid_tune()
+            tune[key] = False
+            self.assertEqual([], validate_tune_data(tune))
+
+
+class RecipeTuneRefAndSentinelTests(unittest.TestCase):
+    def test_tune_ref_valid_slug_passes(self):
+        for ref in ("llama-cpp-minimal-test", "a", "tune-1.0_beta"):
+            recipe = valid_recipe()
+            recipe["tune_ref"] = ref
+            with self.subTest(tune_ref=ref):
+                self.assertEqual([], validate(recipe))
+
+    def test_tune_ref_bad_pattern_fails(self):
+        for label, value in (
+            ("slash", "llama-cpp/minimal"),
+            ("uppercase", "Minimal"),
+            ("leading dash", "-x"),
+            ("empty", ""),
+            ("space", "has space"),
+            ("int", 123),
+            ("null", None),
+            ("bool", True),
+        ):
+            recipe = valid_recipe()
+            recipe["tune_ref"] = value
+            with self.subTest(case=label, value=value):
+                errors = validate(recipe)
+                self.assertTrue(
+                    any(err == "tune_ref must be a Tune id slug" for err in errors),
+                    errors,
+                )
+
+    def test_recipe_launch_sentinel_passes_and_int_fails(self):
+        recipe = valid_recipe()
+        recipe["launch"] = {"extra_args": [], "sentinel": True}
+        self.assertEqual([], validate(recipe))
+        for value in (1, 0, "true", None):
+            recipe = valid_recipe()
+            recipe["launch"] = {"extra_args": [], "sentinel": value}
+            with self.subTest(value=value):
+                errors = validate(recipe)
+                self.assertTrue(
+                    any(err == "launch.sentinel must be a boolean" for err in errors),
+                    errors,
+                )
+
+
+class TuneCrossFileTests(unittest.TestCase):
+    def _write(self, root: pathlib.Path, rel: str, content: str) -> pathlib.Path:
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    def _recipe_with_ref(self, ref: str, assumption: int | None = None) -> str:
+        content = minimal_toml("llama-cpp/one", "llama-cpp")
+        content = content.replace(
+            "context_length = 131072\n",
+            f'context_length = 131072\ntune_ref = "{ref}"\n',
+        )
+        if assumption is not None:
+            content = content.replace(
+                "min_host_ram_gib = 32\n",
+                f"min_host_ram_gib = 32\ncontext_assumption = {assumption}\n",
+            )
+        return content
+
+    def test_duplicate_tune_ids_reported_on_every_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            first = self._write(root, "tunes/a.toml", minimal_tune_toml("dup-tune"))
+            second = self._write(root, "tunes/b.toml", minimal_tune_toml("dup-tune"))
+            self._write(
+                root,
+                "recipes/llama-cpp/one.toml",
+                minimal_toml("llama-cpp/one", "llama-cpp"),
+            )
+            result = validator.load_and_validate(root)
+            tune_errors = result[5]
+            for path in (first, second):
+                with self.subTest(path=path.name):
+                    self.assertTrue(
+                        any(
+                            "duplicate id 'dup-tune'" in err
+                            for err in tune_errors.get(path, [])
+                        ),
+                        tune_errors,
+                    )
+
+    def test_unresolved_tune_ref_errors_on_recipe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            recipe_path = self._write(
+                root,
+                "recipes/llama-cpp/one.toml",
+                self._recipe_with_ref("missing-tune"),
+            )
+            result = validator.load_and_validate(root)
+            errors = result[2].get(recipe_path, [])
+            self.assertTrue(
+                any("tune_ref" in err and "missing-tune" in err for err in errors),
+                errors,
+            )
+
+    def test_resolved_tune_ref_passes_and_missing_tunes_dir_tolerant(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            self._write(root, "tunes/ok.toml", minimal_tune_toml("ok-tune"))
+            self._write(
+                root,
+                "recipes/llama-cpp/one.toml",
+                self._recipe_with_ref("ok-tune"),
+            )
+            result = validator.load_and_validate(root)
+            self.assertTrue(all(not e for e in result[2].values()), result[2])
+            self.assertTrue(all(not e for e in result[5].values()), result[5])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            self._write(
+                root,
+                "recipes/llama-cpp/one.toml",
+                minimal_toml("llama-cpp/one", "llama-cpp"),
+            )
+            result = validator.load_and_validate(root)
+            self.assertEqual([], result[3])
+            self.assertEqual({}, result[5])
+
+    def test_tune_parse_error_reported_not_raised(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            bad = self._write(root, "tunes/broken.toml", "this is = = not [[[")
+            self._write(
+                root,
+                "recipes/llama-cpp/one.toml",
+                minimal_toml("llama-cpp/one", "llama-cpp"),
+            )
+            result = validator.load_and_validate(root)
+            self.assertTrue(
+                any("TOML parse error" in err for err in result[5].get(bad, [])),
+                result[5],
+            )
+
+
+class TuneWarningsTests(unittest.TestCase):
+    def test_ctx_above_assumption_warns(self):
+        recipe = valid_recipe()
+        recipe["tune_ref"] = "bound-tune"
+        recipe["memory"]["context_assumption"] = 65536
+        tune = valid_tune()
+        tune["id"] = "bound-tune"
+        tune["context_length"] = 262144
+        warnings = validator.tune_warnings(recipe, tune)
+        self.assertEqual(1, len(warnings), warnings)
+        self.assertIn("bound-tune", warnings[0])
+        self.assertIn("262144", warnings[0])
+        self.assertIn("65536", warnings[0])
+
+    def test_no_warning_cases(self):
+        recipe = valid_recipe()
+        recipe["memory"]["context_assumption"] = 262144
+        tune = valid_tune()
+        self.assertEqual([], validator.tune_warnings(recipe, tune))
+        recipe2 = valid_recipe()  # assumption absent
+        self.assertEqual([], validator.tune_warnings(recipe2, tune))
+        tune_bad = valid_tune()
+        tune_bad["context_length"] = True
+        recipe3 = valid_recipe()
+        recipe3["memory"]["context_assumption"] = 1
+        self.assertEqual([], validator.tune_warnings(recipe3, tune_bad))
+        self.assertEqual([], validator.tune_warnings(None, tune))
+        self.assertEqual([], validator.tune_warnings(recipe, None))
+        self.assertEqual([], validator.tune_warnings({}, {}))
+
+
+class TuneCliTests(unittest.TestCase):
+    def _make_tree(self, root: pathlib.Path) -> pathlib.Path:
+        scripts_dir = root / "scripts"
+        scripts_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(
+            REPO_ROOT / "scripts" / "validate-recipes.py",
+            scripts_dir / "validate-recipes.py",
+        )
+        return scripts_dir / "validate-recipes.py"
+
+    def _write(self, root: pathlib.Path, rel: str, content: str) -> None:
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+    def _run(self, validator_path: pathlib.Path, cwd: pathlib.Path):
+        return subprocess.run(
+            [sys.executable, str(validator_path)],
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_cli_valid_tune_summary_lines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            validator_path = self._make_tree(root)
+            self._write(
+                root,
+                "recipes/llama-cpp/one.toml",
+                minimal_toml("llama-cpp/one", "llama-cpp"),
+            )
+            self._write(root, "tunes/ok.toml", minimal_tune_toml("ok-tune"))
+            result = self._run(validator_path, root)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertIn("Validated 1 recipe(s), failed=0", result.stdout)
+            self.assertIn("Validated 1 tune(s), failed=0", result.stdout)
+
+    def test_cli_invalid_tune_exits_one_with_fail_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            validator_path = self._make_tree(root)
+            self._write(
+                root,
+                "recipes/llama-cpp/one.toml",
+                minimal_toml("llama-cpp/one", "llama-cpp"),
+            )
+            self._write(root, "tunes/bad.toml", minimal_tune_toml("bad/tune"))
+            result = self._run(validator_path, root)
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("FAIL tunes/bad.toml:", result.stderr)
+            self.assertIn("Validated 1 recipe(s), failed=0", result.stdout)
+            self.assertIn("Validated 1 tune(s), failed=1", result.stdout)
+
+    def test_cli_bound_tune_above_assumption_warns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            validator_path = self._make_tree(root)
+            content = (
+                minimal_toml("llama-cpp/one", "llama-cpp")
+                .replace(
+                    "context_length = 131072\n",
+                    'context_length = 131072\ntune_ref = "bound-tune"\n',
+                )
+                .replace(
+                    "min_host_ram_gib = 32\n",
+                    "min_host_ram_gib = 32\ncontext_assumption = 65536\n",
+                )
+            )
+            self._write(root, "recipes/llama-cpp/one.toml", content)
+            self._write(
+                root,
+                "tunes/bound.toml",
+                minimal_tune_toml("bound-tune", context_length=262144),
+            )
+            result = self._run(validator_path, root)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertIn("WARN ", result.stderr)
+            self.assertIn("bound-tune", result.stderr)
+            self.assertIn("262144", result.stderr)
+            self.assertIn("65536", result.stderr)
+
+
+class TuneSchemaParityTests(unittest.TestCase):
+    def test_tune_schema_matches_validator(self):
+        schema = json.loads(
+            (REPO_ROOT / "schemas" / "tune.schema.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual("strixd.tune.v1", schema["$id"])
+        self.assertEqual(
+            "https://json-schema.org/draft/2020-12/schema", schema["$schema"]
+        )
+        self.assertFalse(schema["additionalProperties"])
+        self.assertEqual(set(schema["properties"].keys()), set(validator.TUNE_KEYS))
+        self.assertEqual(
+            set(schema["properties"]["launch"]["properties"].keys()),
+            set(validator.TUNE_LAUNCH_KEYS),
+        )
+        self.assertEqual(
+            set(schema["$defs"]["engine"]["enum"]), set(validator.VALID_ENGINES)
+        )
+        self.assertEqual(["schema", "id", "name", "context_length"], schema["required"])
+        self.assertNotIn("engine", schema["required"])
+        engine_schema = schema["properties"]["engine"]
+        self.assertTrue(
+            any(item.get("type") == "null" for item in engine_schema.get("anyOf", [])),
+            engine_schema,
+        )
+        self.assertEqual("strixd.tune.v1", schema["properties"]["schema"]["const"])
+
+    def test_recipe_schema_parity_covers_tune_ref_and_sentinel(self):
+        schema = json.loads(
+            (REPO_ROOT / "schemas" / "recipe.schema.json").read_text(encoding="utf-8")
+        )
+        self.assertIn("tune_ref", validator.RECIPE_KEYS)
+        self.assertIn("tune_ref", schema["properties"])
+        self.assertIn("sentinel", validator.LAUNCH_KEYS)
+        self.assertIn("sentinel", schema["properties"]["launch"]["properties"])
+        self.assertEqual(
+            ["schema", "id", "name", "engine", "context_length", "memory", "artifacts"],
+            schema["required"],
+        )
+
+
+class TuneBackfillIntegrityTests(unittest.TestCase):
+    def test_every_recipe_has_exactly_one_derived_tune(self):
+        result = validator.load_and_validate(REPO_ROOT)
+        recipe_files, data_by_path, errors_by_path = result[0], result[1], result[2]
+        tune_files, tune_data_by_path, tune_errors = result[3], result[4], result[5]
+        self.assertEqual({}, {str(p): e for p, e in errors_by_path.items() if e})
+        self.assertEqual({}, {str(p): e for p, e in tune_errors.items() if e})
+        self.assertEqual(19, len(recipe_files))
+        self.assertEqual(len(recipe_files), len(tune_files))
+        tunes_by_id = {}
+        for data in tune_data_by_path.values():
+            self.assertNotIn(data["id"], tunes_by_id)
+            tunes_by_id[data["id"]] = data
+        self.assertEqual(19, len(tunes_by_id))
+        for path, recipe in sorted(data_by_path.items()):
+            derived_id = recipe["id"].replace("/", "-")
+            with self.subTest(recipe=recipe["id"]):
+                self.assertIn(derived_id, tunes_by_id)
+                self.assertNotIn("tune_ref", recipe)
+                tune = tunes_by_id[derived_id]
+                self.assertEqual(recipe["name"], tune["name"])
+                self.assertEqual(recipe["context_length"], tune["context_length"])
+                self.assertNotIn("engine", tune)
+                self.assertEqual(
+                    recipe.get("launch", {}).get("extra_args", []),
+                    tune.get("launch", {}).get("extra_args", []),
+                )
+                self.assertIs(False, tune.get("launch", {}).get("sentinel"))
+                self.assertNotIn("vision", tune)
+                self.assertNotIn("speculation", tune)
+                self.assertNotIn("enable_thinking", tune)
 
 
 if __name__ == "__main__":

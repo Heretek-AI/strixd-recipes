@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "crucible-strix-halo-qwen4-exl3-5.05bpw"
+name = "Qwen4-35B-A3B EXL3 5.05bpw (crucible-strix-halo)"
+context_length = 262144
+
+[launch]
+extra_args = ["--speculative"]
+sentinel = false

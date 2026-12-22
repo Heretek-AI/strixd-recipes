@@ -77,6 +77,11 @@
         }
       ]
     },
+    "tune_ref": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "Optional interim binding to a strixd.tune.v1 Tune id (dual-publish phase; removed at slim break)."
+    },
     "launch": {
       "type": "object",
       "additionalProperties": false,
@@ -87,6 +92,11 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "sentinel": {
+          "type": "boolean",
+          "default": false,
+          "description": "Opt-in readiness strictness for a launch under this Recipe (v1; moves to the Tune at the slim break)."
         }
       }
     },

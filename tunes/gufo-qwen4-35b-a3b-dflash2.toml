@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "gufo-qwen4-35b-a3b-dflash2"
+name = "Qwen4-35B-A3B UD-Q4_K_XL DFlash2 (gufo)"
+context_length = 262144
+
+[launch]
+extra_args = ["--dflash2"]
+sentinel = false

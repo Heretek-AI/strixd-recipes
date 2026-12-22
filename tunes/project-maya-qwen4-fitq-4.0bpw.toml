@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "project-maya-qwen4-fitq-4.0bpw"
+name = "Qwen4-35B-A3B FITQ 4.0bpw (project-maya)"
+context_length = 262144
+
+[launch]
+extra_args = []
+sentinel = false
