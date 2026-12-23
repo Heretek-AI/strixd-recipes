@@ -1560,9 +1560,12 @@ class TuneBackfillIntegrityTests(unittest.TestCase):
                 self.assertEqual(recipe["name"], tune["name"])
                 self.assertIsInstance(tune["context_length"], int)
                 self.assertNotIn("engine", tune)
-                self.assertIsInstance(tune.get("launch", {}).get("extra_args", []), list)
+                self.assertIsInstance(
+                    tune.get("launch", {}).get("extra_args", []), list
+                )
                 self.assertIs(False, tune.get("launch", {}).get("sentinel"))
-                self.assertEqual(1, len(validator.recipe_warnings(recipe)) if "context_assumption" not in recipe["memory"] else 0)
+                expected = 0 if "context_assumption" in recipe["memory"] else 1
+                self.assertEqual(expected, len(validator.recipe_warnings(recipe)))
         self.assertEqual(derived_ids, set(tunes_by_id))
 
 
