@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Validate all strixd.recipe.v1 TOML files under recipes/ and tunes/.
+"""Validate all strixd.recipe.v2 TOML files under recipes/ and strixd.tune.v1 tunes/.
 
 Stdlib-only (tomllib) so the plain ``python3`` on CI runners can run it;
 rules mirror schemas/recipe.schema.json and schemas/tune.schema.json.
-Dual-publish phase (ADR-0005): ``recipe.v1`` still requires
-``context_length`` + ``launch`` exactly as before.
+Slim-break phase (S-26, ADR-0005): a Recipe carries file facts only;
+tune keys at Recipe top level are rejected naming ``strixd.tune.v1`` as
+their replacement owner.
 """
 
 import datetime
@@ -30,16 +31,24 @@ RECIPE_KEYS = {
     "id",
     "name",
     "engine",
-    "context_length",
     "revision",
     "sha256",
     "memory",
-    "launch",
     "artifacts",
     "overlays",
     "drafter",
     "vision",
+}
+# Tune fields rejected at Recipe top level (S-26 slim break); errors
+# name strixd.tune.v1 as the replacement owner. `vision` is deliberately
+# absent: a Recipe still owns the optional vision-encoder component; a
+# boolean there is rejected with the same tune-owner hint.
+TUNE_ONLY_RECIPE_KEYS = {
+    "context_length",
+    "launch",
     "tune_ref",
+    "speculation",
+    "enable_thinking",
 }
 TUNE_KEYS = {
     "schema",
@@ -60,7 +69,6 @@ MEMORY_KEYS = {
     "source",
     "measured_on",
 }
-LAUNCH_KEYS = {"extra_args", "sentinel"}
 TUNE_LAUNCH_KEYS = {"extra_args", "sentinel"}
 ARTIFACT_KEYS = {"kind", "tier", "source", "revision", "sha256"}
 COMPONENT_KEYS = {"tier", "source", "revision", "sha256"}
@@ -165,10 +173,21 @@ def validate_recipe(
         except OSError as exc:
             return [f"cannot read file: {exc}"]
 
-    _check_allowed_keys(errors, "recipe", data, RECIPE_KEYS)
+    _check_allowed_keys(errors, "recipe", data, RECIPE_KEYS | TUNE_ONLY_RECIPE_KEYS)
+    for key in sorted(set(data.keys()) & TUNE_ONLY_RECIPE_KEYS):
+        errors.append(
+            f"recipe carries tune key '{key}': strixd.recipe.v2 Recipes carry "
+            "file facts only; move context_length/launch/toggles to a "
+            "strixd.tune.v1 Tune bound via Assignment.tune_ref"
+        )
+    if isinstance(data.get("vision"), bool):
+        errors.append(
+            "recipe vision must be a vision-encoder component table; the "
+            "vision boolean toggle belongs to a strixd.tune.v1 Tune"
+        )
 
-    if data.get("schema") != "strixd.recipe.v1":
-        errors.append("schema must be 'strixd.recipe.v1'")
+    if data.get("schema") != "strixd.recipe.v2":
+        errors.append("schema must be 'strixd.recipe.v2'")
     for key in ("id", "name", "engine"):
         if not isinstance(data.get(key), str) or not data[key]:
             errors.append(f"missing or invalid string field '{key}'")
@@ -204,23 +223,11 @@ def validate_recipe(
                 f"recipe for engine '{engine}' must live under recipes/{engine}/"
             )
 
-    if "context_length" not in data:
-        errors.append("context_length is required and must be a positive integer")
-    else:
-        ctx = data["context_length"]
-        if not isinstance(ctx, int) or isinstance(ctx, bool) or ctx < 1:
-            errors.append("context_length must be a positive integer")
-
     if "revision" in data and not _valid_revision(data["revision"]):
         errors.append("revision must be a valid Hub revision name")
 
     if "sha256" in data and not _valid_sha256(data["sha256"]):
         errors.append("sha256 must be a 64-hex digest or null")
-
-    if "tune_ref" in data:
-        tune_ref = data["tune_ref"]
-        if not isinstance(tune_ref, str) or TUNE_ID_RE.fullmatch(tune_ref) is None:
-            errors.append("tune_ref must be a Tune id slug")
 
     mem = data.get("memory")
     if isinstance(mem, dict):
@@ -254,23 +261,6 @@ def validate_recipe(
         and "measured_on" not in mem
     ):
         errors.append("memory.measured_on is required when memory.source is 'measured'")
-
-    if "launch" in data:
-        launch = data["launch"]
-        if not isinstance(launch, dict):
-            errors.append("launch must be a table")
-        else:
-            _check_allowed_keys(errors, "launch", launch, LAUNCH_KEYS)
-            if "extra_args" in launch:
-                args = launch["extra_args"]
-                if not isinstance(args, list) or any(
-                    not isinstance(arg, str) or not arg for arg in args
-                ):
-                    errors.append(
-                        "launch.extra_args must be a list of non-empty strings"
-                    )
-            if "sentinel" in launch and not isinstance(launch["sentinel"], bool):
-                errors.append("launch.sentinel must be a boolean")
 
     artifacts = data.get("artifacts")
     if not isinstance(artifacts, list) or not artifacts:
@@ -385,15 +375,6 @@ def recipe_warnings(data: dict) -> list[str]:
     assumption = mem["context_assumption"]
     if not _is_positive_int(assumption):
         return []
-    context_length = data.get("context_length")
-    if not _is_positive_int(context_length):
-        return []
-    if assumption < context_length:
-        return [
-            f"memory.context_assumption ({assumption}) is below "
-            f"context_length ({context_length}): estimated_ram_gib may "
-            "understate KV cache at the declared context (advisory only)"
-        ]
     return []
 
 
@@ -440,8 +421,7 @@ def load_and_validate(
     tune_files, tune_data_by_path, tune_errors_by_path). A missing
     ``tunes/`` directory is treated as empty (tolerant). Duplicate Recipe
     and Tune ``id`` values are reported on every file involved in the
-    collision; a Recipe ``tune_ref`` that names no Tune id is an error on
-    that Recipe.
+    collision.
     """
     recipe_files = sorted((root / "recipes").rglob("*.toml"))
     data_by_path: dict[pathlib.Path, dict] = {}
@@ -506,16 +486,6 @@ def load_and_validate(
                     f"duplicate id '{tune_id}' (also in: {others})"
                 )
 
-    tune_ids = set(tune_ids_seen.keys())
-    for path, data in data_by_path.items():
-        if not isinstance(data, dict) or "tune_ref" not in data:
-            continue
-        tune_ref = data["tune_ref"]
-        if isinstance(tune_ref, str) and tune_ref and tune_ref not in tune_ids:
-            errors_by_path[path].append(
-                f"tune_ref '{tune_ref}' does not resolve to a Tune id"
-            )
-
     return (
         recipe_files,
         data_by_path,
@@ -540,13 +510,6 @@ def main() -> int:
         print("ERROR: no recipe TOML files found under recipes/", file=sys.stderr)
         return 1
 
-    tunes_by_id: dict[str, dict] = {}
-    for tune_data in tune_data_by_path.values():
-        if isinstance(tune_data, dict):
-            tune_id = tune_data.get("id")
-            if isinstance(tune_id, str) and tune_id and tune_id not in tunes_by_id:
-                tunes_by_id[tune_id] = tune_data
-
     failed = 0
     for path in recipe_files:
         errs = errors_by_path.get(path, [])
@@ -560,14 +523,6 @@ def main() -> int:
         if data is not None:
             for warning in recipe_warnings(data):
                 print(f"WARN {path.relative_to(root)}: {warning}", file=sys.stderr)
-            if isinstance(data, dict) and isinstance(data.get("tune_ref"), str):
-                bound_tune = tunes_by_id.get(data["tune_ref"])
-                if bound_tune is not None:
-                    for warning in tune_warnings(data, bound_tune):
-                        print(
-                            f"WARN {path.relative_to(root)}: {warning}",
-                            file=sys.stderr,
-                        )
 
     tunes_failed = 0
     for path in tune_files:

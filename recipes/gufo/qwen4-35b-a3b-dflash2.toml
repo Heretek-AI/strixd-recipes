@@ -1,16 +1,12 @@
-schema = "strixd.recipe.v1"
+schema = "strixd.recipe.v2"
 id = "gufo/qwen4-35b-a3b-dflash2"
 name = "Qwen4-35B-A3B UD-Q4_K_XL DFlash2 (gufo)"
 engine = "gufo"
-context_length = 262144
 
 [memory]
 estimated_ram_gib = 38.0
 min_host_ram_gib = 64
 source = "estimated"
-
-[launch]
-extra_args = ["--dflash2"]
 
 [[artifacts]]
 kind = "weights"

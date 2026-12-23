@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "strixd.recipe.v1",
-  "title": "strixd.recipe.v1 Recipe",
-  "description": "Declarative model Recipe binding model weights (and optional overlays, drafters, vision encoders, or NVMe engrams) to an Engine, expected unified-RAM footprint, and launch flags.",
+  "$id": "strixd.recipe.v2",
+  "title": "strixd.recipe.v2 Recipe",
+  "description": "Declarative slim model definition (S-26 slim break): binds model weights (and optional overlays, drafters, vision encoders, or NVMe engrams) to an Engine and its expected unified-RAM footprint. How a model runs (context_length, launch flags, toggles) lives on a strixd.tune.v1 Tune bound by an Assignment; tune keys at Recipe top level are rejected (additionalProperties: false).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "id", "name", "engine", "context_length", "memory", "artifacts"],
+  "required": ["schema", "id", "name", "engine", "memory", "artifacts"],
   "properties": {
     "schema": {
-      "const": "strixd.recipe.v1"
+      "const": "strixd.recipe.v2"
     },
     "id": {
       "type": "string",
@@ -21,11 +21,6 @@
     },
     "engine": {
       "$ref": "#/$defs/engine"
-    },
-    "context_length": {
-      "type": "integer",
-      "minimum": 1,
-      "description": "Maximum context length in tokens. Required, matching the u64 field in strixd-core::Recipe."
     },
     "revision": {
       "$ref": "#/$defs/revision",
@@ -53,7 +48,7 @@
         "context_assumption": {
           "type": "integer",
           "minimum": 1,
-          "description": "Optional context length in tokens the estimated_ram_gib footprint was budgeted at (KV headroom included). Advisory only: absence warns that the estimate declares no context budget; a value below context_length warns the estimate may understate KV at the declared context. Never clamps context_length."
+          "description": "Optional context length in tokens the estimated_ram_gib footprint was budgeted at (KV headroom included). Advisory only: absence warns that the estimate declares no context budget; a Tune context_length above it warns the estimate may understate KV. Never clamps the Tune context_length."
         },
         "source": {
           "type": "string",
@@ -76,29 +71,6 @@
           "then": {"required": ["measured_on"]}
         }
       ]
-    },
-    "tune_ref": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9._-]*$",
-      "description": "Optional interim binding to a strixd.tune.v1 Tune id (dual-publish phase; removed at slim break)."
-    },
-    "launch": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "extra_args": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "sentinel": {
-          "type": "boolean",
-          "default": false,
-          "description": "Opt-in readiness strictness for a launch under this Recipe (v1; moves to the Tune at the slim break)."
-        }
-      }
     },
     "artifacts": {
       "type": "array",

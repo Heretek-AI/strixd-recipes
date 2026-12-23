@@ -20,21 +20,15 @@
           "tier": "nvme_tier_dir"
         }
       ],
-      "context_length": 1048576,
       "engine": "crucible-strix-halo",
       "id": "crucible-strix-halo/deepseek-v4.1-flash-exl3",
-      "launch": {
-        "extra_args": [
-          "--speculative"
-        ]
-      },
       "memory": {
         "estimated_ram_gib": 118.0,
         "min_host_ram_gib": 128,
         "source": "estimated"
       },
       "name": "DeepSeek-V4.1-Flash EXL3 1.60bpw (crucible-strix-halo)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -45,14 +39,8 @@
           "tier": "model_dir"
         }
       ],
-      "context_length": 524288,
       "engine": "crucible-strix-halo",
       "id": "crucible-strix-halo/flash-next-exl3-4.05bpw",
-      "launch": {
-        "extra_args": [
-          "--speculative"
-        ]
-      },
       "memory": {
         "estimated_ram_gib": 108.0,
         "min_host_ram_gib": 128,
@@ -60,7 +48,7 @@
       },
       "name": "Qwen3.8-Flash-Next EXL3 4.05bpw (crucible-strix-halo)",
       "revision": "4.05bpw_h6_ng6",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -75,21 +63,15 @@
           "tier": "nvme_tier_dir"
         }
       ],
-      "context_length": 262144,
       "engine": "crucible-strix-halo",
       "id": "crucible-strix-halo/qwen4-exl3",
-      "launch": {
-        "extra_args": [
-          "--speculative"
-        ]
-      },
       "memory": {
         "estimated_ram_gib": 28.0,
         "min_host_ram_gib": 64,
         "source": "estimated"
       },
       "name": "Qwen4 EXL3 (crucible-strix-halo)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -105,21 +87,15 @@
           "tier": "nvme_tier_dir"
         }
       ],
-      "context_length": 262144,
       "engine": "crucible-strix-halo",
       "id": "crucible-strix-halo/qwen4-exl3-5.05bpw",
-      "launch": {
-        "extra_args": [
-          "--speculative"
-        ]
-      },
       "memory": {
         "estimated_ram_gib": 28.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
       },
       "name": "Qwen4-35B-A3B EXL3 5.05bpw (crucible-strix-halo)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -129,19 +105,15 @@
           "tier": "model_dir"
         }
       ],
-      "context_length": 131072,
       "engine": "gufo",
       "id": "gufo/default-chat",
-      "launch": {
-        "extra_args": []
-      },
       "memory": {
         "estimated_ram_gib": 16.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
       },
       "name": "Gufo Ryzen AI Default Chat",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -152,19 +124,15 @@
           "tier": "model_dir"
         }
       ],
-      "context_length": 262144,
       "engine": "gufo",
       "id": "gufo/qwen3.8-27b",
-      "launch": {
-        "extra_args": []
-      },
       "memory": {
         "estimated_ram_gib": 20.5,
         "min_host_ram_gib": 32,
         "source": "estimated"
       },
       "name": "Qwen3.8-27B UD-Q4_K_XL (gufo)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -181,7 +149,6 @@
           "tier": "model_dir"
         }
       ],
-      "context_length": 262144,
       "drafter": {
         "sha256": "a03cca1d7211e663fd032689fe8c128c7d7e8cb47f19632747875fa75cee0cac",
         "source": "hf://gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf",
@@ -189,18 +156,13 @@
       },
       "engine": "gufo",
       "id": "gufo/qwen4-35b-a3b-dflash2",
-      "launch": {
-        "extra_args": [
-          "--dflash2"
-        ]
-      },
       "memory": {
         "estimated_ram_gib": 38.0,
         "min_host_ram_gib": 64,
         "source": "estimated"
       },
       "name": "Qwen4-35B-A3B UD-Q4_K_XL DFlash2 (gufo)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -210,21 +172,15 @@
           "tier": "model_dir"
         }
       ],
-      "context_length": 1048576,
       "engine": "libosmos",
       "id": "libosmos/muse-glimmer-1.5",
-      "launch": {
-        "extra_args": [
-          "--dflash2"
-        ]
-      },
       "memory": {
         "estimated_ram_gib": 23.1,
         "min_host_ram_gib": 32,
         "source": "estimated"
       },
       "name": "Meta Muse-Glimmer-1.5-30B (libosmos)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -235,19 +191,15 @@
           "tier": "model_dir"
         }
       ],
-      "context_length": 524288,
       "engine": "libosmos",
       "id": "libosmos/osmos15b-q8_0",
-      "launch": {
-        "extra_args": []
-      },
       "memory": {
         "estimated_ram_gib": 19.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
       },
       "name": "osmos15b Q8_0 (libosmos)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -264,19 +216,15 @@
           "tier": "nvme_tier_dir"
         }
       ],
-      "context_length": 262144,
       "engine": "libosmos",
       "id": "libosmos/osmos35b-qat",
-      "launch": {
-        "extra_args": []
-      },
       "memory": {
         "estimated_ram_gib": 20.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
       },
       "name": "osmos35b Q2_0 QAT Q8_0 (libosmos)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -293,19 +241,15 @@
           "tier": "nvme_tier_dir"
         }
       ],
-      "context_length": 262144,
       "engine": "libosmos",
       "id": "libosmos/osmos35b-qat-bf16",
-      "launch": {
-        "extra_args": []
-      },
       "memory": {
         "estimated_ram_gib": 22.5,
         "min_host_ram_gib": 32,
         "source": "estimated"
       },
       "name": "osmos35b Q2_0 QAT BF16 (libosmos)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -315,22 +259,15 @@
           "tier": "model_dir"
         }
       ],
-      "context_length": 65536,
       "engine": "llama-cpp",
       "id": "llama-cpp/qwen-gguf-baseline",
-      "launch": {
-        "extra_args": [
-          "--flash-attn",
-          "on"
-        ]
-      },
       "memory": {
         "estimated_ram_gib": 12.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
       },
       "name": "Qwen GGUF Baseline (llama.cpp)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -359,22 +296,15 @@
           "tier": "model_dir"
         }
       ],
-      "context_length": 131072,
       "engine": "llama-cpp",
       "id": "llama-cpp/qwen2.5-14b-q8-0",
-      "launch": {
-        "extra_args": [
-          "--flash-attn",
-          "on"
-        ]
-      },
       "memory": {
         "estimated_ram_gib": 18.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
       },
       "name": "Qwen2.5-14B-Instruct Q8_0 (llama.cpp)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -409,22 +339,15 @@
           "tier": "model_dir"
         }
       ],
-      "context_length": 131072,
       "engine": "llama-cpp",
       "id": "llama-cpp/qwen2.5-32b-q4-k-m",
-      "launch": {
-        "extra_args": [
-          "--flash-attn",
-          "on"
-        ]
-      },
       "memory": {
         "estimated_ram_gib": 23.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
       },
       "name": "Qwen2.5-32B-Instruct Q4_K_M (llama.cpp)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -435,22 +358,15 @@
           "tier": "model_dir"
         }
       ],
-      "context_length": 131072,
       "engine": "llama-cpp",
       "id": "llama-cpp/qwen3-32b-q4-k-m",
-      "launch": {
-        "extra_args": [
-          "--flash-attn",
-          "on"
-        ]
-      },
       "memory": {
         "estimated_ram_gib": 22.5,
         "min_host_ram_gib": 32,
         "source": "estimated"
       },
       "name": "Qwen3-32B Q4_K_M (llama.cpp)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -461,7 +377,6 @@
           "tier": "model_dir"
         }
       ],
-      "context_length": 1048576,
       "drafter": {
         "sha256": "2ec78510da837e8fc3be54a14757a0c5fbd2d8d9e85a0d92853fafdf674f3773",
         "source": "hf://peasantsmith/Inkling-2-Mini-Maya-GGUF/drafter/dspark-Inkling-2-Mini-Q8_0.gguf",
@@ -469,16 +384,13 @@
       },
       "engine": "project-maya",
       "id": "project-maya/inkling-2-mini-maya-l",
-      "launch": {
-        "extra_args": []
-      },
       "memory": {
         "estimated_ram_gib": 21.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
       },
       "name": "Inkling-2-Mini Maya-L NVFP4 (project-maya)",
-      "schema": "strixd.recipe.v1",
+      "schema": "strixd.recipe.v2",
       "vision": {
         "sha256": "2c165c78790e78a3f45a2d1e9e931083e52ee69d45ff2a0dc9c281fdf1a666e7",
         "source": "hf://peasantsmith/Inkling-2-Mini-Maya-GGUF/vision/mmproj-Inkling-2-Mini-BF16.gguf",
@@ -494,19 +406,15 @@
           "tier": "model_dir"
         }
       ],
-      "context_length": 262144,
       "engine": "project-maya",
       "id": "project-maya/ling-3.2-air-maya-s",
-      "launch": {
-        "extra_args": []
-      },
       "memory": {
         "estimated_ram_gib": 39.0,
         "min_host_ram_gib": 64,
         "source": "estimated"
       },
       "name": "Ling-3.2-air Maya-S IQ2_XXS (project-maya)",
-      "schema": "strixd.recipe.v1",
+      "schema": "strixd.recipe.v2",
       "vision": {
         "sha256": "4a6c6063070714617b62093baba9dfb040e4bee1f9019be6c81b6a16880117bb",
         "source": "hf://peasantsmith/Ling-3.2-air-Maya-GGUF/vision/Ling-3.2-air-mmproj-BF16.gguf",
@@ -526,19 +434,15 @@
           "tier": "nvme_tier_dir"
         }
       ],
-      "context_length": 262144,
       "engine": "project-maya",
       "id": "project-maya/qwen4-35b-a3b",
-      "launch": {
-        "extra_args": []
-      },
       "memory": {
         "estimated_ram_gib": 24.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
       },
       "name": "Qwen4-35B-A3B (project-maya)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     },
     {
       "artifacts": [
@@ -549,19 +453,15 @@
           "tier": "model_dir"
         }
       ],
-      "context_length": 262144,
       "engine": "project-maya",
       "id": "project-maya/qwen4-fitq-4.0bpw",
-      "launch": {
-        "extra_args": []
-      },
       "memory": {
         "estimated_ram_gib": 33.0,
         "min_host_ram_gib": 64,
         "source": "estimated"
       },
       "name": "Qwen4-35B-A3B FITQ 4.0bpw (project-maya)",
-      "schema": "strixd.recipe.v1"
+      "schema": "strixd.recipe.v2"
     }
   ],
   "schema": "strixd.catalog.v2",

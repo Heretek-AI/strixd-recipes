@@ -40,18 +40,14 @@ def tune_toml(tune_id: str, context_length: int = 131072) -> str:
 def recipe_toml(recipe_id: str, engine: str, tier: str = "model_dir") -> str:
     return textwrap.dedent(
         f"""\
-        schema = "strixd.recipe.v1"
+        schema = "strixd.recipe.v2"
         id = "{recipe_id}"
         name = "Catalog Test Recipe ({recipe_id})"
         engine = "{engine}"
-        context_length = 131072
 
         [memory]
         estimated_ram_gib = 16.0
         min_host_ram_gib = 32
-
-        [launch]
-        extra_args = []
 
         [[artifacts]]
         kind = "weights"
@@ -113,13 +109,20 @@ class BuildCatalogTests(unittest.TestCase):
             result = self._run_builder(builder, root)
 
             self.assertEqual(0, result.returncode, result.stderr)
-            catalog_path = root / "dist" / "catalog.json"
+            catalog_path = root / "dist" / "catalog-v2.json"
             self.assertTrue(catalog_path.is_file())
+            self.assertFalse(
+                (root / "dist" / "catalog.json").exists(),
+                "the pre-slim v1 catalog is no longer emitted",
+            )
             catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-            self.assertEqual("strixd.catalog.v1", catalog["schema"])
+            self.assertEqual("strixd.catalog.v2", catalog["schema"])
             ids = [recipe["id"] for recipe in catalog["recipes"]]
             self.assertEqual(["gufo/alpha", "gufo/zeta"], ids)
             self.assertEqual(sorted(ids), ids)
+            self.assertTrue(
+                all(recipe["schema"] == "strixd.recipe.v2" for recipe in catalog["recipes"])
+            )
 
     def test_rebuild_is_byte_identical(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -129,7 +132,7 @@ class BuildCatalogTests(unittest.TestCase):
 
             first_run = self._run_builder(builder, root)
             self.assertEqual(0, first_run.returncode, first_run.stderr)
-            catalog_path = root / "dist" / "catalog.json"
+            catalog_path = root / "dist" / "catalog-v2.json"
             first_bytes = catalog_path.read_bytes()
 
             second_run = self._run_builder(builder, root)
@@ -173,7 +176,7 @@ class BuildCatalogTests(unittest.TestCase):
             self.assertFalse((root / "dist" / "catalog.json").exists())
             self.assertFalse((root / "dist" / "catalog-v2.json").exists())
 
-    def test_v2_shape_sorted_tunes_and_v1_unchanged_by_tunes(self):
+    def test_v2_shape_sorted_tunes_and_no_v1_catalog(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             builder = self._make_tree(root)
@@ -181,7 +184,7 @@ class BuildCatalogTests(unittest.TestCase):
 
             first_run = self._run_builder(builder, root)
             self.assertEqual(0, first_run.returncode, first_run.stderr)
-            v1_without_tunes = (root / "dist" / "catalog.json").read_bytes()
+            self.assertFalse((root / "dist" / "catalog.json").exists())
             v2_no_tunes = json.loads(
                 (root / "dist" / "catalog-v2.json").read_text(encoding="utf-8")
             )
@@ -198,10 +201,7 @@ class BuildCatalogTests(unittest.TestCase):
 
             second_run = self._run_builder(builder, root)
             self.assertEqual(0, second_run.returncode, second_run.stderr)
-            # v1 bytes identical with tunes present (A/B proof).
-            self.assertEqual(
-                v1_without_tunes, (root / "dist" / "catalog.json").read_bytes()
-            )
+            self.assertFalse((root / "dist" / "catalog.json").exists())
             v2 = json.loads(
                 (root / "dist" / "catalog-v2.json").read_text(encoding="utf-8")
             )
@@ -214,9 +214,8 @@ class BuildCatalogTests(unittest.TestCase):
             self.assertEqual(["gufo-alpha", "gufo-zeta"], tune_ids)
             self.assertEqual(sorted(tune_ids), tune_ids)
             self.assertIn("catalog-v2.json", second_run.stdout)
-            self.assertIn("catalog.json", second_run.stdout)
 
-    def test_rebuild_byte_identical_both_catalogs(self):
+    def test_rebuild_byte_identical_catalog(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             builder = self._make_tree(root)
@@ -224,14 +223,26 @@ class BuildCatalogTests(unittest.TestCase):
             self._write_tune(root, "tunes/ok.toml", tune_toml("gufo-alpha"))
             first_run = self._run_builder(builder, root)
             self.assertEqual(0, first_run.returncode, first_run.stderr)
-            first_v1 = (root / "dist" / "catalog.json").read_bytes()
             first_v2 = (root / "dist" / "catalog-v2.json").read_bytes()
             second_run = self._run_builder(builder, root)
             self.assertEqual(0, second_run.returncode, second_run.stderr)
-            self.assertEqual(first_v1, (root / "dist" / "catalog.json").read_bytes())
             self.assertEqual(
                 first_v2, (root / "dist" / "catalog-v2.json").read_bytes()
             )
+
+    def test_recipe_tune_key_fails_naming_tune_and_writes_no_catalog(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            builder = self._make_tree(root)
+            content = recipe_toml("llama-cpp/with-ctx", "llama-cpp").replace(
+                'engine = "llama-cpp"\n',
+                'engine = "llama-cpp"\ncontext_length = 4096\n',
+            )
+            self._write_recipe(root, "recipes/llama-cpp/with-ctx.toml", content)
+            result = self._run_builder(builder, root)
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("strixd.tune.v1", result.stderr)
+            self.assertFalse((root / "dist" / "catalog-v2.json").exists())
 
     def test_invalid_tune_writes_neither_catalog(self):
         with tempfile.TemporaryDirectory() as tmp:

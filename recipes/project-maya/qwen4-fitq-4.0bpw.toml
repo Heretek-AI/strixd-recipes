@@ -1,16 +1,12 @@
-schema = "strixd.recipe.v1"
+schema = "strixd.recipe.v2"
 id = "project-maya/qwen4-fitq-4.0bpw"
 name = "Qwen4-35B-A3B FITQ 4.0bpw (project-maya)"
 engine = "project-maya"
-context_length = 262144
 
 [memory]
 estimated_ram_gib = 33.0
 min_host_ram_gib = 64
 source = "estimated"
-
-[launch]
-extra_args = []
 
 [[artifacts]]
 kind = "weights"
