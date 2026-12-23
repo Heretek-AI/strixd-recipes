@@ -818,3 +818,49 @@
   from this change; the Depth-1 lead owns commit/push/PR, and Pages
   enablement remains the owner follow-up noted under Issue #3) and
   the sibling Rust mirror / catalog-v2 reader described above.
+
+## Issue #9 (S-26) slim break — `strixd.recipe.v2`
+
+ADR-0005 Q7 step 4 executed against the dual-publish Phase 1 tree:
+- `schemas/recipe.schema.json` is now `strixd.recipe.v2`: required
+  `[schema, id, name, engine, memory, artifacts]`; `context_length`,
+  `launch`, and interim `tune_ref` removed; `additionalProperties:
+  false` rejects tune keys at Recipe top level; description names
+  `strixd.tune.v1` as the replacement owner.
+- All 19 `recipes/**/*.toml` slimmed: `schema =
+  "strixd.recipe.v2"`, tune fields (`context_length`, `[launch]`)
+  removed. The 19 `tunes/*.toml` stay the single home for context
+  and launch flags (unchanged from Phase 1; `sentinel = false`).
+- `scripts/validate-recipes.py`: `RECIPE_KEYS` slimmed;
+  `TUNE_ONLY_RECIPE_KEYS` (`context_length`, `launch`, `tune_ref`,
+  `speculation`, `enable_thinking`) rejected with an error naming
+  `strixd.tune.v1`; boolean `vision` at Recipe top level rejected
+  naming the Tune toggle; Recipe schema check is
+  `strixd.recipe.v2`; removed Recipe launch/tune_ref/context checks
+  (Tune owns them; Tune launch gates kept and strengthened with the
+  moved bad-type/empty-element cases). Recipe `recipe_warnings`
+  keeps only the absent-`context_assumption` advisory;
+  `tune_warnings` remains the Tune-vs-assumption advisory.
+- `scripts/build-catalog.py`: emits only `dist/catalog-v2.json`
+  (`strixd.catalog.v2`, slim recipes + tunes, sorted keys). The
+  pre-slim `dist/catalog.json` is removed (git rm) and
+  `publish-catalog.yml` stages only `catalog-v2.json`, recipe schema,
+  and tune schema.
+- Tests: `test_validate_recipes.py` + `test_build_catalog.py`
+  updated for slim-break semantics (tune-key rejection naming
+  `strixd.tune.v1`, slim schema parity, no v1 catalog output,
+  deterministic rebuild, tune-key build refusal). 97 tests + 308
+  subtests pass.
+
+Commands run locally (trimmed):
+- `python3 scripts/validate-recipes.py` → `Validated 19 recipe(s), failed=0` / `Validated 19 tune(s), failed=0`
+- `python3 scripts/build-catalog.py` (twice) →
+  `Wrote dist/catalog-v2.json with 19 tune(s) and 19 recipe(s)`;
+  `sha256sum dist/catalog-v2.json` →
+  `b2aaf16e00d4708f857ed07af79564cb7e822343d204bdf8c4dceb804fd3c125`
+  both runs (byte-identical)
+- `python3 -m pytest tests -q` → `97 passed, 308 subtests passed in 0.48s`
+- Sibling strixd core (local throwaway parity check, deleted after)
+  parses this `dist/catalog-v2.json` (19 recipes + 19 tunes) and
+  resolves the derived tune for recipe 0.
+- Not verified here: GitHub Actions CI / Pages deployment.

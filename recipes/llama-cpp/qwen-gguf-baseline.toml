@@ -1,16 +1,12 @@
-schema = "strixd.recipe.v1"
+schema = "strixd.recipe.v2"
 id = "llama-cpp/qwen-gguf-baseline"
 name = "Qwen GGUF Baseline (llama.cpp)"
 engine = "llama-cpp"
-context_length = 65536
 
 [memory]
 estimated_ram_gib = 12.0
 min_host_ram_gib = 32
 source = "estimated"
-
-[launch]
-extra_args = ["--flash-attn", "on"]
 
 [[artifacts]]
 kind = "weights"

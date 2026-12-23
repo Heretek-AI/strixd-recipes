@@ -1,16 +1,12 @@
-schema = "strixd.recipe.v1"
+schema = "strixd.recipe.v2"
 id = "gufo/qwen3.8-27b"
 name = "Qwen3.8-27B UD-Q4_K_XL (gufo)"
 engine = "gufo"
-context_length = 262144
 
 [memory]
 estimated_ram_gib = 20.5
 min_host_ram_gib = 32
 source = "estimated"
-
-[launch]
-extra_args = []
 
 [[artifacts]]
 kind = "weights"

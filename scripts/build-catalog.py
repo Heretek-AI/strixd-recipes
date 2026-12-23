@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Compile recipes/**/*.toml into deterministic catalogs (dual-publish).
+"""Compile recipes/**/*.toml into one deterministic catalog (slim break).
 
-``dist/catalog.json`` is ``strixd.catalog.v1`` (unchanged in the
-dual-publish phase); ``dist/catalog-v2.json`` is
-``strixd.catalog.v2`` carrying the same recipes plus ``tunes`` sorted
-by Tune ``id``. Both use sorted JSON keys, so rebuilding from the same
-inputs yields byte-identical output. Refuses to write either catalog
-when any recipe or tune fails validation (see validate-recipes.py).
+``dist/catalog-v2.json`` is ``strixd.catalog.v2`` carrying the slim
+``strixd.recipe.v2`` Recipes plus ``tunes`` sorted by Tune ``id``. It
+uses sorted JSON keys, so rebuilding from the same inputs yields
+byte-identical output. The pre-slim ``dist/catalog.json``
+(``strixd.catalog.v1``) is no longer emitted (ADR-0005 Q7 slim break).
+Refuses to write the catalog when any recipe or tune fails validation
+(see validate-recipes.py).
 """
 
 import importlib.util
@@ -64,7 +65,6 @@ def main() -> int:
         (tune_data_by_path[path] for path in tune_files),
         key=lambda tune: tune["id"],
     )
-    catalog = {"schema": "strixd.catalog.v1", "recipes": recipes}
     catalog_v2 = {
         "schema": "strixd.catalog.v2",
         "recipes": recipes,
@@ -73,17 +73,12 @@ def main() -> int:
 
     dist_dir = root / "dist"
     dist_dir.mkdir(parents=True, exist_ok=True)
-    out_path = dist_dir / "catalog.json"
-    out_path.write_text(
-        json.dumps(catalog, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
     out_v2_path = dist_dir / "catalog-v2.json"
     out_v2_path.write_text(
         json.dumps(catalog_v2, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     print(
-        f"Wrote {out_path.relative_to(root)} with {len(recipes)} recipe(s); "
-        f"wrote {out_v2_path.relative_to(root)} with {len(tunes)} tune(s) "
+        f"Wrote {out_v2_path.relative_to(root)} with {len(tunes)} tune(s) "
         f"and {len(recipes)} recipe(s)"
     )
     return 0

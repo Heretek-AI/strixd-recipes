@@ -1,16 +1,12 @@
-schema = "strixd.recipe.v1"
+schema = "strixd.recipe.v2"
 id = "crucible-strix-halo/qwen4-exl3-5.05bpw"
 name = "Qwen4-35B-A3B EXL3 5.05bpw (crucible-strix-halo)"
 engine = "crucible-strix-halo"
-context_length = 262144
 
 [memory]
 estimated_ram_gib = 28.0
 min_host_ram_gib = 32
 source = "estimated"
-
-[launch]
-extra_args = ["--speculative"]
 
 [[artifacts]]
 kind = "weights"

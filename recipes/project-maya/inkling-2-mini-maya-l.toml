@@ -1,16 +1,12 @@
-schema = "strixd.recipe.v1"
+schema = "strixd.recipe.v2"
 id = "project-maya/inkling-2-mini-maya-l"
 name = "Inkling-2-Mini Maya-L NVFP4 (project-maya)"
 engine = "project-maya"
-context_length = 1048576
 
 [memory]
 estimated_ram_gib = 21.0
 min_host_ram_gib = 32
 source = "estimated"
-
-[launch]
-extra_args = []
 
 [[artifacts]]
 kind = "weights"

@@ -1,16 +1,12 @@
-schema = "strixd.recipe.v1"
+schema = "strixd.recipe.v2"
 id = "llama-cpp/qwen2.5-32b-q4-k-m"
 name = "Qwen2.5-32B-Instruct Q4_K_M (llama.cpp)"
 engine = "llama-cpp"
-context_length = 131072
 
 [memory]
 estimated_ram_gib = 23.0
 min_host_ram_gib = 32
 source = "estimated"
-
-[launch]
-extra_args = ["--flash-attn", "on"]
 
 [[artifacts]]
 kind = "weights"

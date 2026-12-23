@@ -1,16 +1,12 @@
-schema = "strixd.recipe.v1"
+schema = "strixd.recipe.v2"
 id = "libosmos/osmos35b-qat"
 name = "osmos35b Q2_0 QAT Q8_0 (libosmos)"
 engine = "libosmos"
-context_length = 262144
 
 [memory]
 estimated_ram_gib = 20.0
 min_host_ram_gib = 32
 source = "estimated"
-
-[launch]
-extra_args = []
 
 [[artifacts]]
 kind = "weights"

@@ -47,13 +47,11 @@ SHA40_HEX = "0123456789abcdef0123456789abcdef01234567"
 def valid_recipe() -> dict:
     """Return a fresh minimal valid Recipe dict on every call."""
     return {
-        "schema": "strixd.recipe.v1",
+        "schema": "strixd.recipe.v2",
         "id": "llama-cpp/minimal-test",
         "name": "Minimal Test Recipe",
         "engine": "llama-cpp",
-        "context_length": 131072,
         "memory": {"estimated_ram_gib": 16.0, "min_host_ram_gib": 32},
-        "launch": {"extra_args": []},
         "artifacts": [
             {
                 "kind": "weights",
@@ -94,7 +92,6 @@ def full_featured_recipe() -> dict:
     )
     recipe["artifacts"][0]["revision"] = "4.05bpw_h6_ng6"
     recipe["artifacts"][0]["sha256"] = SHA64_UPPER
-    recipe["launch"] = {"extra_args": ["--ctx-size", "131072"]}
     return recipe
 
 
@@ -141,18 +138,14 @@ def minimal_toml(recipe_id: str, engine: str) -> str:
     slug = recipe_id.split("/", 1)[1] if "/" in recipe_id else "recipe"
     return textwrap.dedent(
         f"""\
-        schema = "strixd.recipe.v1"
+        schema = "strixd.recipe.v2"
         id = "{recipe_id}"
         name = "Test Recipe {slug}"
         engine = "{engine}"
-        context_length = 131072
 
         [memory]
         estimated_ram_gib = 16.0
         min_host_ram_gib = 32
-
-        [launch]
-        extra_args = []
 
         [[artifacts]]
         kind = "weights"
@@ -263,13 +256,9 @@ class Sha256GateTests(unittest.TestCase):
 
 
 class RequiredNumericFieldTests(unittest.TestCase):
-    def test_missing_context_length_fails(self):
-        recipe = valid_recipe()
-        del recipe["context_length"]
-        errors = validate(recipe)
-        self.assertTrue(any("context_length" in err for err in errors), errors)
-
-    def test_bad_context_length_fails(self):
+    def test_context_length_at_recipe_top_level_rejected_naming_tune(self):
+        # S-26 slim break: context_length moved to strixd.tune.v1; the
+        # recipe validator rejects it naming the replacement owner.
         for label, value in (
             ("zero", 0),
             ("negative", -1),
@@ -283,7 +272,16 @@ class RequiredNumericFieldTests(unittest.TestCase):
             recipe["context_length"] = value
             with self.subTest(case=label, value=value):
                 errors = validate(recipe)
-                self.assertTrue(any("context_length" in err for err in errors), errors)
+                self.assertTrue(
+                    any(
+                        "context_length" in err and "strixd.tune.v1" in err
+                        for err in errors
+                    ),
+                    errors,
+                )
+        recipe = valid_recipe()
+        self.assertNotIn("context_length", recipe)
+        self.assertEqual([], validate(recipe))
 
     def test_missing_min_host_ram_gib_fails(self):
         recipe = valid_recipe()
@@ -371,12 +369,8 @@ class UnknownKeyTests(unittest.TestCase):
                     errors,
                 )
 
-    def test_unknown_launch_artifact_and_component_keys_fail(self):
+    def test_unknown_artifact_and_component_keys_fail(self):
         cases = []
-
-        recipe = valid_recipe()
-        recipe["launch"]["temperature"] = 0.7
-        cases.append(("launch", recipe))
 
         recipe = valid_recipe()
         recipe["artifacts"][0]["filename"] = "model.gguf"
@@ -390,6 +384,24 @@ class UnknownKeyTests(unittest.TestCase):
             with self.subTest(area=label):
                 errors = validate(mutated)
                 self.assertTrue(any("unknown key" in err for err in errors), errors)
+
+    def test_tune_keys_at_recipe_top_level_rejected_naming_tune(self):
+        for key, value in (
+            ("context_length", 131072),
+            ("launch", {"extra_args": [], "sentinel": False}),
+            ("tune_ref", "llama-cpp-minimal-test"),
+            ("speculation", True),
+            ("enable_thinking", True),
+            ("vision", True),
+        ):
+            recipe = valid_recipe()
+            recipe[key] = value
+            with self.subTest(key=key):
+                errors = validate(recipe)
+                self.assertTrue(
+                    any(key in err and "strixd.tune.v1" in err for err in errors),
+                    errors,
+                )
 
 
 class IdEngineDirectoryTests(unittest.TestCase):
@@ -440,7 +452,7 @@ class IdEngineDirectoryTests(unittest.TestCase):
                     self.assertTrue(any(key in err for err in errors), errors)
 
     def test_wrong_schema_value_fails(self):
-        for value in ("strixd.recipe.v2", "", None, 1):
+        for value in ("strixd.recipe.v1", "", None, 1):
             recipe = valid_recipe()
             recipe["schema"] = value
             with self.subTest(value=value):
@@ -614,38 +626,7 @@ class ArtifactGateTests(unittest.TestCase):
         self.assertTrue(any("must be a table" in err for err in errors), errors)
 
 
-class LaunchAndComponentGateTests(unittest.TestCase):
-    def test_launch_extra_args_empty_string_element_fails(self):
-        for args in ([""], ["--flag", ""], ["", "--flag"]):
-            recipe = valid_recipe()
-            recipe["launch"]["extra_args"] = args
-            with self.subTest(args=args):
-                errors = validate(recipe)
-                self.assertTrue(
-                    any("launch.extra_args" in err for err in errors), errors
-                )
-
-    def test_launch_extra_args_bad_types_fail(self):
-        for label, args in (
-            ("non-list string", "--flag"),
-            ("non-string element", [123]),
-            ("bool element", [True]),
-            ("null element", [None]),
-        ):
-            recipe = valid_recipe()
-            recipe["launch"]["extra_args"] = args
-            with self.subTest(case=label, args=args):
-                errors = validate(recipe)
-                self.assertTrue(
-                    any("launch.extra_args" in err for err in errors), errors
-                )
-
-    def test_non_table_launch_fails(self):
-        recipe = valid_recipe()
-        recipe["launch"] = "fast"
-        errors = validate(recipe)
-        self.assertTrue(any("launch must be a table" in err for err in errors), errors)
-
+class ComponentGateTests(unittest.TestCase):
     def test_non_list_overlays_fail(self):
         for overlays in (
             {"source": "hf://example-org/overlay.bin"},
@@ -789,14 +770,20 @@ class ContextAssumptionAdvisoryTests(unittest.TestCase):
         self.assertIn("memory.context_assumption", warnings[0])
 
     def test_below_context_length_warns_naming_both_numbers(self):
+        # S-26 slim break: the Recipe no longer owns a context_length,
+        # so a valid context_assumption produces no Recipe-level
+        # warning; the Tune-vs-assumption warning lives in
+        # TuneWarningsTests (`tune_warnings`).
         recipe = valid_recipe()
         recipe["memory"]["context_assumption"] = 65536
         self.assertEqual([], validate(recipe))
-        warnings = validator.recipe_warnings(recipe)
+        self.assertEqual([], validator.recipe_warnings(recipe))
+        tune = valid_tune()
+        tune["context_length"] = 131072
+        warnings = validator.tune_warnings(recipe, tune)
         self.assertEqual(1, len(warnings), warnings)
-        self.assertIn("65536", warnings[0])
         self.assertIn("131072", warnings[0])
-        self.assertIn("below", warnings[0])
+        self.assertIn("65536", warnings[0])
 
     def test_equal_and_greater_assumption_no_warning(self):
         for value in (131072, 262144, 524288):
@@ -843,8 +830,10 @@ class ContextAssumptionAdvisoryTests(unittest.TestCase):
                 self.assertEqual([], validator.recipe_warnings(recipe))
 
     def test_valid_assumption_with_invalid_context_length_no_warning(self):
+        # A tune key on the Recipe is a validation error now, but the
+        # advisory warning collector still never crashes or warns on
+        # it (context_length is Tune-owned, not a Recipe field).
         for label, value in (
-            ("missing", None),
             ("zero", 0),
             ("float", 131072.0),
             ("bool", True),
@@ -852,12 +841,11 @@ class ContextAssumptionAdvisoryTests(unittest.TestCase):
         ):
             recipe = valid_recipe()
             recipe["memory"]["context_assumption"] = 65536
-            if label == "missing":
-                del recipe["context_length"]
-            else:
-                recipe["context_length"] = value
+            recipe["context_length"] = value
             with self.subTest(case=label, value=value):
                 self.assertEqual([], validator.recipe_warnings(recipe))
+                errors = validate(recipe)
+                self.assertTrue(any("strixd.tune.v1" in err for err in errors), errors)
 
     def test_non_dict_data_no_warning(self):
         self.assertEqual([], validator.recipe_warnings(None))
@@ -869,13 +857,22 @@ class SchemaValidatorParityTests(unittest.TestCase):
         schema_path = REPO_ROOT / "schemas" / "recipe.schema.json"
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
         memory_schema = schema["properties"]["memory"]
+        self.assertEqual("strixd.recipe.v2", schema["$id"])
+        self.assertEqual("strixd.recipe.v2", schema["properties"]["schema"]["const"])
         self.assertEqual(set(schema["properties"].keys()), set(validator.RECIPE_KEYS))
+        self.assertEqual(
+            ["schema", "id", "name", "engine", "memory", "artifacts"],
+            schema["required"],
+        )
+        for key in sorted(validator.TUNE_ONLY_RECIPE_KEYS):
+            self.assertNotIn(key, schema["properties"], key)
+            self.assertNotIn(key, validator.RECIPE_KEYS, key)
         self.assertEqual(
             set(memory_schema["properties"].keys()), set(validator.MEMORY_KEYS)
         )
         self.assertEqual(
-            set(schema["properties"]["launch"]["properties"].keys()),
-            set(validator.LAUNCH_KEYS),
+            "#/$defs/artifact",
+            schema["properties"]["artifacts"]["items"]["$ref"],
         )
         self.assertEqual(
             set(schema["$defs"]["artifact"]["properties"].keys()),
@@ -943,20 +940,22 @@ class ContextAssumptionCliTests(unittest.TestCase):
             self.assertIn("Validated 1 recipe(s), failed=0", result.stdout)
 
     def test_cli_below_context_length_warns_naming_numbers(self):
+        # S-26 slim break: a recipe still carrying context_length is
+        # rejected naming strixd.tune.v1 (the replacement owner).
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             validator_path = self._make_tree(root)
             content = minimal_toml("llama-cpp/advisory-below", "llama-cpp").replace(
-                "min_host_ram_gib = 32\n",
-                "min_host_ram_gib = 32\ncontext_assumption = 65536\n",
+                'engine = "llama-cpp"\n',
+                'engine = "llama-cpp"\ncontext_length = 65536\n',
             )
             self._write_recipe(root, "recipes/llama-cpp/advisory-below.toml", content)
             result = self._run_validator(validator_path, root)
-            self.assertEqual(0, result.returncode, result.stderr)
-            self.assertIn("WARN ", result.stderr)
-            self.assertIn("65536", result.stderr)
-            self.assertIn("131072", result.stderr)
-            self.assertIn("Validated 1 recipe(s), failed=0", result.stdout)
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("FAIL recipes/llama-cpp/advisory-below.toml:", result.stderr)
+            self.assertIn("context_length", result.stderr)
+            self.assertIn("strixd.tune.v1", result.stderr)
+            self.assertIn("Validated 1 recipe(s), failed=1", result.stdout)
 
 
 class FootprintProvenanceTests(unittest.TestCase):
@@ -1171,11 +1170,28 @@ class TuneGateTests(unittest.TestCase):
         )
 
     def test_launch_gates(self):
-        tune = valid_tune()
-        tune["launch"] = {"extra_args": [""], "sentinel": False}
-        self.assertTrue(
-            any("launch.extra_args" in err for err in validate_tune_data(tune))
-        )
+        # S-26: launch.extra_args moved to the Tune; the single-owner
+        # validation gates moved with it.
+        for args in ([""], ["--flag", ""], ["", "--flag"]):
+            tune = valid_tune()
+            tune["launch"] = {"extra_args": args, "sentinel": False}
+            with self.subTest(args=args):
+                self.assertTrue(
+                    any("launch.extra_args" in err for err in validate_tune_data(tune))
+                )
+        for label, args in (
+            ("non-list string", "--flag"),
+            ("non-string element", [123]),
+            ("bool element", [True]),
+            ("null element", [None]),
+        ):
+            tune = valid_tune()
+            tune["launch"] = {"extra_args": args, "sentinel": False}
+            with self.subTest(case=label, args=args):
+                self.assertTrue(
+                    any("launch.extra_args" in err for err in validate_tune_data(tune)),
+                    validate_tune_data(tune),
+                )
         tune = valid_tune()
         tune["launch"] = {"extra_args": [], "bogus": 1}
         self.assertTrue(any("unknown key" in err for err in validate_tune_data(tune)))
@@ -1226,21 +1242,14 @@ class TuneGateTests(unittest.TestCase):
             self.assertEqual([], validate_tune_data(tune))
 
 
-class RecipeTuneRefAndSentinelTests(unittest.TestCase):
-    def test_tune_ref_valid_slug_passes(self):
-        for ref in ("llama-cpp-minimal-test", "a", "tune-1.0_beta"):
-            recipe = valid_recipe()
-            recipe["tune_ref"] = ref
-            with self.subTest(tune_ref=ref):
-                self.assertEqual([], validate(recipe))
-
-    def test_tune_ref_bad_pattern_fails(self):
+class RecipeTuneKeyRejectionTests(unittest.TestCase):
+    def test_tune_ref_at_recipe_top_level_rejected_naming_tune(self):
         for label, value in (
+            ("valid slug", "llama-cpp-minimal-test"),
             ("slash", "llama-cpp/minimal"),
             ("uppercase", "Minimal"),
             ("leading dash", "-x"),
             ("empty", ""),
-            ("space", "has space"),
             ("int", 123),
             ("null", None),
             ("bool", True),
@@ -1250,21 +1259,24 @@ class RecipeTuneRefAndSentinelTests(unittest.TestCase):
             with self.subTest(case=label, value=value):
                 errors = validate(recipe)
                 self.assertTrue(
-                    any(err == "tune_ref must be a Tune id slug" for err in errors),
+                    any(
+                        "tune_ref" in err and "strixd.tune.v1" in err for err in errors
+                    ),
                     errors,
                 )
 
-    def test_recipe_launch_sentinel_passes_and_int_fails(self):
-        recipe = valid_recipe()
-        recipe["launch"] = {"extra_args": [], "sentinel": True}
-        self.assertEqual([], validate(recipe))
-        for value in (1, 0, "true", None):
+    def test_recipe_launch_and_sentinel_rejected_naming_tune(self):
+        for label, launch in (
+            ("valid launch", {"extra_args": [], "sentinel": True}),
+            ("bad sentinel", {"extra_args": [], "sentinel": 1}),
+            ("non-table launch", "fast"),
+        ):
             recipe = valid_recipe()
-            recipe["launch"] = {"extra_args": [], "sentinel": value}
-            with self.subTest(value=value):
+            recipe["launch"] = launch
+            with self.subTest(case=label):
                 errors = validate(recipe)
                 self.assertTrue(
-                    any(err == "launch.sentinel must be a boolean" for err in errors),
+                    any("launch" in err and "strixd.tune.v1" in err for err in errors),
                     errors,
                 )
 
@@ -1279,8 +1291,8 @@ class TuneCrossFileTests(unittest.TestCase):
     def _recipe_with_ref(self, ref: str, assumption: int | None = None) -> str:
         content = minimal_toml("llama-cpp/one", "llama-cpp")
         content = content.replace(
-            "context_length = 131072\n",
-            f'context_length = 131072\ntune_ref = "{ref}"\n',
+            'engine = "llama-cpp"\n',
+            f'engine = "llama-cpp"\ntune_ref = "{ref}"\n',
         )
         if assumption is not None:
             content = content.replace(
@@ -1311,7 +1323,7 @@ class TuneCrossFileTests(unittest.TestCase):
                         tune_errors,
                     )
 
-    def test_unresolved_tune_ref_errors_on_recipe(self):
+    def test_recipe_tune_ref_rejected_naming_tune(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             recipe_path = self._write(
@@ -1322,11 +1334,11 @@ class TuneCrossFileTests(unittest.TestCase):
             result = validator.load_and_validate(root)
             errors = result[2].get(recipe_path, [])
             self.assertTrue(
-                any("tune_ref" in err and "missing-tune" in err for err in errors),
+                any("tune_ref" in err and "strixd.tune.v1" in err for err in errors),
                 errors,
             )
 
-    def test_resolved_tune_ref_passes_and_missing_tunes_dir_tolerant(self):
+    def test_missing_tunes_dir_tolerant_and_tune_ref_still_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             self._write(root, "tunes/ok.toml", minimal_tune_toml("ok-tune"))
@@ -1336,8 +1348,11 @@ class TuneCrossFileTests(unittest.TestCase):
                 self._recipe_with_ref("ok-tune"),
             )
             result = validator.load_and_validate(root)
-            self.assertTrue(all(not e for e in result[2].values()), result[2])
-            self.assertTrue(all(not e for e in result[5].values()), result[5])
+            recipe_errors = result[2][root / "recipes/llama-cpp/one.toml"]
+            self.assertTrue(
+                any("strixd.tune.v1" in err for err in recipe_errors),
+                recipe_errors,
+            )
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             self._write(
@@ -1451,20 +1466,16 @@ class TuneCliTests(unittest.TestCase):
             self.assertIn("Validated 1 recipe(s), failed=0", result.stdout)
             self.assertIn("Validated 1 tune(s), failed=1", result.stdout)
 
-    def test_cli_bound_tune_above_assumption_warns(self):
+    def test_cli_recipe_tune_key_fails_naming_tune(self):
+        # S-26 slim break: tune bindings live on strixd Assignments,
+        # not on Recipe files; a recipe still carrying tune_ref (even
+        # when the named tune exists) fails naming strixd.tune.v1.
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             validator_path = self._make_tree(root)
-            content = (
-                minimal_toml("llama-cpp/one", "llama-cpp")
-                .replace(
-                    "context_length = 131072\n",
-                    'context_length = 131072\ntune_ref = "bound-tune"\n',
-                )
-                .replace(
-                    "min_host_ram_gib = 32\n",
-                    "min_host_ram_gib = 32\ncontext_assumption = 65536\n",
-                )
+            content = minimal_toml("llama-cpp/one", "llama-cpp").replace(
+                'engine = "llama-cpp"\n',
+                'engine = "llama-cpp"\ntune_ref = "bound-tune"\n',
             )
             self._write(root, "recipes/llama-cpp/one.toml", content)
             self._write(
@@ -1473,11 +1484,10 @@ class TuneCliTests(unittest.TestCase):
                 minimal_tune_toml("bound-tune", context_length=262144),
             )
             result = self._run(validator_path, root)
-            self.assertEqual(0, result.returncode, result.stderr)
-            self.assertIn("WARN ", result.stderr)
-            self.assertIn("bound-tune", result.stderr)
-            self.assertIn("262144", result.stderr)
-            self.assertIn("65536", result.stderr)
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("FAIL recipes/llama-cpp/one.toml:", result.stderr)
+            self.assertIn("tune_ref", result.stderr)
+            self.assertIn("strixd.tune.v1", result.stderr)
 
 
 class TuneSchemaParityTests(unittest.TestCase):
@@ -1507,16 +1517,18 @@ class TuneSchemaParityTests(unittest.TestCase):
         )
         self.assertEqual("strixd.tune.v1", schema["properties"]["schema"]["const"])
 
-    def test_recipe_schema_parity_covers_tune_ref_and_sentinel(self):
+    def test_recipe_schema_parity_is_slim_v2(self):
         schema = json.loads(
             (REPO_ROOT / "schemas" / "recipe.schema.json").read_text(encoding="utf-8")
         )
-        self.assertIn("tune_ref", validator.RECIPE_KEYS)
-        self.assertIn("tune_ref", schema["properties"])
-        self.assertIn("sentinel", validator.LAUNCH_KEYS)
-        self.assertIn("sentinel", schema["properties"]["launch"]["properties"])
+        self.assertEqual("strixd.recipe.v2", schema["$id"])
+        self.assertEqual("strixd.recipe.v2", schema["properties"]["schema"]["const"])
+        self.assertFalse(schema["additionalProperties"])
+        for key in ("tune_ref", "launch", "context_length"):
+            self.assertNotIn(key, schema["properties"], key)
+            self.assertNotIn(key, validator.RECIPE_KEYS, key)
         self.assertEqual(
-            ["schema", "id", "name", "engine", "context_length", "memory", "artifacts"],
+            ["schema", "id", "name", "engine", "memory", "artifacts"],
             schema["required"],
         )
 
@@ -1535,23 +1547,26 @@ class TuneBackfillIntegrityTests(unittest.TestCase):
             self.assertNotIn(data["id"], tunes_by_id)
             tunes_by_id[data["id"]] = data
         self.assertEqual(19, len(tunes_by_id))
+        derived_ids = set()
         for path, recipe in sorted(data_by_path.items()):
             derived_id = recipe["id"].replace("/", "-")
+            derived_ids.add(derived_id)
             with self.subTest(recipe=recipe["id"]):
                 self.assertIn(derived_id, tunes_by_id)
-                self.assertNotIn("tune_ref", recipe)
+                for tune_key in validator.TUNE_ONLY_RECIPE_KEYS:
+                    self.assertNotIn(tune_key, recipe)
+                self.assertEqual("strixd.recipe.v2", recipe["schema"])
                 tune = tunes_by_id[derived_id]
                 self.assertEqual(recipe["name"], tune["name"])
-                self.assertEqual(recipe["context_length"], tune["context_length"])
+                self.assertIsInstance(tune["context_length"], int)
                 self.assertNotIn("engine", tune)
-                self.assertEqual(
-                    recipe.get("launch", {}).get("extra_args", []),
-                    tune.get("launch", {}).get("extra_args", []),
+                self.assertIsInstance(
+                    tune.get("launch", {}).get("extra_args", []), list
                 )
                 self.assertIs(False, tune.get("launch", {}).get("sentinel"))
-                self.assertNotIn("vision", tune)
-                self.assertNotIn("speculation", tune)
-                self.assertNotIn("enable_thinking", tune)
+                expected = 0 if "context_assumption" in recipe["memory"] else 1
+                self.assertEqual(expected, len(validator.recipe_warnings(recipe)))
+        self.assertEqual(derived_ids, set(tunes_by_id))
 
 
 if __name__ == "__main__":

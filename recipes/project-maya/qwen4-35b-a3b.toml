@@ -1,16 +1,12 @@
-schema = "strixd.recipe.v1"
+schema = "strixd.recipe.v2"
 id = "project-maya/qwen4-35b-a3b"
 name = "Qwen4-35B-A3B (project-maya)"
 engine = "project-maya"
-context_length = 262144
 
 [memory]
 estimated_ram_gib = 24.0
 min_host_ram_gib = 32
 source = "estimated"
-
-[launch]
-extra_args = []
 
 [[artifacts]]
 kind = "weights"

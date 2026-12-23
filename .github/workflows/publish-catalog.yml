@@ -1,12 +1,11 @@
 # Publish the Recipe catalog to GitHub Pages on push to main.
 #
-# What gets published: the freshly rebuilt catalogs (dist/catalog.json
-# and dist/catalog-v2.json, produced by scripts/build-catalog.py after
+# What gets published: the freshly rebuilt slim catalog
+# (dist/catalog-v2.json, produced by scripts/build-catalog.py after
 # scripts/validate-recipes.py passes) plus the Recipe and Tune schemas
 # (schemas/recipe.schema.json, schemas/tune.schema.json). All files are
 # staged into site/ and uploaded as the Pages artifact, so the site
 # root serves:
-#   /catalog.json
 #   /catalog-v2.json
 #   /recipe.schema.json
 #   /tune.schema.json
@@ -53,7 +52,6 @@ jobs:
       - name: Stage site
         run: |
           mkdir -p site
-          cp dist/catalog.json site/catalog.json
           cp dist/catalog-v2.json site/catalog-v2.json
           cp schemas/recipe.schema.json site/recipe.schema.json
           cp schemas/tune.schema.json site/tune.schema.json
