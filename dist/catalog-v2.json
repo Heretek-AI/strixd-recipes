@@ -1,4 +1,78 @@
 {
+  "kits": [
+    {
+      "eligible": [
+        "crucible-strix-halo/qwen4-exl3-5.05bpw",
+        "gufo/default-chat",
+        "gufo/qwen3.8-27b",
+        "libosmos/muse-glimmer-1.5",
+        "libosmos/osmos15b-q8_0",
+        "libosmos/osmos35b-qat",
+        "libosmos/osmos35b-qat-bf16",
+        "llama-cpp/qwen-gguf-baseline",
+        "llama-cpp/qwen2.5-14b-q8-0",
+        "llama-cpp/qwen2.5-32b-q4-k-m",
+        "llama-cpp/qwen3-32b-q4-k-m",
+        "project-maya/inkling-2-mini-maya-l",
+        "project-maya/qwen4-35b-a3b"
+      ],
+      "min_ram_gb": 32,
+      "recipes": [
+        "llama-cpp/qwen-gguf-baseline",
+        "llama-cpp/qwen2.5-14b-q8-0",
+        "llama-cpp/qwen2.5-32b-q4-k-m",
+        "llama-cpp/qwen3-32b-q4-k-m"
+      ]
+    },
+    {
+      "eligible": [
+        "crucible-strix-halo/qwen4-exl3",
+        "crucible-strix-halo/qwen4-exl3-5.05bpw",
+        "gufo/default-chat",
+        "gufo/qwen3.8-27b",
+        "gufo/qwen4-35b-a3b-dflash2",
+        "libosmos/muse-glimmer-1.5",
+        "libosmos/osmos15b-q8_0",
+        "libosmos/osmos35b-qat",
+        "libosmos/osmos35b-qat-bf16",
+        "llama-cpp/qwen-gguf-baseline",
+        "llama-cpp/qwen2.5-14b-q8-0",
+        "llama-cpp/qwen2.5-32b-q4-k-m",
+        "llama-cpp/qwen3-32b-q4-k-m",
+        "project-maya/inkling-2-mini-maya-l",
+        "project-maya/ling-3.2-air-maya-s",
+        "project-maya/qwen4-35b-a3b",
+        "project-maya/qwen4-fitq-4.0bpw"
+      ],
+      "min_ram_gb": 64,
+      "recipes": []
+    },
+    {
+      "eligible": [
+        "crucible-strix-halo/deepseek-v4.1-flash-exl3",
+        "crucible-strix-halo/flash-next-exl3-4.05bpw",
+        "crucible-strix-halo/qwen4-exl3",
+        "crucible-strix-halo/qwen4-exl3-5.05bpw",
+        "gufo/default-chat",
+        "gufo/qwen3.8-27b",
+        "gufo/qwen4-35b-a3b-dflash2",
+        "libosmos/muse-glimmer-1.5",
+        "libosmos/osmos15b-q8_0",
+        "libosmos/osmos35b-qat",
+        "libosmos/osmos35b-qat-bf16",
+        "llama-cpp/qwen-gguf-baseline",
+        "llama-cpp/qwen2.5-14b-q8-0",
+        "llama-cpp/qwen2.5-32b-q4-k-m",
+        "llama-cpp/qwen3-32b-q4-k-m",
+        "project-maya/inkling-2-mini-maya-l",
+        "project-maya/ling-3.2-air-maya-s",
+        "project-maya/qwen4-35b-a3b",
+        "project-maya/qwen4-fitq-4.0bpw"
+      ],
+      "min_ram_gb": 128,
+      "recipes": []
+    }
+  ],
   "recipes": [
     {
       "artifacts": [

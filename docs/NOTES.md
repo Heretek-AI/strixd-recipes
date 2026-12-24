@@ -890,3 +890,20 @@ Commands run locally (trimmed):
 - Commands: `validate-recipes.py` → 19+19 validated;
   `build-catalog.py` output unchanged (byte-identical);
   unittest 97 pass.
+
+## S-60 (#13) — first-run kits in catalog
+
+- `scripts/build-catalog.py` derives `kits` into
+  `dist/catalog-v2.json`: tiers are the distinct
+  `min_host_ram_gib` floors present (32/64/128 on the shipped
+  catalog), each with curated `recipes` (present members
+  only, sorted) and full `eligible` sets at/below the floor.
+- Curated 32 GiB members: llama-cpp qwen-gguf-baseline,
+  qwen2.5-14b-q8-0, qwen2.5-32b-q4-k-m, qwen3-32b-q4-k-m.
+  Absent curated ids skip (fixture trees); an over-floor
+  curated member refuses the build (no catalog written).
+- Output deterministic (byte-identical rebuilds). Core
+  re-validates membership/floors on parse; gateway surfaces
+  kits additively in GET /api/v1/recipes (strixd side).
+- Tests: tier/eligible derivation, absent-skip, over-floor
+  refusal. Suite 100 pass; validator 19+19 green.

@@ -37,7 +37,9 @@ def tune_toml(tune_id: str, context_length: int = 131072) -> str:
     )
 
 
-def recipe_toml(recipe_id: str, engine: str, tier: str = "model_dir") -> str:
+def recipe_toml(
+    recipe_id: str, engine: str, tier: str = "model_dir", min_host_ram_gib: int = 32
+) -> str:
     return textwrap.dedent(
         f"""\
         schema = "strixd.recipe.v2"
@@ -47,7 +49,7 @@ def recipe_toml(recipe_id: str, engine: str, tier: str = "model_dir") -> str:
 
         [memory]
         estimated_ram_gib = 16.0
-        min_host_ram_gib = 32
+        min_host_ram_gib = {min_host_ram_gib}
 
         [[artifacts]]
         kind = "weights"
@@ -121,7 +123,10 @@ class BuildCatalogTests(unittest.TestCase):
             self.assertEqual(["gufo/alpha", "gufo/zeta"], ids)
             self.assertEqual(sorted(ids), ids)
             self.assertTrue(
-                all(recipe["schema"] == "strixd.recipe.v2" for recipe in catalog["recipes"])
+                all(
+                    recipe["schema"] == "strixd.recipe.v2"
+                    for recipe in catalog["recipes"]
+                )
             )
 
     def test_rebuild_is_byte_identical(self):
@@ -205,7 +210,7 @@ class BuildCatalogTests(unittest.TestCase):
             v2 = json.loads(
                 (root / "dist" / "catalog-v2.json").read_text(encoding="utf-8")
             )
-            self.assertEqual({"schema", "recipes", "tunes"}, set(v2.keys()))
+            self.assertEqual({"schema", "recipes", "tunes", "kits"}, set(v2.keys()))
             self.assertEqual("strixd.catalog.v2", v2["schema"])
             self.assertEqual(
                 ["gufo/alpha", "gufo/zeta"], [r["id"] for r in v2["recipes"]]
@@ -214,6 +219,96 @@ class BuildCatalogTests(unittest.TestCase):
             self.assertEqual(["gufo-alpha", "gufo-zeta"], tune_ids)
             self.assertEqual(sorted(tune_ids), tune_ids)
             self.assertIn("catalog-v2.json", second_run.stdout)
+
+    def test_kits_derive_tiers_and_eligible_sets(self):
+        # S-60: tiers come from distinct min_host_ram_gib floors;
+        # eligible lists every recipe at/below the floor; curated
+        # members appear only when present in the tree.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            builder = self._make_tree(root)
+            self._write_recipe(
+                root,
+                "recipes/llama-cpp/qwen-gguf-baseline.toml",
+                recipe_toml("llama-cpp/qwen-gguf-baseline", "llama-cpp"),
+            )
+            self._write_recipe(
+                root,
+                "recipes/llama-cpp/big.toml",
+                recipe_toml("llama-cpp/big", "llama-cpp", min_host_ram_gib=128),
+            )
+            result = self._run_builder(builder, root)
+            self.assertEqual(0, result.returncode, result.stderr)
+            catalog = json.loads(
+                (root / "dist" / "catalog-v2.json").read_text(encoding="utf-8")
+            )
+            kits = catalog["kits"]
+            self.assertEqual([32, 128], [kit["min_ram_gb"] for kit in kits])
+            self.assertEqual(["llama-cpp/qwen-gguf-baseline"], kits[0]["recipes"])
+            self.assertEqual(["llama-cpp/qwen-gguf-baseline"], kits[0]["eligible"])
+            self.assertEqual([], kits[1]["recipes"])
+            self.assertEqual(
+                ["llama-cpp/big", "llama-cpp/qwen-gguf-baseline"],
+                kits[1]["eligible"],
+            )
+
+    def test_kit_absent_curated_id_is_skipped(self):
+        # Fixture trees without the curated llama-cpp recipes
+        # still build: absent curated ids skip, empty members.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            builder = self._make_tree(root)
+            self._write_valid_tree(root)
+            result = self._run_builder(builder, root)
+            self.assertEqual(0, result.returncode, result.stderr)
+            catalog = json.loads(
+                (root / "dist" / "catalog-v2.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(1, len(catalog["kits"]))
+            self.assertEqual([], catalog["kits"][0]["recipes"])
+            self.assertEqual(
+                ["gufo/alpha", "gufo/zeta"], catalog["kits"][0]["eligible"]
+            )
+
+    def test_kit_over_floor_member_refuses_build(self):
+        # Unit-level: validation runs against every configured
+        # floor before tiers derive, so a lone 64 GiB curated
+        # recipe (no 32 GiB tier emitted) still refuses.
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "build_catalog_under_test",
+            REPO_ROOT / "scripts" / "build-catalog.py",
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        recipes = [
+            {
+                "id": "llama-cpp/qwen-gguf-baseline",
+                "memory": {"min_host_ram_gib": 64},
+            }
+        ]
+        with self.assertRaises(ValueError) as caught:
+            module.build_kits(recipes)
+        self.assertIn("requires 64 GiB", str(caught.exception))
+
+    def test_strict_kits_refuses_absent_curated_id(self):
+        # --strict-kits (real-tree mode): a missing curated
+        # recipe refuses instead of silently shrinking the kit.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            builder = self._make_tree(root)
+            self._write_valid_tree(root)
+            result = subprocess.run(
+                [sys.executable, str(builder), "--strict-kits"],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("unknown recipe id", result.stderr)
+            self.assertFalse((root / "dist" / "catalog-v2.json").exists())
 
     def test_rebuild_byte_identical_catalog(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -226,9 +321,7 @@ class BuildCatalogTests(unittest.TestCase):
             first_v2 = (root / "dist" / "catalog-v2.json").read_bytes()
             second_run = self._run_builder(builder, root)
             self.assertEqual(0, second_run.returncode, second_run.stderr)
-            self.assertEqual(
-                first_v2, (root / "dist" / "catalog-v2.json").read_bytes()
-            )
+            self.assertEqual(first_v2, (root / "dist" / "catalog-v2.json").read_bytes())
 
     def test_recipe_tune_key_fails_naming_tune_and_writes_no_catalog(self):
         with tempfile.TemporaryDirectory() as tmp:
