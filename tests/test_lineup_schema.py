@@ -45,6 +45,9 @@ class LineupSchemaTests(unittest.TestCase):
         self.assertEqual(set(checksum["properties"]), {"algorithm", "value"})
         self.assertEqual(set(checksum["required"]), {"algorithm", "value"})
         self.assertRegex("sha256", checksum["properties"]["algorithm"]["pattern"])
+        description = checksum.get("description", "")
+        self.assertNotIn("sha256:", description)
+        self.assertIn("64 lowercase", description)
         self.assertIsNotNone(
             re.fullmatch(
                 checksum["properties"]["value"]["pattern"]
@@ -89,13 +92,35 @@ class LineupSchemaTests(unittest.TestCase):
         )
 
     def test_no_host_path_fields_in_envelope_schema(self) -> None:
-        objects = [self.schema, *self.defs.values()]
-        for definition in self.defs.values():
-            if "properties" in definition:
-                objects.append(definition)
-        for obj in objects:
-            for key in obj.get("properties", {}):
-                self.assertNotIn(key, HOST_PATH_KEYS, key)
+        self.assertEqual(
+            set(self.defs["TuneOverrides"]["properties"]),
+            {"context_length", "launch", "vision", "speculation", "enable_thinking"},
+        )
+        self.assertEqual(
+            set(self.defs["TuneLaunchOverrides"]["properties"]),
+            {"extra_args", "sentinel"},
+        )
+        forbidden_suffixes = ("_path", "_dir", "_file")
+
+        def walk(node: object, where: str) -> None:
+            if isinstance(node, dict):
+                for key, value in node.get("properties", {}).items():
+                    self.assertNotIn(key, HOST_PATH_KEYS, f"{where}.{key}")
+                    self.assertFalse(
+                        key.endswith(forbidden_suffixes),
+                        f"{where}.{key} looks like a host-path field",
+                    )
+                    walk(value, f"{where}.{key}")
+                if "items" in node:
+                    walk(node["items"], f"{where}[]")
+                for key, value in node.items():
+                    if key not in ("properties", "items"):
+                        walk(value, f"{where}.{key}")
+            elif isinstance(node, list):
+                for index, item in enumerate(node):
+                    walk(item, f"{where}[{index}]")
+
+        walk(self.schema, "$")
 
 
 if __name__ == "__main__":
