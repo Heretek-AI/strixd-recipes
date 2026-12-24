@@ -864,3 +864,29 @@ Commands run locally (trimmed):
   parses this `dist/catalog-v2.json` (19 recipes + 19 tunes) and
   resolves the derived tune for recipe 0.
 - Not verified here: GitHub Actions CI / Pages deployment.
+
+## S-39 (#11) — generated recipe schema (single owner: strixd-core)
+
+- `schemas/recipe.schema.json` is now generated output from
+  strixd-core (`generate-recipe-schema` binary over the Rust
+  `Recipe` serde types; generator stamps `$id`/`title`).
+  Byte-identical mirror of
+  `strixd/crates/strixd-core/schemas/recipe.schema.json`;
+  both copies are pinned by hash in strixd's
+  `scripts/check-drift.py` (`--recipe-schema`), and core has
+  a test asserting committed == generated.
+- Lost in generation vs the hand schema: the
+  measured⇒measured_on `if/then` conditional and the >0
+  context_assumption minimum (generated schema has
+  integer-or-null, minimum 0). Both remain enforced by
+  strixd-core `validate()` and `scripts/validate-recipes.py`.
+- Patterns preserved via schemars attributes: recipe id
+  `<engine>/<slug>`, sha256 64-hex, name minLength 1,
+  schema const `strixd.recipe.v2`. Footprint provenance
+  (`source` incl. backfilled `estimated`, `measured_on`) was
+  already landed on both sides.
+- Parity test updated to the generated `$defs` layout
+  (`RecipeMemory`/`RecipeArtifact`/`Engine`/…).
+- Commands: `validate-recipes.py` → 19+19 validated;
+  `build-catalog.py` output unchanged (byte-identical);
+  unittest 97 pass.

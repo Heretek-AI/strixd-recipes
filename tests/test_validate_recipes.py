@@ -856,7 +856,9 @@ class SchemaValidatorParityTests(unittest.TestCase):
     def test_schema_matches_validator_single_owner_parity(self):
         schema_path = REPO_ROOT / "schemas" / "recipe.schema.json"
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
-        memory_schema = schema["properties"]["memory"]
+        # S-39: schema is generated from strixd-core (single
+        # owner); nested types live under $defs by Rust name.
+        memory_schema = schema["$defs"]["RecipeMemory"]
         self.assertEqual("strixd.recipe.v2", schema["$id"])
         self.assertEqual("strixd.recipe.v2", schema["properties"]["schema"]["const"])
         self.assertEqual(set(schema["properties"].keys()), set(validator.RECIPE_KEYS))
@@ -871,33 +873,35 @@ class SchemaValidatorParityTests(unittest.TestCase):
             set(memory_schema["properties"].keys()), set(validator.MEMORY_KEYS)
         )
         self.assertEqual(
-            "#/$defs/artifact",
+            "#/$defs/RecipeArtifact",
             schema["properties"]["artifacts"]["items"]["$ref"],
         )
         self.assertEqual(
-            set(schema["$defs"]["artifact"]["properties"].keys()),
+            set(schema["$defs"]["RecipeArtifact"]["properties"].keys()),
             set(validator.ARTIFACT_KEYS),
         )
         self.assertEqual(
-            set(schema["$defs"]["component"]["properties"].keys()),
+            set(schema["$defs"]["RecipeComponent"]["properties"].keys()),
             set(validator.COMPONENT_KEYS),
         )
         self.assertEqual(
-            set(schema["$defs"]["engine"]["enum"]), set(validator.VALID_ENGINES)
+            set(schema["$defs"]["Engine"]["enum"]), set(validator.VALID_ENGINES)
         )
         self.assertEqual(
-            set(schema["$defs"]["tier"]["enum"]), set(validator.VALID_TIERS)
+            set(schema["$defs"]["ArtifactTier"]["enum"]), set(validator.VALID_TIERS)
         )
         self.assertEqual(
-            set(memory_schema["properties"]["source"]["enum"]),
+            set(schema["$defs"]["FootprintSource"]["enum"]),
             set(validator.FOOTPRINT_SOURCES),
         )
         self.assertEqual(
             ["estimated_ram_gib", "min_host_ram_gib"], memory_schema["required"]
         )
         assumption_schema = memory_schema["properties"]["context_assumption"]
-        self.assertEqual("integer", assumption_schema["type"])
-        self.assertEqual(1, assumption_schema["minimum"])
+        # Generated from Option<u64>: integer-or-null, minimum 0
+        # (the >0 rule is enforced by core + this validator).
+        self.assertEqual({"integer", "null"}, set(assumption_schema["type"]))
+        self.assertEqual(0, assumption_schema["minimum"])
 
 
 class ContextAssumptionCliTests(unittest.TestCase):

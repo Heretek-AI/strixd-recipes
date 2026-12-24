@@ -1,176 +1,221 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "strixd.recipe.v2",
-  "title": "strixd.recipe.v2 Recipe",
-  "description": "Declarative slim model definition (S-26 slim break): binds model weights (and optional overlays, drafters, vision encoders, or NVMe engrams) to an Engine and its expected unified-RAM footprint. How a model runs (context_length, launch flags, toggles) lives on a strixd.tune.v1 Tune bound by an Assignment; tune keys at Recipe top level are rejected (additionalProperties: false).",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["schema", "id", "name", "engine", "memory", "artifacts"],
-  "properties": {
-    "schema": {
-      "const": "strixd.recipe.v2"
+  "$defs": {
+    "ArtifactTier": {
+      "description": "Which half of the `Tier Store` a `Recipe` artifact lives in.",
+      "enum": [
+        "model_dir",
+        "nvme_tier_dir"
+      ],
+      "type": "string"
     },
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$",
-      "description": "Globally unique Recipe ID in <engine>/<slug> format; the engine prefix must match the engine field and the containing directory."
+    "Engine": {
+      "description": "Canonical upstream inference runtime supervised by `strixd`.",
+      "enum": [
+        "libosmos",
+        "project-maya",
+        "gufo",
+        "crucible-strix-halo",
+        "llama-cpp"
+      ],
+      "type": "string"
     },
-    "name": {
-      "type": "string",
-      "minLength": 1
+    "FootprintSource": {
+      "description": "Provenance of a `Recipe`'s `estimated_ram_gib` footprint:\nmeasured on hardware, vendor-declared, or estimated (the default\nwhen absent).",
+      "enum": [
+        "measured",
+        "vendor",
+        "estimated"
+      ],
+      "type": "string"
     },
-    "engine": {
-      "$ref": "#/$defs/engine"
-    },
-    "revision": {
-      "$ref": "#/$defs/revision",
-      "description": "Optional Hugging Face Hub revision (branch name, tag, or commit SHA) that the primary weights source must be fetched at; mirrors the top-level sha256 placement. A source-level artifacts[].revision or component revision is authoritative for that source when present."
-    },
-    "sha256": {
-      "$ref": "#/$defs/sha256",
-      "description": "Optional digest of the primary model weights. Unverified digests must be null, never invented."
-    },
-    "memory": {
-      "type": "object",
+    "RecipeArtifact": {
       "additionalProperties": false,
-      "required": ["estimated_ram_gib", "min_host_ram_gib"],
+      "description": "One weights, overlay, drafter, encoder, or offload artifact of a `Recipe`.",
       "properties": {
-        "estimated_ram_gib": {
-          "type": "number",
-          "exclusiveMinimum": 0,
-          "description": "Expected unified-RAM footprint of the Recipe in GiB."
+        "kind": {
+          "type": "string"
         },
-        "min_host_ram_gib": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Minimum unified RAM required on the Strix Halo host, in GiB. Required integer, matching the u64 field in strixd-core::RecipeMemory."
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
         },
-        "context_assumption": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Optional context length in tokens the estimated_ram_gib footprint was budgeted at (KV headroom included). Advisory only: absence warns that the estimate declares no context budget; a Tune context_length above it warns the estimate may understate KV. Never clamps the Tune context_length."
+        "sha256": {
+          "pattern": "^[0-9a-fA-F]{64}$",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "source": {
-          "type": "string",
-          "enum": ["measured", "vendor", "estimated"],
-          "default": "estimated",
-          "description": "Provenance of estimated_ram_gib: measured on hardware, vendor-declared, or estimated (default when absent)."
+          "type": "string"
+        },
+        "tier": {
+          "$ref": "#/$defs/ArtifactTier"
+        }
+      },
+      "required": [
+        "kind",
+        "tier",
+        "source"
+      ],
+      "type": "object"
+    },
+    "RecipeComponent": {
+      "additionalProperties": false,
+      "description": "Optional overlay, drafter, or vision encoder component of a `Recipe`.",
+      "properties": {
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sha256": {
+          "pattern": "^[0-9a-fA-F]{64}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "tier": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactTier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "type": "object"
+    },
+    "RecipeMemory": {
+      "additionalProperties": false,
+      "description": "Expected unified-RAM footprint of a `Recipe`.",
+      "properties": {
+        "context_assumption": {
+          "description": "Optional context length in tokens the `estimated_ram_gib`\nfootprint was budgeted at (KV headroom included). Advisory\nonly: never clamps `context_length`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "estimated_ram_gib": {
+          "format": "double",
+          "type": "number"
         },
         "measured_on": {
-          "type": "string",
-          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
-          "description": "ISO calendar date (YYYY-MM-DD) the footprint was measured at. Required when source is \"measured\" (enforced here and by the Python validator)."
+          "description": "ISO calendar date (`YYYY-MM-DD`) the footprint was measured\nat. Required when `source` is `measured`; validated whenever\npresent. A valid date alongside a non-`measured` source is\nallowed (mirroring the sibling validator).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "min_host_ram_gib": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source": {
+          "$ref": "#/$defs/FootprintSource",
+          "default": "estimated",
+          "description": "Provenance of `estimated_ram_gib`; `estimated` when absent."
         }
       },
-      "allOf": [
-        {
-          "if": {
-            "properties": {"source": {"const": "measured"}},
-            "required": ["source"]
-          },
-          "then": {"required": ["measured_on"]}
-        }
-      ]
-    },
-    "artifacts": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "$ref": "#/$defs/artifact"
-      }
-    },
-    "overlays": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/component"
-      },
-      "description": "Optional additional weight overlays bound to the primary artifacts."
-    },
-    "drafter": {
-      "$ref": "#/$defs/component",
-      "description": "Optional speculative-decoding drafter model."
-    },
-    "vision": {
-      "$ref": "#/$defs/component",
-      "description": "Optional vision encoder."
+      "required": [
+        "estimated_ram_gib",
+        "min_host_ram_gib"
+      ],
+      "type": "object"
     }
   },
-  "$defs": {
-    "engine": {
-      "type": "string",
-      "enum": ["libosmos", "project-maya", "gufo", "crucible-strix-halo", "llama-cpp"]
+  "$id": "strixd.recipe.v2",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Declarative model definition binding weights to an `Engine`\n(`strixd.recipe.v2`, S-26 slim break).\n\nA slim `Recipe` carries file facts only: identity, `engine`,\nwhich bytes (`revision`/`sha256`/`artifacts`/components), and\n`memory` footprint provenance. How it runs (`context_length`,\nlaunch flags, toggles) lives on a `Tune` bound by an\n`Assignment` (ADR-0005 Q2).",
+  "properties": {
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/RecipeArtifact"
+      },
+      "type": "array"
     },
-    "tier": {
-      "type": "string",
-      "enum": ["model_dir", "nvme_tier_dir"],
-      "description": "model_dir holds general weights; nvme_tier_dir holds O_DIRECT NVMe artifacts such as Engram tables and KV offload pools, which must never be placed in model_dir."
-    },
-    "source": {
-      "type": "string",
-      "pattern": "^(hf://|https://|local://)\\S+$",
-      "description": "Artifact origin URI; scheme must be hf://, https://, or local:// followed by a non-empty, whitespace-free path."
-    },
-    "sha256": {
+    "drafter": {
       "anyOf": [
         {
-          "type": "string",
-          "pattern": "^[0-9a-fA-F]{64}$"
+          "$ref": "#/$defs/RecipeComponent"
         },
         {
           "type": "null"
         }
-      ],
-      "description": "SHA-256 digest verified against Hugging Face Hub metadata or an upstream manifest, or null while unverified."
+      ]
+    },
+    "engine": {
+      "$ref": "#/$defs/Engine"
+    },
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$",
+      "type": "string"
+    },
+    "memory": {
+      "$ref": "#/$defs/RecipeMemory"
+    },
+    "name": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "overlays": {
+      "items": {
+        "$ref": "#/$defs/RecipeComponent"
+      },
+      "type": "array"
     },
     "revision": {
-      "type": "string",
-      "pattern": "^(?!.*\\.\\.)(?!.*\\.$)(?!.*\\.lock$)[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*$",
-      "description": "Hugging Face Hub revision (branch name, tag, or full commit SHA) a source must be fetched at, for packs that exist only on a non-main revision. ASCII grammar: one or more slash-separated components, each starting with an alphanumeric and continuing with alphanumerics, '.', '_' or '-'; non-empty, no whitespace or control characters, and no '..', trailing '.', or trailing '.lock' (mirrors git check-ref-format restrictions and the '..' ban applied to sources)."
+      "type": [
+        "string",
+        "null"
+      ]
     },
-    "artifact": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["kind", "tier", "source"],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "minLength": 1,
-          "examples": ["weights", "nvme-offload", "kv-pool"]
-        },
-        "tier": {
-          "$ref": "#/$defs/tier"
-        },
-        "source": {
-          "$ref": "#/$defs/source"
-        },
-        "revision": {
-          "$ref": "#/$defs/revision",
-          "description": "Optional Hub revision this artifact source must be fetched at; authoritative for this artifact when present."
-        },
-        "sha256": {
-          "$ref": "#/$defs/sha256"
-        }
-      }
+    "schema": {
+      "const": "strixd.recipe.v2"
     },
-    "component": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["source"],
-      "properties": {
-        "tier": {
-          "$ref": "#/$defs/tier"
+    "sha256": {
+      "pattern": "^[0-9a-fA-F]{64}$",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "vision": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RecipeComponent"
         },
-        "source": {
-          "$ref": "#/$defs/source"
-        },
-        "revision": {
-          "$ref": "#/$defs/revision",
-          "description": "Optional Hub revision this component source must be fetched at; authoritative for this component when present."
-        },
-        "sha256": {
-          "$ref": "#/$defs/sha256"
+        {
+          "type": "null"
         }
-      }
+      ]
     }
-  }
+  },
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "engine",
+    "memory",
+    "artifacts"
+  ],
+  "title": "strixd.recipe.v2 Recipe",
+  "type": "object"
 }
