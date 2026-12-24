@@ -907,3 +907,16 @@ Commands run locally (trimmed):
   kits additively in GET /api/v1/recipes (strixd side).
 - Tests: tier/eligible derivation, absent-skip, over-floor
   refusal. Suite 100 pass; validator 19+19 green.
+
+## S-59 (#12) — portable lineup envelope schema mirror
+
+- `schemas/lineup.schema.json` mirrors strixd-core's generated
+  `strixd.lineup.v1` schema byte-identically (single schema owner
+  S-39; generated via `generate-lineup-schema`, drift-pinned in
+  strixd `scripts/check-drift.py --lineup-schema`).
+- Envelope contract pinned in `tests/test_lineup_schema.py`: closed
+  object (`schema` const `strixd.lineup.v1` + `checksum` required;
+  `assignments`/`routes` defaults), checksum `{algorithm: "sha256",
+  value: 64 lowercase hex}`, `Assignment`/`LineupRoute` closed
+  definitions, and no host-path fields (host-path rejection is
+  enforced by strixd-core at export and parse).
