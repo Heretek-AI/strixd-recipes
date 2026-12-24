@@ -47,7 +47,7 @@ jobs:
         run: python3 scripts/validate-recipes.py
 
       - name: Build catalog
-        run: python3 scripts/build-catalog.py
+        run: python3 scripts/build-catalog.py --strict-kits
 
       - name: Stage site
         run: |

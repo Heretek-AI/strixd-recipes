@@ -12,9 +12,12 @@ Refuses to write the catalog when any recipe or tune fails validation
 First-run kits (S-60, issue #13): the catalog also carries ``kits``
 — RAM tiers (``min_ram_gb`` = the tier floor, derived from the
 distinct ``min_host_ram_gib`` values present) with curated recipe
-membership per tier. Curated ids absent from a (fixture) tree are
-skipped; the builder refuses to write when a curated member's
-``min_host_ram_gib`` exceeds its kit floor.
+membership per tier. Curated membership is validated against every
+configured floor before tiers are derived: a present curated
+member over its floor refuses the build; absent curated ids are
+skipped in fixture builds and refused under ``--strict-kits``
+(the shipped-tree / CI mode), so removing or renaming a curated
+recipe cannot silently shrink the published kit.
 """
 
 import importlib.util
@@ -38,33 +41,41 @@ KIT_MEMBERSHIP: dict[int, list[str]] = {
 }
 
 
-def build_kits(recipes: list[dict]) -> list[dict]:
+def build_kits(recipes: list[dict], strict: bool = False) -> list[dict]:
     """Derive deterministically-sorted kits from validated recipes.
 
-    Tiers are the distinct ``min_host_ram_gib`` floors present,
-    ascending. Each kit lists its curated members that exist and
-    fit the floor (sorted), plus every recipe id at or below the
-    floor (``eligible``, sorted) so pickers can offer the full
-    set without re-deriving RAM rules. Curated ids absent from
-    the tree are skipped; an over-floor curated member raises
-    ValueError (the build refuses rather than shipping a kit
-    that promises a recipe the host cannot run).
+    Curated membership is validated against every configured
+    floor first (independent of emitted tiers): a present
+    curated member over its floor raises ValueError; an absent
+    curated id raises only under `strict` (real-tree builds).
+    Tiers are then the distinct ``min_host_ram_gib`` floors
+    present, ascending, each listing its present curated
+    members (sorted) plus every recipe id at or below the
+    floor (``eligible``, sorted).
     """
     by_id = {recipe["id"]: recipe for recipe in recipes}
-    floors = sorted({recipe["memory"]["min_host_ram_gib"] for recipe in recipes})
-    kits: list[dict] = []
-    for floor in floors:
-        members = []
-        for recipe_id in KIT_MEMBERSHIP.get(floor, []):
+    for floor, member_ids in KIT_MEMBERSHIP.items():
+        for recipe_id in member_ids:
             recipe = by_id.get(recipe_id)
             if recipe is None:
+                if strict:
+                    raise ValueError(
+                        f"kit tier {floor} GiB names unknown recipe id: {recipe_id}"
+                    )
                 continue
             if recipe["memory"]["min_host_ram_gib"] > floor:
                 raise ValueError(
                     f"kit tier {floor} GiB member {recipe_id} requires "
                     f"{recipe['memory']['min_host_ram_gib']} GiB host RAM"
                 )
-            members.append(recipe_id)
+    floors = sorted({recipe["memory"]["min_host_ram_gib"] for recipe in recipes})
+    kits: list[dict] = []
+    for floor in floors:
+        members = [
+            recipe_id
+            for recipe_id in KIT_MEMBERSHIP.get(floor, [])
+            if recipe_id in by_id
+        ]
         kits.append(
             {
                 "min_ram_gb": floor,
@@ -89,7 +100,13 @@ def _load_validator():
     return module
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    strict_kits = "--strict-kits" in args
+    unknown = [arg for arg in args if arg != "--strict-kits"]
+    if unknown:
+        print(f"ERROR: unknown argument(s): {' '.join(unknown)}", file=sys.stderr)
+        return 2
     root = pathlib.Path(__file__).resolve().parent.parent
     validator = _load_validator()
     (
@@ -129,7 +146,7 @@ def main() -> int:
         key=lambda tune: tune["id"],
     )
     try:
-        kits = build_kits(recipes)
+        kits = build_kits(recipes, strict=strict_kits)
     except ValueError as err:
         print(f"ERROR: {err}; catalog not written", file=sys.stderr)
         return 1

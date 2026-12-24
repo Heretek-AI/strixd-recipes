@@ -271,9 +271,9 @@ class BuildCatalogTests(unittest.TestCase):
             )
 
     def test_kit_over_floor_member_refuses_build(self):
-        # Unit-level: a curated member whose floor rose past the
-        # kit tier must refuse (build_kits raises; main() turns
-        # that into exit 1 with no catalog written).
+        # Unit-level: validation runs against every configured
+        # floor before tiers derive, so a lone 64 GiB curated
+        # recipe (no 32 GiB tier emitted) still refuses.
         import importlib.util
 
         spec = importlib.util.spec_from_file_location(
@@ -286,14 +286,29 @@ class BuildCatalogTests(unittest.TestCase):
             {
                 "id": "llama-cpp/qwen-gguf-baseline",
                 "memory": {"min_host_ram_gib": 64},
-            },
-            # A 32 GiB recipe establishes the 32 tier whose
-            # curated membership includes the baseline above.
-            {"id": "gufo/alpha", "memory": {"min_host_ram_gib": 32}},
+            }
         ]
         with self.assertRaises(ValueError) as caught:
             module.build_kits(recipes)
         self.assertIn("requires 64 GiB", str(caught.exception))
+
+    def test_strict_kits_refuses_absent_curated_id(self):
+        # --strict-kits (real-tree mode): a missing curated
+        # recipe refuses instead of silently shrinking the kit.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            builder = self._make_tree(root)
+            self._write_valid_tree(root)
+            result = subprocess.run(
+                [sys.executable, str(builder), "--strict-kits"],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("unknown recipe id", result.stderr)
+            self.assertFalse((root / "dist" / "catalog-v2.json").exists())
 
     def test_rebuild_byte_identical_catalog(self):
         with tempfile.TemporaryDirectory() as tmp:
