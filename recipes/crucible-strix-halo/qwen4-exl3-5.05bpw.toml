@@ -6,6 +6,7 @@ engine = "crucible-strix-halo"
 [memory]
 estimated_ram_gib = 28.0
 min_host_ram_gib = 32
+context_assumption = 262144
 source = "estimated"
 
 [[artifacts]]

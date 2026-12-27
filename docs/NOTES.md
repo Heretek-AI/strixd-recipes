@@ -920,3 +920,27 @@ Commands run locally (trimmed):
   value: 64 lowercase hex}`, `Assignment`/`LineupRoute` closed
   definitions, and no host-path fields (host-path rejection is
   enforced by strixd-core at export and parse).
+
+
+## MB-03 (#214) — KV/context assumptions and typed Tune controls
+
+- Added `memory.context_assumption` to all 22 shipped Recipes using the
+  derived Tune's `context_length` (footprints remain `source = "estimated"`);
+  the Rust fit math now honors the assumption instead of ignoring it, so a
+  footprint budgeted for its assumption context no longer reports the old
+  coarse 8 MiB/1K envelope against only weights.
+- Validator/schema mirror now accepts optional
+  `memory.kv_mib_per_1k_tokens` (positive integer) for per-recipe KV rates;
+  no shipment value is invented where an engine-specific measurement is
+  missing.
+- Tune schema/validator gain `speculation_mode` (`off|auto|dspark|dflash2|
+  mtp`) and `kv_cache_quant` (`f16|q8|k8v4|k4v8|q4`), keeping legacy
+  `speculation: bool`. Derived Tune/Recipe pairs are cross-checked: a named
+  mode requires `[drafter]` and `vision = true` requires `[vision]`.
+- `tunes/gufo-qwen4-35b-a3b-dflash2.toml` no longer emits the gufo-
+  0.45-invalid `--dflash2`; it sets `speculation_mode = "dflash2"`.
+  Stale bare `--speculative` (crucible) and `--dflash2` (libosmos) tune
+  flags were removed (no drafter recipe claims them).
+- `schemas/recipe.schema.json` regenerated from strixd-core (adds
+  `kv_mib_per_1k_tokens` and updated `context_assumption` description);
+  `schemas/tune.schema.json` updated; `dist/catalog-v2.json` rebuilt.

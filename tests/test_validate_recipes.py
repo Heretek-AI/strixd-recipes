@@ -1600,5 +1600,113 @@ class TuneBackfillIntegrityTests(unittest.TestCase):
         self.assertEqual(derived_ids, set(tunes_by_id))
 
 
+
+class MemoryKvBudgetTests(unittest.TestCase):
+    def test_positive_kv_rate_accepted(self):
+        for rate in (1, 8, 26):
+            recipe = valid_recipe()
+            recipe["memory"]["kv_mib_per_1k_tokens"] = rate
+            self.assertEqual([], validate(recipe), rate)
+
+    def test_bad_kv_rate_rejected(self):
+        for bad in (0, -1, 1.5, True, "8"):
+            recipe = valid_recipe()
+            recipe["memory"]["kv_mib_per_1k_tokens"] = bad
+            errors = validate(recipe)
+            self.assertTrue(
+                any(
+                    "memory.kv_mib_per_1k_tokens must be a positive integer" in e
+                    for e in errors
+                ),
+                (bad, errors),
+            )
+
+
+class TuneTypedControlsTests(unittest.TestCase):
+    def test_typed_speculation_mode_and_kv_quant_valid_values(self):
+        for mode in sorted(validator.VALID_SPECULATION_MODES):
+            tune = valid_tune()
+            tune["speculation_mode"] = mode
+            self.assertEqual([], validate_tune_data(tune), mode)
+        for quant in sorted(validator.VALID_KV_CACHE_QUANTS):
+            tune = valid_tune()
+            tune["kv_cache_quant"] = quant
+            self.assertEqual([], validate_tune_data(tune), quant)
+        tune = full_tune()
+        tune["speculation_mode"] = "dflash2"
+        tune["kv_cache_quant"] = "q8"
+        self.assertEqual([], validate_tune_data(tune))
+
+    def test_typed_controls_reject_unknown_and_non_string_values(self):
+        for field, allowed, bad_values in (
+            ("speculation_mode", "speculation_mode must be one of",
+             ("eagle3", "", 1, True, ["mtp"])),
+            ("kv_cache_quant", "kv_cache_quant must be one of",
+             ("q6", "", 8, False, {"q8": True})),
+        ):
+            for bad in bad_values:
+                tune = valid_tune()
+                tune[field] = bad
+                errors = validate_tune_data(tune)
+                self.assertTrue(
+                    any(allowed in e for e in errors), (field, bad, errors)
+                )
+
+    def test_derived_tune_named_speculation_requires_recipe_drafter(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            validator_path = root / "scripts" / "validate-recipes.py"
+            validator_path.parent.mkdir(parents=True)
+            shutil.copy2(VALIDATOR_PATH, validator_path)
+            recipe_path = root / "recipes/llama-cpp/typed.toml"
+            recipe_path.parent.mkdir(parents=True)
+            recipe_path.write_text(
+                minimal_toml("llama-cpp/typed", "llama-cpp"), encoding="utf-8"
+            )
+            tune_dir = root / "tunes"
+            tune_dir.mkdir()
+            (tune_dir / "typed.toml").write_text(
+                minimal_tune_toml(
+                    "llama-cpp-typed",
+                    extra_top='speculation_mode = "dflash2"',
+                ),
+                encoding="utf-8",
+            )
+            _rf, _rd, _re, _tf, _td, tune_errors = validator.load_and_validate(root)
+            errors = next(iter(tune_errors.values()))
+            self.assertTrue(
+                any("drafter" in e for e in errors),
+                errors,
+            )
+            # Adding the drafter component satisfies the paired check.
+            recipe_path.write_text(
+                minimal_toml("llama-cpp/typed", "llama-cpp")
+                + '\n[drafter]\ntier = "model_dir"\nsource = "hf://example/drafter.gguf"\n',
+                encoding="utf-8",
+            )
+            _rf, _rd, re2, _tf, _td, te2 = validator.load_and_validate(root)
+            self.assertEqual({}, {str(p): e for p, e in re2.items() if e})
+            self.assertEqual({}, {str(p): e for p, e in te2.items() if e})
+
+
+class ContextAssumptionBackfillTests(unittest.TestCase):
+    def test_every_shipped_recipe_assumption_matches_derived_tune_context(self):
+        result = validator.load_and_validate(REPO_ROOT)
+        recipe_files, data_by_path, errors_by_path = result[0], result[1], result[2]
+        tune_data = result[4]
+        self.assertEqual({}, {str(p): e for p, e in errors_by_path.items() if e})
+        tunes_by_id = {tune["id"]: tune for tune in tune_data.values()}
+        self.assertEqual(22, len(recipe_files))
+        for recipe in data_by_path.values():
+            derived = recipe["id"].replace("/", "-")
+            memory = recipe["memory"]
+            self.assertEqual(
+                tunes_by_id[derived]["context_length"],
+                memory.get("context_assumption"),
+                recipe["id"],
+            )
+            self.assertEqual("estimated", memory.get("source"), recipe["id"])
+            self.assertEqual([], validator.recipe_warnings(recipe), recipe["id"])
+
 if __name__ == "__main__":
     unittest.main()

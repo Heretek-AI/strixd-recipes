@@ -6,6 +6,7 @@ engine = "project-maya"
 [memory]
 estimated_ram_gib = 21.0
 min_host_ram_gib = 32
+context_assumption = 1048576
 source = "estimated"
 
 [[artifacts]]

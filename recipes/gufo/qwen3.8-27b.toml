@@ -6,6 +6,7 @@ engine = "gufo"
 [memory]
 estimated_ram_gib = 20.5
 min_host_ram_gib = 32
+context_assumption = 262144
 source = "estimated"
 
 [[artifacts]]
