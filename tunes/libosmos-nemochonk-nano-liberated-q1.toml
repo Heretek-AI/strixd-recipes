@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "libosmos-nemochonk-nano-liberated-q1"
+name = "NemoChonk-Nano-95B-A7B Liberated IQ1_M (libosmos)"
+context_length = 131072
+
+[launch]
+sentinel = false
+extra_args = []

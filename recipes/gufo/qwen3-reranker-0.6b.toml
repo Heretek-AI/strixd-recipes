@@ -1,0 +1,15 @@
+schema = "strixd.recipe.v2"
+id = "gufo/qwen3-reranker-0.6b"
+name = "Qwen3-Reranker 0.6B (gufo)"
+engine = "gufo"
+task = "rerank"
+
+[memory]
+estimated_ram_gib = 3.0
+min_host_ram_gib = 8
+source = "estimated"
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "local://qwen3-reranker-0.6b"

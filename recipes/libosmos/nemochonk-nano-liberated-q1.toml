@@ -1,0 +1,14 @@
+schema = "strixd.recipe.v2"
+id = "libosmos/nemochonk-nano-liberated-q1"
+name = "NemoChonk-Nano-95B-A7B Liberated IQ1_M (libosmos)"
+engine = "libosmos"
+
+[memory]
+estimated_ram_gib = 31.0
+min_host_ram_gib = 48
+source = "estimated"
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "local://nemochonk-nano-liberated-q1"

@@ -1544,13 +1544,13 @@ class TuneBackfillIntegrityTests(unittest.TestCase):
         tune_files, tune_data_by_path, tune_errors = result[3], result[4], result[5]
         self.assertEqual({}, {str(p): e for p, e in errors_by_path.items() if e})
         self.assertEqual({}, {str(p): e for p, e in tune_errors.items() if e})
-        self.assertEqual(19, len(recipe_files))
+        self.assertEqual(22, len(recipe_files))
         self.assertEqual(len(recipe_files), len(tune_files))
         tunes_by_id = {}
         for data in tune_data_by_path.values():
             self.assertNotIn(data["id"], tunes_by_id)
             tunes_by_id[data["id"]] = data
-        self.assertEqual(19, len(tunes_by_id))
+        self.assertEqual(22, len(tunes_by_id))
         derived_ids = set()
         for path, recipe in sorted(data_by_path.items()):
             derived_id = recipe["id"].replace("/", "-")

@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "gufo-qwen3-reranker-0.6b"
+name = "Qwen3-Reranker 0.6B (gufo)"
+context_length = 8192
+
+[launch]
+sentinel = false
+extra_args = []
