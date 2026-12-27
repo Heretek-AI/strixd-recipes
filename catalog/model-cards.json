@@ -496,7 +496,8 @@
           "license metadata populated from verified Hugging Face API repo metadata (ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw)",
           "added recipe source repo(s): gufo-org/Qwen4-35B-A3B-DFlash2-GGUF",
           "added recipe source repo(s): Qwen/Qwen4-35B-A3B",
-          "added recipe source repo(s): peasantsmith/Qwen4-35B-A3B-FITQ"
+          "added recipe source repo(s): peasantsmith/Qwen4-35B-A3B-FITQ",
+          "added dflash2 speculative support from MBufo docs/models/qwen4-35b-a3b/README.md and strixd recipe drafter (gufo/qwen4-35b-a3b-dflash2)"
         ],
         "license": "MIT",
         "source": "mbufo/model_mapping.json",
@@ -548,7 +549,8 @@
       "recommended_backend": "gpu_hip",
       "schema": "strixd.model-card.v1",
       "speculative": [
-        "mtp"
+        "mtp",
+        "dflash2"
       ],
       "status": "experimental",
       "task": "chat"
@@ -4612,13 +4614,19 @@
         ],
         "gguf_arch": []
       },
-      "mmproj": false,
+      "mmproj": {
+        "bytes": 869332480,
+        "file": "Ling-3.2-air-mmproj-BF16.gguf",
+        "sha256": "4a6c6063070714617b62093baba9dfb040e4bee1f9019be6c81b6a16880117bb",
+        "source": "peasantsmith/Ling-3.2-air-Maya-GGUF"
+      },
       "name": "Ling-3.2-air Maya-S",
-      "notes": "Added for strixd-recipes project-maya/ling-3.2-air-maya-s; recipe includes mmproj companion; repo license MIT verified 2026-12-27; no engine-specific quant profile captured (unprofiled).",
+      "notes": "Added for strixd-recipes project-maya/ling-3.2-air-maya-s; recipe includes the verified mmproj companion; repo license MIT verified 2026-12-27; no engine-specific quant profile captured (unprofiled).",
       "npu_quants": [],
       "provenance": {
         "adaptations": [
-          "added for strixd-recipes recipe coverage"
+          "added for strixd-recipes recipe coverage",
+          "mmproj companion metadata populated from recipe bound artifact + verified Hugging Face API repo metadata (peasantsmith/Ling-3.2-air-Maya-GGUF)"
         ],
         "license": "not-specified",
         "source": "strixd-recipes"

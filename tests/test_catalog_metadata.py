@@ -115,6 +115,27 @@ class CatalogRealTreeTests(unittest.TestCase):
             self.cards_by_id["qwen3.8-flash-next"]["license"]["name"],
             "qwen-community-1.0",
         )
+        # Card companion metadata must not contradict linked recipes: the
+        # Ling recipe ships an mmproj vision companion, and Qwen4 supports
+        # both MTP and DFlash2 speculative decoding (MBufo docs + recipe).
+        ling = self.cards_by_id["ling-3.2-air"]
+        self.assertEqual(
+            ling["mmproj"]["file"], "Ling-3.2-air-mmproj-BF16.gguf"
+        )
+        self.assertEqual(
+            ling["mmproj"]["sha256"],
+            "4a6c6063070714617b62093baba9dfb040e4bee1f9019be6c81b6a16880117bb",
+        )
+        self.assertEqual(ling["mmproj"]["bytes"], 869332480)
+        for card in self.cards:
+            for recipe_id in card["recipe_ids"]:
+                recipe = self.files["recipes"][recipe_id]
+                if isinstance(recipe.get("vision"), dict):
+                    self.assertTrue(card["mmproj"], card["id"])
+        self.assertEqual(
+            self.cards_by_id["qwen4-35b-a3b"]["speculative"],
+            ["mtp", "dflash2"],
+        )
 
     def test_provenance_license_gated_and_manifest_coverage(self):
         recipes = self.files["recipes"]

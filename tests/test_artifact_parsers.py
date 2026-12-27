@@ -382,6 +382,17 @@ class GgufTests(unittest.TestCase):
             again = gguf.gguf_identity_v1([path], cache_dir=cache)
             self.assertEqual(again["digest"], mutated["digest"])
             self.assertFalse(again["regions"][0]["cached"])
+            # A symlinked cache directory is ignored without changing its target.
+            target = root / "cache-target"
+            target.mkdir(mode=0o755)
+            target.chmod(0o755)
+            link_cache = root / "cache-link"
+            link_cache.symlink_to(target)
+            uncached = gguf.gguf_identity_v1([path], cache_dir=link_cache)
+            self.assertEqual(uncached["digest"], mutated["digest"])
+            self.assertFalse(uncached["regions"][0]["cached"])
+            self.assertEqual(list(target.iterdir()), [])
+            self.assertEqual(target.stat().st_mode & 0o777, 0o755)
 
 
 class SafetensorsTests(unittest.TestCase):
@@ -643,6 +654,11 @@ class InspectCliAndScannerTests(unittest.TestCase):
             build_gguf(root / "mmproj-main-BF16.gguf", tensors=[("mm", [4], GGUF_GGML_F32)])
             build_gguf(root / "dspark-main-Q8_0.gguf", tensors=[("d", [4], GGUF_GGML_F32)])
             build_gguf(
+                root / "Hy4-flash-Q4_K_M_MTP_Q8_0-00001-of-00002.gguf",
+                tensors=[("blk.0.weight", [4], GGUF_GGML_F32)],
+            )
+            build_gguf(root / "mtp-main-Q8_0.gguf", tensors=[("m", [4], GGUF_GGML_F32)])
+            build_gguf(
                 root / "broken-00001-of-00002.gguf",
                 metadata=[
                     ("split.count", 4, 2),
@@ -663,16 +679,25 @@ class InspectCliAndScannerTests(unittest.TestCase):
             self.assertNotIn("main-00002-of-00002.gguf", models)
             self.assertNotIn("ignored.gguf", models)
             self.assertNotIn("link.gguf", models)
+            self.assertNotIn("mtp-main-Q8_0.gguf", models)
+            # Built-in MTP trunks remain main models; mtp-* sidecars are drafts.
+            self.assertIn("Hy4-flash-Q4_K_M_MTP_Q8_0-00001-of-00002.gguf", models)
             main = models["main-00001-of-00002.gguf"]
             self.assertTrue(main["actionable"])
-            self.assertEqual(main["companions"]["mmproj"], ["mmproj-main-BF16.gguf"])
-            self.assertEqual(main["companions"]["drafts"], ["dspark-main-Q8_0.gguf"])
+            self.assertEqual(
+                main["companions"]["mmproj"],
+                ["mmproj-main-BF16.gguf"],
+            )
+            self.assertEqual(
+                main["companions"]["drafts"],
+                ["dspark-main-Q8_0.gguf", "mtp-main-Q8_0.gguf"],
+            )
             broken = models["broken-00001-of-00002.gguf"]
             self.assertFalse(broken["actionable"])
             self.assertEqual(broken["reason_code"], "incomplete_split")
             self.assertIn("missing", broken["note"])
             self.assertEqual(len(report["companions"]["mmproj_files"]), 1)
-            self.assertEqual(len(report["companions"]["draft_files"]), 1)
+            self.assertEqual(len(report["companions"]["draft_files"]), 2)
 
 
 if __name__ == "__main__":

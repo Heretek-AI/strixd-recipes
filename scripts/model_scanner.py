@@ -21,14 +21,24 @@ import gguf
 SCAN_SCHEMA = "strixd.model-scan.v1"
 SPLIT_SHARD_RE = re.compile(r"-([0-9]+)-of-([0-9]+)\.gguf$", re.IGNORECASE)
 MMPROJ_TOKENS = ("mmproj", "vision projector", "vision-projector")
-DRAFT_TOKENS = ("draft", "dspark", "dflash", "dflash2", "mtp")
+DRAFT_DIR_NAMES = {"draft", "drafts", "mtp"}
 
 
-def _classify_role(name: str) -> str:
-    lowered = name.lower()
+def _classify_role(path: pathlib.Path) -> str:
+    lowered = path.name.lower()
+    parent = path.parent.name.lower()
     if any(token in lowered for token in MMPROJ_TOKENS):
         return "mmproj"
-    if any(token in lowered for token in DRAFT_TOKENS):
+    # Match MBufo's role classifier: MTP sidecars live in mtp/ or use an
+    # mtp- prefix / -mtp- infix, so built-in MTP trunk files such as
+    # *Q4_K_M_MTP_Q8_0*.gguf stay main models.
+    if (
+        parent in DRAFT_DIR_NAMES
+        or lowered.startswith("mtp-")
+        or "-mtp-" in lowered
+        or "draft" in lowered
+        or any(token in lowered for token in ("dflash", "dspark", "dfly"))
+    ):
         return "draft"
     return "main"
 
@@ -81,7 +91,7 @@ def scan_models(roots, *, max_depth: int = 4, cards=None) -> dict:
 
     entries = []
     for path in files:
-        role = _classify_role(path.name)
+        role = _classify_role(path)
         match = SPLIT_SHARD_RE.search(path.name)
         shard_no = int(match.group(1)) if match else 1
         shard_count = int(match.group(2)) if match else 1

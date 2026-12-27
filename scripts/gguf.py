@@ -700,12 +700,17 @@ def _open_cache(
     else:
         root = _default_cache_root() / "strixd" / "gguf-sha256-v1"
     try:
-        if cache_dir is None:
-            root.mkdir(parents=True, exist_ok=True, mode=0o700)
-            os.chmod(root, 0o700)
-        else:
-            root.mkdir(parents=True, exist_ok=True, mode=0o700)
-            os.chmod(root, 0o700)
+        if root.is_symlink():
+            return None
+        root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        st = root.lstat()
+        if (
+            stat.S_ISLNK(st.st_mode)
+            or not stat.S_ISDIR(st.st_mode)
+            or st.st_uid != os.getuid()
+        ):
+            return None
+        os.chmod(root, 0o700)
         st = root.lstat()
     except OSError:
         return None

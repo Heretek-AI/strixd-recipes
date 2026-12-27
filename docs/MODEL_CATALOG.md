@@ -23,7 +23,7 @@ this file drifts from the catalog.
 | `swift-qwen4-35b-a3b` | chat | gguf | qwen4exp | gpu_hip | mtp | q8, f16, k8v4, k4v8, q4 | yes | experimental | — |
 | `venus-125b-a6b` | chat_vision | gguf | qwen4exp | gpu_hip | mtp | q8, f16, k8v4, k4v8, q4 | yes | experimental | — |
 | `venus-35b-a3b` | chat_vision | gguf | qwen4exp | gpu_hip | mtp | q8, f16, k8v4, k4v8, q4 | yes | experimental | — |
-| `qwen4-35b-a3b` | chat | gguf | qwen4exp | gpu_hip | mtp | q8, f16, k8v4, k4v8, q4 | yes | experimental | crucible-strix-halo/qwen4-exl3, crucible-strix-halo/qwen4-exl3-5.05bpw, gufo/qwen4-35b-a3b-dflash2, project-maya/qwen4-35b-a3b, project-maya/qwen4-fitq-4.0bpw |
+| `qwen4-35b-a3b` | chat | gguf | qwen4exp | gpu_hip | mtp, dflash2 | q8, f16, k8v4, k4v8, q4 | yes | experimental | crucible-strix-halo/qwen4-exl3, crucible-strix-halo/qwen4-exl3-5.05bpw, gufo/qwen4-35b-a3b-dflash2, project-maya/qwen4-35b-a3b, project-maya/qwen4-fitq-4.0bpw |
 | `qwen3.8-27b` | chat | gguf | qwen3, qwen2 | gpu_hip | dflash2 | q8, f16, k8v4, k4v8, q4 | yes | production | gufo/qwen3.8-27b |
 | `gemma-4-26b-a4b` | chat | gguf | gemma4 | gpu_hip | mtp | f16, q8, k8v4, k4v8, q4 | `mmproj-gemma-4-26B-A4B-it-Q8_0.gguf` | production | — |
 | `gemma-4-e4b` | chat | gguf | gemma4 | gpu_hip | — | f16, q8, k8v4, k4v8, q4 | `mmproj-F16.gguf` | production | — |
@@ -75,7 +75,7 @@ this file drifts from the catalog.
 | `qwen2.5-14b` | chat | gguf | — | gpu_hip | — | — | no | unknown | llama-cpp/qwen-gguf-baseline, llama-cpp/qwen2.5-14b-q8-0 |
 | `qwen2.5-32b` | chat | gguf | — | gpu_hip | — | — | no | unknown | llama-cpp/qwen2.5-32b-q4-k-m |
 | `qwen3-32b` | chat | gguf | — | gpu_hip | — | — | no | unknown | llama-cpp/qwen3-32b-q4-k-m |
-| `ling-3.2-air` | chat | gguf | — | gpu_hip | — | — | no | unknown | project-maya/ling-3.2-air-maya-s |
+| `ling-3.2-air` | chat | gguf | — | gpu_hip | — | — | `Ling-3.2-air-mmproj-BF16.gguf` | unknown | project-maya/ling-3.2-air-maya-s |
 
 ## Quantization profiles & load-time conversions
 
