@@ -6,6 +6,7 @@ engine = "llama-cpp"
 [memory]
 estimated_ram_gib = 12.0
 min_host_ram_gib = 32
+context_assumption = 65536
 source = "estimated"
 
 [[artifacts]]

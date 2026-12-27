@@ -61,13 +61,19 @@ TUNE_KEYS = {
     "launch",
     "vision",
     "speculation",
+    "speculation_mode",
+    "kv_cache_quant",
     "enable_thinking",
 }
 TUNE_RESERVED_TOGGLES = ("vision", "speculation", "enable_thinking")
+VALID_SPECULATION_MODES = {"off", "auto", "dspark", "dflash2", "mtp"}
+NAMED_SPECULATION_MODES = {"dspark", "dflash2", "mtp"}
+VALID_KV_CACHE_QUANTS = {"f16", "q8", "k8v4", "k4v8", "q4"}
 MEMORY_KEYS = {
     "estimated_ram_gib",
     "min_host_ram_gib",
     "context_assumption",
+    "kv_mib_per_1k_tokens",
     "source",
     "measured_on",
 }
@@ -256,6 +262,9 @@ def validate_recipe(
     if isinstance(mem, dict) and "context_assumption" in mem:
         if not _is_positive_int(mem["context_assumption"]):
             errors.append("memory.context_assumption must be a positive integer")
+    if isinstance(mem, dict) and "kv_mib_per_1k_tokens" in mem:
+        if not _is_positive_int(mem["kv_mib_per_1k_tokens"]):
+            errors.append("memory.kv_mib_per_1k_tokens must be a positive integer")
     if isinstance(mem, dict) and "source" in mem:
         if not isinstance(mem["source"], str) or mem["source"] not in FOOTPRINT_SOURCES:
             errors.append(f"memory.source must be one of {sorted(FOOTPRINT_SOURCES)}")
@@ -364,6 +373,22 @@ def validate_tune(data: dict, path: pathlib.Path | None = None) -> list[str]:
     for key in TUNE_RESERVED_TOGGLES:
         if key in data and not isinstance(data[key], bool):
             errors.append(f"{key} must be a boolean")
+    if "speculation_mode" in data:
+        if (
+            not isinstance(data["speculation_mode"], str)
+            or data["speculation_mode"] not in VALID_SPECULATION_MODES
+        ):
+            errors.append(
+                f"speculation_mode must be one of {sorted(VALID_SPECULATION_MODES)}"
+            )
+    if "kv_cache_quant" in data:
+        if (
+            not isinstance(data["kv_cache_quant"], str)
+            or data["kv_cache_quant"] not in VALID_KV_CACHE_QUANTS
+        ):
+            errors.append(
+                f"kv_cache_quant must be one of {sorted(VALID_KV_CACHE_QUANTS)}"
+            )
     return errors
 
 
@@ -492,6 +517,31 @@ def load_and_validate(
                 tune_errors_by_path[path].append(
                     f"duplicate id '{tune_id}' (also in: {others})"
                 )
+
+    # Pair each derived Tune (id == recipe id with '/' -> '-') with its
+    # Recipe so typed launch controls match component facts.
+    recipes_by_derived_tune: dict[str, dict] = {}
+    for recipe in data_by_path.values():
+        recipe_id = recipe.get("id")
+        if isinstance(recipe_id, str) and recipe_id:
+            recipes_by_derived_tune[recipe_id.replace("/", "-")] = recipe
+    for path, tune in tune_data_by_path.items():
+        if not isinstance(tune, dict):
+            continue
+        tune_id = tune.get("id")
+        recipe = recipes_by_derived_tune.get(tune_id) if isinstance(tune_id, str) else None
+        if recipe is None:
+            continue
+        mode = tune.get("speculation_mode")
+        if mode in NAMED_SPECULATION_MODES and "drafter" not in recipe:
+            tune_errors_by_path[path].append(
+                f"speculation_mode '{mode}' requires the derived Recipe to declare "
+                "a [drafter] component"
+            )
+        if tune.get("vision") is True and "vision" not in recipe:
+            tune_errors_by_path[path].append(
+                "vision = true requires the derived Recipe to declare a [vision] component"
+            )
 
     return (
         recipe_files,

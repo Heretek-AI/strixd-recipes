@@ -135,6 +135,7 @@
       "engine": "crucible-strix-halo",
       "id": "crucible-strix-halo/deepseek-v4.1-flash-exl3",
       "memory": {
+        "context_assumption": 1048576,
         "estimated_ram_gib": 118.0,
         "min_host_ram_gib": 128,
         "source": "estimated"
@@ -154,6 +155,7 @@
       "engine": "crucible-strix-halo",
       "id": "crucible-strix-halo/flash-next-exl3-4.05bpw",
       "memory": {
+        "context_assumption": 524288,
         "estimated_ram_gib": 108.0,
         "min_host_ram_gib": 128,
         "source": "estimated"
@@ -178,6 +180,7 @@
       "engine": "crucible-strix-halo",
       "id": "crucible-strix-halo/qwen4-exl3",
       "memory": {
+        "context_assumption": 262144,
         "estimated_ram_gib": 28.0,
         "min_host_ram_gib": 64,
         "source": "estimated"
@@ -202,6 +205,7 @@
       "engine": "crucible-strix-halo",
       "id": "crucible-strix-halo/qwen4-exl3-5.05bpw",
       "memory": {
+        "context_assumption": 262144,
         "estimated_ram_gib": 28.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
@@ -220,6 +224,7 @@
       "engine": "gufo",
       "id": "gufo/default-chat",
       "memory": {
+        "context_assumption": 131072,
         "estimated_ram_gib": 16.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
@@ -238,6 +243,7 @@
       "engine": "gufo",
       "id": "gufo/embeddinggemma-2",
       "memory": {
+        "context_assumption": 8192,
         "estimated_ram_gib": 1.1,
         "min_host_ram_gib": 8,
         "source": "estimated"
@@ -257,6 +263,7 @@
       "engine": "gufo",
       "id": "gufo/qwen3-reranker-0.6b",
       "memory": {
+        "context_assumption": 8192,
         "estimated_ram_gib": 3.0,
         "min_host_ram_gib": 8,
         "source": "estimated"
@@ -277,6 +284,7 @@
       "engine": "gufo",
       "id": "gufo/qwen3.8-27b",
       "memory": {
+        "context_assumption": 262144,
         "estimated_ram_gib": 20.5,
         "min_host_ram_gib": 32,
         "source": "estimated"
@@ -307,6 +315,7 @@
       "engine": "gufo",
       "id": "gufo/qwen4-35b-a3b-dflash2",
       "memory": {
+        "context_assumption": 262144,
         "estimated_ram_gib": 38.0,
         "min_host_ram_gib": 64,
         "source": "estimated"
@@ -325,6 +334,7 @@
       "engine": "libosmos",
       "id": "libosmos/muse-glimmer-1.5",
       "memory": {
+        "context_assumption": 1048576,
         "estimated_ram_gib": 23.1,
         "min_host_ram_gib": 32,
         "source": "estimated"
@@ -343,6 +353,7 @@
       "engine": "libosmos",
       "id": "libosmos/nemochonk-nano-liberated-q1",
       "memory": {
+        "context_assumption": 131072,
         "estimated_ram_gib": 31.0,
         "min_host_ram_gib": 48,
         "source": "estimated"
@@ -362,6 +373,7 @@
       "engine": "libosmos",
       "id": "libosmos/osmos15b-q8_0",
       "memory": {
+        "context_assumption": 524288,
         "estimated_ram_gib": 19.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
@@ -387,6 +399,7 @@
       "engine": "libosmos",
       "id": "libosmos/osmos35b-qat",
       "memory": {
+        "context_assumption": 262144,
         "estimated_ram_gib": 20.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
@@ -412,6 +425,7 @@
       "engine": "libosmos",
       "id": "libosmos/osmos35b-qat-bf16",
       "memory": {
+        "context_assumption": 262144,
         "estimated_ram_gib": 22.5,
         "min_host_ram_gib": 32,
         "source": "estimated"
@@ -430,6 +444,7 @@
       "engine": "llama-cpp",
       "id": "llama-cpp/qwen-gguf-baseline",
       "memory": {
+        "context_assumption": 65536,
         "estimated_ram_gib": 12.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
@@ -467,6 +482,7 @@
       "engine": "llama-cpp",
       "id": "llama-cpp/qwen2.5-14b-q8-0",
       "memory": {
+        "context_assumption": 131072,
         "estimated_ram_gib": 18.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
@@ -510,6 +526,7 @@
       "engine": "llama-cpp",
       "id": "llama-cpp/qwen2.5-32b-q4-k-m",
       "memory": {
+        "context_assumption": 131072,
         "estimated_ram_gib": 23.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
@@ -529,6 +546,7 @@
       "engine": "llama-cpp",
       "id": "llama-cpp/qwen3-32b-q4-k-m",
       "memory": {
+        "context_assumption": 131072,
         "estimated_ram_gib": 22.5,
         "min_host_ram_gib": 32,
         "source": "estimated"
@@ -553,6 +571,7 @@
       "engine": "project-maya",
       "id": "project-maya/inkling-2-mini-maya-l",
       "memory": {
+        "context_assumption": 1048576,
         "estimated_ram_gib": 21.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
@@ -577,6 +596,7 @@
       "engine": "project-maya",
       "id": "project-maya/ling-3.2-air-maya-s",
       "memory": {
+        "context_assumption": 262144,
         "estimated_ram_gib": 39.0,
         "min_host_ram_gib": 64,
         "source": "estimated"
@@ -605,6 +625,7 @@
       "engine": "project-maya",
       "id": "project-maya/qwen4-35b-a3b",
       "memory": {
+        "context_assumption": 262144,
         "estimated_ram_gib": 24.0,
         "min_host_ram_gib": 32,
         "source": "estimated"
@@ -624,6 +645,7 @@
       "engine": "project-maya",
       "id": "project-maya/qwen4-fitq-4.0bpw",
       "memory": {
+        "context_assumption": 262144,
         "estimated_ram_gib": 33.0,
         "min_host_ram_gib": 64,
         "source": "estimated"
@@ -638,9 +660,7 @@
       "context_length": 1048576,
       "id": "crucible-strix-halo-deepseek-v4.1-flash-exl3",
       "launch": {
-        "extra_args": [
-          "--speculative"
-        ],
+        "extra_args": [],
         "sentinel": false
       },
       "name": "DeepSeek-V4.1-Flash EXL3 1.60bpw (crucible-strix-halo)",
@@ -650,9 +670,7 @@
       "context_length": 524288,
       "id": "crucible-strix-halo-flash-next-exl3-4.05bpw",
       "launch": {
-        "extra_args": [
-          "--speculative"
-        ],
+        "extra_args": [],
         "sentinel": false
       },
       "name": "Qwen3.8-Flash-Next EXL3 4.05bpw (crucible-strix-halo)",
@@ -662,9 +680,7 @@
       "context_length": 262144,
       "id": "crucible-strix-halo-qwen4-exl3",
       "launch": {
-        "extra_args": [
-          "--speculative"
-        ],
+        "extra_args": [],
         "sentinel": false
       },
       "name": "Qwen4 EXL3 (crucible-strix-halo)",
@@ -674,9 +690,7 @@
       "context_length": 262144,
       "id": "crucible-strix-halo-qwen4-exl3-5.05bpw",
       "launch": {
-        "extra_args": [
-          "--speculative"
-        ],
+        "extra_args": [],
         "sentinel": false
       },
       "name": "Qwen4-35B-A3B EXL3 5.05bpw (crucible-strix-halo)",
@@ -726,21 +740,18 @@
       "context_length": 262144,
       "id": "gufo-qwen4-35b-a3b-dflash2",
       "launch": {
-        "extra_args": [
-          "--dflash2"
-        ],
+        "extra_args": [],
         "sentinel": false
       },
       "name": "Qwen4-35B-A3B UD-Q4_K_XL DFlash2 (gufo)",
-      "schema": "strixd.tune.v1"
+      "schema": "strixd.tune.v1",
+      "speculation_mode": "dflash2"
     },
     {
       "context_length": 1048576,
       "id": "libosmos-muse-glimmer-1.5",
       "launch": {
-        "extra_args": [
-          "--dflash2"
-        ],
+        "extra_args": [],
         "sentinel": false
       },
       "name": "Meta Muse-Glimmer-1.5-30B (libosmos)",

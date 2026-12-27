@@ -4,5 +4,5 @@ name = "DeepSeek-V4.1-Flash EXL3 1.60bpw (crucible-strix-halo)"
 context_length = 1048576
 
 [launch]
-extra_args = ["--speculative"]
+extra_args = []
 sentinel = false
