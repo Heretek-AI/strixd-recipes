@@ -8,12 +8,11 @@ import importlib.util
 import json
 import os
 import pathlib
-import pwd
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCRIPTS = REPO_ROOT / "scripts"
@@ -189,60 +188,42 @@ class ManifestTests(unittest.TestCase):
 
     def test_unreadable_nested_directory_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
-            base = pathlib.Path(tmp)
-            os.chmod(base, 0o755)
-            scripts = base / "scripts"
-            shutil.copytree(SCRIPTS, scripts)
-            for path in scripts.rglob("*"):
-                os.chmod(path, 0o755 if path.is_dir() else 0o644)
-            os.chmod(scripts, 0o755)
-            root = base / "snap"
+            root = pathlib.Path(tmp) / "snap"
             _write_snapshot(root)
-            for path in root.rglob("*"):
-                os.chmod(path, 0o755 if path.is_dir() else 0o644)
-            os.chmod(root, 0o755)
-            out_dir = base / "out"
-            out_dir.mkdir()
-            os.chmod(out_dir, 0o777)
-            (root / "weights").chmod(0o000)
-
-            def drop_privileges():
-                if os.geteuid() != 0:
-                    return
-                try:
-                    nobody = pwd.getpwnam("nobody")
-                    uid, gid = nobody.pw_uid, nobody.pw_gid
-                except KeyError:
-                    uid = gid = 65534
-                os.setgid(gid)
-                os.setuid(uid)
-
-            proc = subprocess.run(
-                [
-                    sys.executable,
-                    str(scripts / "verify-manifest.py"),
-                    "build",
-                    str(root),
-                    "--repository",
-                    "example-org/model",
-                    "--revision",
-                    REVISION,
-                    "--license-name",
-                    "MIT",
-                    "--license-file",
-                    "LICENSE",
-                    "--output",
-                    str(out_dir / "manifest.json"),
-                ],
-                capture_output=True,
-                text=True,
-                preexec_fn=drop_privileges,
+            manifest = verify_manifest.build_manifest(
+                root,
+                repository="example-org/model",
+                revision=REVISION,
+                license_name="MIT",
+                license_file="LICENSE",
             )
-            try:
-                self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
-                self.assertIn("cannot enumerate", proc.stderr)
-            finally:
-                (root / "weights").chmod(0o755)
+            real_walk = os.walk
+
+            def fake_walk(top, topdown=True, onerror=None, followlinks=False):
+                if onerror is not None:
+                    onerror(
+                        PermissionError(
+                            13, "Permission denied", str(pathlib.Path(top) / "weights")
+                        )
+                    )
+                    return iter(())
+                return real_walk(top, topdown=topdown, followlinks=followlinks)
+
+            with unittest.mock.patch.object(verify_manifest.os, "walk", fake_walk):
+                with self.assertRaisesRegex(
+                    verify_manifest.ManifestError, "cannot enumerate"
+                ):
+                    verify_manifest.build_manifest(
+                        root,
+                        repository="example-org/model",
+                        revision=REVISION,
+                        license_name="MIT",
+                        license_file="LICENSE",
+                    )
+                with self.assertRaisesRegex(
+                    verify_manifest.ManifestError, "cannot enumerate"
+                ):
+                    verify_manifest.verify_manifest(root, manifest)
 
     def test_hf_cache_exception_limited_and_nested_symlinks_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

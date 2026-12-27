@@ -1544,11 +1544,12 @@ def _is_local_uri(uri) -> bool:
 
 
 def _validate_optional_hashes(source: dict, slabel: str, errors: list[str]) -> None:
+    sha_desc = "64 lowercase hex"
     checks = (
         ("observed_revision", _valid_commit, "a 40-hex commit"),
-        ("remote_lfs_sha256", _valid_sha, "64 lowercase hex"),
-        ("license_file_sha256", _valid_sha, "64 lowercase hex"),
-        ("bound_artifact_sha256", _valid_sha, "64 lowercase hex"),
+        ("remote_lfs_sha256", _valid_sha, sha_desc),
+        ("license_file_sha256", _valid_sha, sha_desc),
+        ("bound_artifact_sha256", _valid_sha, sha_desc),
     )
     for key, validator, description in checks:
         if key in source and source[key] is not None and not validator(source[key]):

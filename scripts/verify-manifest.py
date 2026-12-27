@@ -34,6 +34,7 @@ DEFAULT_UNSUPPORTED = [
     "unpinned revisions",
 ]
 HF_METADATA_PREFIX = (".cache", "huggingface", "download")
+MANIFEST_ROOT_LABEL = "manifest root"
 
 
 class ManifestError(Exception):
@@ -105,7 +106,7 @@ def _check_artifact_file(path: pathlib.Path, relative: pathlib.Path) -> None:
 
 
 def _artifact_files(root: pathlib.Path) -> list[pathlib.Path]:
-    root = _resolve_path(root, "manifest root")
+    root = _resolve_path(root, MANIFEST_ROOT_LABEL)
     files = []
     for dirpath, dirnames, filenames in os.walk(
         root, followlinks=False, onerror=_walk_error
@@ -213,7 +214,7 @@ def build_manifest(
         raise ManifestError("manifest root directory must not be a symbolic link")
     if not root.is_dir():
         raise ManifestError(f"manifest root is not a directory: {root}")
-    root = _resolve_path(root, "manifest root")
+    root = _resolve_path(root, MANIFEST_ROOT_LABEL)
     _validate_build_inputs(repository, revision, license_name)
     entries, total_bytes = _file_entries(root, _artifact_files(root))
     license_obj = _license_object(
@@ -367,7 +368,7 @@ def verify_manifest(
         raise ManifestError("manifest root directory must not be a symbolic link")
     if not root.is_dir():
         raise ManifestError(f"manifest root is not a directory: {root}")
-    root = _resolve_path(root, "manifest root")
+    root = _resolve_path(root, MANIFEST_ROOT_LABEL)
     manifest = _load_manifest_argument(manifest)
     errors = catalog_lib.validate_manifest(manifest, "manifest")
     if errors:

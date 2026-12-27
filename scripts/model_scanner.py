@@ -183,7 +183,7 @@ def _split_identity(path: pathlib.Path, match):
     )
 
 
-def _orphan_first_shard_name(path: pathlib.Path, match) -> str:
+def _orphan_first_shard_name(match) -> str:
     index_width = len(match.group("index"))
     count_text = match.group("count")
     return (
@@ -208,10 +208,7 @@ def _pair_companions(entries: list[dict]) -> None:
         )
         for entry in directory_entries:
             if entry["role"] == "main":
-                entry["companions"] = {
-                    "mmproj": list(mmproj),
-                    "drafts": list(drafts),
-                }
+                entry["companions"] = {"mmproj": mmproj, "drafts": drafts}
 
 
 def _dedupe_paths(all_files) -> list[pathlib.Path]:
@@ -245,7 +242,7 @@ def _collect_entries(files: list[pathlib.Path], cards):
                 # Non-first shards are grouped under their main artifact,
                 # not listed as independent models.
                 continue
-            orphan_first = _orphan_first_shard_name(path, match)
+            orphan_first = _orphan_first_shard_name(match)
         role = _classify_role(path)
         entry = _inspect_entry(path, role, shard_no, shard_count, cards)
         if orphan_first:
