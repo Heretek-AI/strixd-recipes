@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -144,7 +145,7 @@ class CatalogRealTreeTests(unittest.TestCase):
             entry = self.provenance[recipe_id]
             self.assertEqual(entry["card"], self.cards_by_id[entry["card"]]["id"])
             uris = {source["uri"] for source in entry["sources"]}
-            self.assertTrue(set(catalog_lib.recipe_sources(recipe)) <= uris)
+            self.assertLessEqual(set(catalog_lib.recipe_sources(recipe)), uris)
             for source in entry["sources"]:
                 self.assertTrue(isinstance(source["license"], str) and source["license"])
                 self.assertIn(source["gated"], (True, False, "unknown"))
@@ -218,6 +219,22 @@ class CatalogRealTreeTests(unittest.TestCase):
 
     def test_card_matching_priority_and_wildcards(self):
         cards = self.cards
+        # The 2B and 4B repositories stay on separate cards.
+        self.assertNotIn(
+            "unsloth/Qwen3.5-2B-GGUF",
+            self.cards_by_id["qwen3.5-4b"]["huggingface"]["repos"],
+        )
+        self.assertIsNone(
+            catalog_lib.classify_card(cards, repo="unsloth/Qwen3.5-2B-GGUF")
+        )
+        match = catalog_lib.classify_card(cards, repo="unsloth/Qwen3.5-4B-GGUF")
+        self.assertEqual(match["card_id"], "qwen3.5-4b")
+        match = catalog_lib.classify_card(
+            cards,
+            repo="unsloth/Qwen3.5-2B-GGUF",
+            filename="Qwen3.5-2B-Q8_0.gguf",
+        )
+        self.assertNotEqual(match and match["card_id"], "qwen3.5-4b")
         # Repo exact match beats arch/filename.
         match = catalog_lib.classify_card(
             cards,
@@ -310,16 +327,76 @@ class CatalogRealTreeTests(unittest.TestCase):
         self.assertIn(("experts", "IQ4_XS", "Q4_0"), scoped)
         self.assertEqual(qwen4["status"], "conversion")
 
-        # gpt-oss 2880-wide expert incompatibility is surfaced with the MXFP4 note.
+        # gpt-oss 2880-wide expert restriction is a warning without tensor-role
+        # evidence and only definite incompatibility when an expert tensor
+        # violates row-width geometry.
         gpt = catalog_lib.quant_advisory(
             self.cards_by_id["gpt-oss-20b"], self.profiles, "Q4_K_M"
         )
-        self.assertEqual(gpt["status"], "incompatible")
+        self.assertEqual(gpt["status"], "conversion")
         self.assertTrue(gpt["certified"])
         self.assertTrue(any("2880" in w for w in gpt["warnings"]))
         self.assertTrue(any("MXFP4" in w for w in gpt["warnings"]))
+        gpt_inventory = catalog_lib.quant_advisory(
+            self.cards_by_id["gpt-oss-20b"],
+            self.profiles,
+            "Q4_K_M",
+            observed_types=["Q4_K", "MXFP4"],
+        )
+        self.assertNotEqual(gpt_inventory["status"], "incompatible")
+        gpt_expert = catalog_lib.quant_advisory(
+            self.cards_by_id["gpt-oss-20b"],
+            self.profiles,
+            "Q4_K_M",
+            observed_types=["Q4_K", "MXFP4"],
+            observed_tensors=[
+                {
+                    "name": "blk.0.ffn_gate_exps.weight",
+                    "type": "Q4_K",
+                    "ne": [2880, 2880],
+                }
+            ],
+        )
+        self.assertEqual(gpt_expert["status"], "incompatible")
+        gpt_dense = catalog_lib.quant_advisory(
+            self.cards_by_id["gpt-oss-20b"],
+            self.profiles,
+            "Q4_K_M",
+            observed_types=["Q4_K", "MXFP4"],
+            observed_tensors=[
+                {"name": "blk.0.attn_q.weight", "type": "Q4_K", "ne": [2880, 2880]},
+                {
+                    "name": "blk.0.ffn_gate_exps.weight",
+                    "type": "MXFP4",
+                    "ne": [2880, 2880],
+                },
+            ],
+        )
+        self.assertNotEqual(gpt_dense["status"], "incompatible")
 
-        # Inkling NVFP4 -> Q4_0 and K-quant -> Q8_0 conversions.
+        # Inkling dense BF16 -> F16 conversion vs native Q8_0 compatibility.
+        ink_bf16 = catalog_lib.quant_advisory(
+            self.cards_by_id["inkling-2-mini"], self.profiles, "BF16"
+        )
+        self.assertEqual(ink_bf16["status"], "conversion")
+        self.assertTrue(ink_bf16["accepted"])
+        self.assertTrue(
+            any(
+                c["scope"] == "dense"
+                and c["from"] == "BF16"
+                and c["to"] == "F16"
+                and c["memory_growth_factor"] == 1.0
+                for c in ink_bf16["conversions"]
+            )
+        )
+        ink_q8 = catalog_lib.quant_advisory(
+            self.cards_by_id["inkling-2-mini"], self.profiles, "Q8_0"
+        )
+        self.assertEqual(ink_q8["status"], "compatible")
+        self.assertTrue(ink_q8["accepted"])
+        self.assertEqual(ink_q8["conversions"], [])
+
+        # Inkling observed inventory overrides filename-label inference.
         ink = catalog_lib.quant_advisory(
             self.cards_by_id["inkling-2-mini"],
             self.profiles,
@@ -327,8 +404,19 @@ class CatalogRealTreeTests(unittest.TestCase):
             observed_types=["NVFP4"],
         )
         ink_scope = {(c["scope"], c["from"], c["to"]) for c in ink["conversions"]}
-        self.assertIn(("experts", "Q4_K", "Q8_0"), ink_scope)
         self.assertIn(("experts", "NVFP4", "Q4_0"), ink_scope)
+        self.assertNotIn(("experts", "Q4_K", "Q8_0"), ink_scope)
+        ink_full = catalog_lib.quant_advisory(
+            self.cards_by_id["inkling-2-mini"],
+            self.profiles,
+            "UD-Q4_K_M",
+            observed_types=["NVFP4", "Q8_0", "F32", "BF16"],
+        )
+        ink_full_scope = {
+            (c["scope"], c["from"], c["to"]) for c in ink_full["conversions"]
+        }
+        self.assertIn(("experts", "NVFP4", "Q4_0"), ink_full_scope)
+        self.assertNotIn(("experts", "Q4_K", "Q8_0"), ink_full_scope)
         self.assertTrue(any("F16" in note for note in ink["profile_notes"]))
 
         # Unprofiled card is explicit unknown, not fabricated compatibility.
@@ -351,6 +439,14 @@ class CatalogRealTreeTests(unittest.TestCase):
         )
         props = card_schema["properties"]
         self.assertEqual(set(props["match"]["properties"]), catalog_lib.MATCH_KEYS)
+        pattern_item = props["match"]["properties"]["filename_patterns"]["items"]
+        self.assertEqual(pattern_item["minLength"], 1)
+        compiled = re.compile(pattern_item["pattern"])
+        for card in self.cards:
+            for pattern in card["match"]["filename_patterns"]:
+                self.assertIsNotNone(compiled.search(pattern), pattern)
+        self.assertIsNotNone(compiled.search("*Qwen3.5-4B*"))
+        self.assertIsNone(compiled.search("model?[x]{y}"))
         self.assertEqual(
             set(props["huggingface"]["properties"]), catalog_lib.HUGGINGFACE_KEYS
         )
@@ -370,6 +466,11 @@ class CatalogRealTreeTests(unittest.TestCase):
             set(card_schema["$defs"]["Evidence"]["properties"]),
             catalog_lib.EVIDENCE_KEYS,
         )
+        evidence_def = card_schema["$defs"]["Evidence"]
+        self.assertEqual(
+            evidence_def["if"]["properties"]["status"]["const"], "measured"
+        )
+        self.assertEqual(evidence_def["then"]["required"], ["measured_on"])
         self.assertEqual(set(props["license"]["properties"]), catalog_lib.LICENSE_KEYS)
         self.assertEqual(
             set(props["provenance"]["properties"]), catalog_lib.CARD_PROVENANCE_KEYS
@@ -535,6 +636,128 @@ class CatalogDriftDetectionTests(unittest.TestCase):
                 "`qwen3.8-flash-next` | chat | gguf | qwen3moe, qwen3_next | gpu_hip | mtp | q8, f16, k8v4, k4v8, q4 | yes | experimental",
                 (root / "docs" / "MODEL_CATALOG.md").read_text(),
             )
+
+    def test_evidence_measured_on_conditional(self):
+        card = json.loads(json.dumps(self._real_card("qwen3.5-4b")))
+        profiles = {
+            profile["id"]: profile for profile in self._real_profiles()
+        }
+        card["evidence"] = {"status": "measured"}
+        errors = catalog_lib.validate_card(card, "card", profiles)
+        self.assertTrue(any("measured_on is required" in err for err in errors))
+        card["evidence"] = {"status": "measured", "measured_on": "2026-12-27"}
+        self.assertEqual(catalog_lib.validate_card(card, "card", profiles), [])
+        card["evidence"] = {"status": "unmeasured"}
+        self.assertEqual(catalog_lib.validate_card(card, "card", profiles), [])
+
+    def _real_card(self, card_id: str) -> dict:
+        doc = json.loads(
+            (REPO_ROOT / "catalog" / "model-cards.json").read_text()
+        )
+        return next(card for card in doc["cards"] if card["id"] == card_id)
+
+    def _real_profiles(self) -> list[dict]:
+        doc = json.loads(
+            (REPO_ROOT / "catalog" / "quant-profiles.json").read_text()
+        )
+        return doc["profiles"]
+
+    def test_malformed_field_types_produce_diagnostics_not_tracebacks(self):
+        def mutate(root):
+            cards_path = root / "catalog" / "model-cards.json"
+            cards_doc = json.loads(cards_path.read_text())
+            card = cards_doc["cards"][0]
+            card["task"] = []
+            card["format"] = {}
+            card["status"] = []
+            card["recommended_backend"] = []
+            card["backends"] = [["gpu_hip"]]
+            card["speculative"] = [["mtp"]]
+            card["kv_cache"] = [["f16"]]
+            card["certified_quants"] = {"Q8_0": True}
+            cards_path.write_text(json.dumps(cards_doc))
+            profiles_path = root / "catalog" / "quant-profiles.json"
+            profiles_doc = json.loads(profiles_path.read_text())
+            profiles_doc["formats"] = None
+            profiles_doc["profiles"] = None
+            profiles_path.write_text(json.dumps(profiles_doc))
+            prov_path = root / "catalog" / "recipe-provenance.json"
+            prov_doc = json.loads(prov_path.read_text())
+            source = prov_doc["recipes"][0]["sources"][0]
+            source["uri"] = 123
+            source["kind"] = "generated"
+            source["manifest"] = []
+            prov_doc["recipes"][1]["sources"] = None
+            prov_path.write_text(json.dumps(prov_doc))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            _copy_catalog_tree(root)
+            mutate(root)
+            errors, _warnings, _data = catalog_lib.validate_catalog(root)
+            self.assertTrue(errors)
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "validate-catalog.py"),
+                    "--root",
+                    str(root),
+                    "--check",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("FAIL", proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr)
+            self.assertNotIn("Traceback", proc.stdout)
+
+    def test_quant_profile_zero_geometry_and_malformed_types(self):
+        def mutate(root):
+            path = root / "catalog" / "quant-profiles.json"
+            doc = json.loads(path.read_text())
+            fmt = doc["formats"][0]
+            fmt["block_elements"] = 0
+            fmt["block_bytes"] = 1
+            fmt["bpw"] = 16.0
+            doc["formats"][1]["ggml_type"] = []
+            for profile in doc["profiles"]:
+                if profile["id"] == "flash_next":
+                    profile["status"] = []
+                    profile["dense"]["converted"][0]["scope"] = []
+                    profile["dense"]["converted"][0]["trigger"] = []
+            path.write_text(json.dumps(doc))
+
+        errors = self._mutated_errors(mutate)
+        self.assertTrue(
+            any("block_elements must be positive" in err for err in errors)
+        )
+        self.assertTrue(
+            any("ggml_type must be a non-negative integer" in err for err in errors)
+        )
+        self.assertTrue(any("status must be" in err for err in errors))
+        self.assertTrue(any("scope must be" in err for err in errors))
+        self.assertTrue(any("trigger must be" in err for err in errors))
+
+    def test_observed_revision_must_match_manifest(self):
+        def mutate(root):
+            path = root / "catalog" / "recipe-provenance.json"
+            doc = json.loads(path.read_text())
+            for entry in doc["recipes"]:
+                for source in entry["sources"]:
+                    if source.get("manifest") and source.get("observed_revision"):
+                        source["observed_revision"] = "b" * 40
+                        path.write_text(json.dumps(doc))
+                        return
+            raise AssertionError("no manifest-bound source found")
+
+        errors = self._mutated_errors(mutate)
+        self.assertTrue(
+            any(
+                "observed_revision" in err and "manifest revision" in err
+                for err in errors
+            )
+        )
 
     def test_cli_reports_validation_failure(self):
         with tempfile.TemporaryDirectory() as tmp:

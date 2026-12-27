@@ -123,6 +123,8 @@ this file drifts from the catalog.
 | `gpt_oss` | dense | Q4_K | unspecified | load | — | attention Q4_K/... accepted via load-time conversion; target format not named in docs/QUANT_FORMATS.md |
 | `gpt_oss` | constraint | Q4_K, Q5_K | — | — | — | row_width_incompatible=2880: gpt-oss rows are 2880 wide: 2880 / 256 is not an integer, so K-quants cannot encode its experts at all; a Q4_K_M gpt-oss keeps MXFP4 experts |
 | `gpt_oss` | constraint | Q4_K, Q5_K | — | — | — | row_width_multiple_of=256: Q4_K / Q5_K experts are only accepted where the row width is a multiple of 256 |
+| `inkling2` | dense | BF16 | F16 | load | 1.000x | BF16 dense tensors are converted to F16 at load (same 2-byte width) |
+| `inkling2` | dense | F32 | F16 | load | 0.500x | F32 dense tensors are converted to F16 at load |
 | `inkling2` | experts | NVFP4 | Q4_0 | load | 1.000x | NVFP4 experts are converted to Q4_0 once at load |
 | `inkling2` | experts | Q4_K | Q8_0 | load | 1.889x | Q4_K experts are converted to Q8_0 at load |
 | `inkling2` | experts | Q5_K | Q8_0 | load | 1.545x | Q5_K experts are converted to Q8_0 at load |

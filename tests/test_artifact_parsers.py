@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -13,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCRIPTS = REPO_ROOT / "scripts"
@@ -22,6 +25,12 @@ if str(SCRIPTS) not in sys.path:
 import gguf  # noqa: E402
 import model_scanner  # noqa: E402
 import safetensors  # noqa: E402
+
+_inspect_spec = importlib.util.spec_from_file_location(
+    "inspect_artifact", SCRIPTS / "inspect-artifact.py"
+)
+inspect_artifact = importlib.util.module_from_spec(_inspect_spec)
+_inspect_spec.loader.exec_module(inspect_artifact)
 
 GGUF_GGML_F32 = 0
 GGUF_GGML_F16 = 1
@@ -194,7 +203,7 @@ class GgufTests(unittest.TestCase):
             self.assertEqual(result["format"], "gguf")
             self.assertEqual(result["architecture"], "qwen4exp")
             self.assertEqual(result["n_tensors"], 2)
-            self.assertEqual(result["shards_ok"], True)
+            self.assertTrue(result["shards_ok"])
             self.assertEqual(result["split"]["count"], 1)
             names = {entry["type"]: entry for entry in result["tensor_types"]}
             self.assertEqual(names["Q4_K"]["tensors"], 1)
@@ -293,10 +302,10 @@ class GgufTests(unittest.TestCase):
                 )
             result = gguf.inspect_gguf(root / "split-00001-of-00002.gguf")
             self.assertEqual(result["split"]["count"], 2)
-            self.assertEqual(result["split"]["complete"], True)
+            self.assertTrue(result["split"]["complete"])
             self.assertEqual(result["n_tensors"], 2)
             self.assertEqual(len(result["shards"]), 2)
-            self.assertEqual(result["shards_ok"], True)
+            self.assertTrue(result["shards_ok"])
             status = gguf.split_status(root / "split-00001-of-00002.gguf")
             self.assertTrue(status["actionable"])
             # Missing shard
@@ -339,6 +348,87 @@ class GgufTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(gguf.GgufError, "tensor count mismatch"):
                 gguf.inspect_gguf(root / "split-00001-of-00002.gguf")
+
+    def test_split_singleton_metadata_and_limits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            good = build_gguf(
+                root / "single-split.gguf",
+                metadata=[
+                    ("split.count", 4, 1),
+                    ("split.no", 4, 0),
+                    ("split.tensors.count", 4, 1),
+                ],
+            )
+            result = gguf.inspect_gguf(good)
+            self.assertEqual(result["split"]["count"], 1)
+            self.assertTrue(result["split"]["complete"])
+            self.assertTrue(gguf.split_status(good)["complete"])
+            bad_no = build_gguf(
+                root / "single-bad-no.gguf",
+                metadata=[
+                    ("split.count", 4, 1),
+                    ("split.no", 4, 7),
+                    ("split.tensors.count", 4, 1),
+                ],
+            )
+            with self.assertRaisesRegex(gguf.GgufError, "invalid split"):
+                gguf.inspect_gguf(bad_no)
+            status = gguf.split_status(bad_no)
+            self.assertFalse(status["complete"])
+            self.assertFalse(status["actionable"])
+            bad_total = build_gguf(
+                root / "single-bad-total.gguf",
+                metadata=[
+                    ("split.count", 4, 1),
+                    ("split.no", 4, 0),
+                    ("split.tensors.count", 4, 99),
+                ],
+            )
+            with self.assertRaisesRegex(gguf.GgufError, "invalid split"):
+                gguf.inspect_gguf(bad_total)
+            self.assertFalse(gguf.split_status(bad_total)["complete"])
+            excessive_count = gguf.MAX_SHARDS + 1
+            excessive = build_gguf(
+                root / f"excess-00001-of-{excessive_count:05d}.gguf",
+                metadata=[
+                    ("split.count", 10, excessive_count),
+                    ("split.no", 4, 0),
+                    ("split.tensors.count", 10, 1),
+                ],
+            )
+            status = gguf.split_status(excessive)
+            self.assertFalse(status["actionable"])
+            self.assertFalse(status["complete"])
+            with self.assertRaisesRegex(gguf.GgufError, "invalid GGUF split count"):
+                gguf._split_paths(excessive, excessive_count, 0)
+
+    def test_split_conflicting_tensor_totals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            build_gguf(
+                root / "conf-00001-of-00002.gguf",
+                metadata=[
+                    ("split.count", 4, 2),
+                    ("split.no", 4, 0),
+                    ("split.tensors.count", 10, 2),
+                ],
+                tensors=[("blk.0.weight", [4], GGUF_GGML_F32)],
+            )
+            build_gguf(
+                root / "conf-00002-of-00002.gguf",
+                metadata=[
+                    ("split.count", 4, 2),
+                    ("split.no", 4, 1),
+                    ("split.tensors.count", 10, 3),
+                ],
+                tensors=[("blk.1.weight", [4], GGUF_GGML_F32)],
+            )
+            with self.assertRaisesRegex(gguf.GgufError, "inconsistent split"):
+                gguf.inspect_gguf(root / "conf-00001-of-00002.gguf")
+            self.assertFalse(
+                gguf.split_status(root / "conf-00001-of-00002.gguf")["complete"]
+            )
 
     def test_gguf_identity_and_cache(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -535,6 +625,196 @@ class SafetensorsTests(unittest.TestCase):
             with self.assertRaisesRegex(safetensors.SafetensorsError, "exceeds limit"):
                 safetensors.validate_file(overlap, max_header_bytes=8)
 
+    def test_metadata_dtype_types_zero_byte_and_coverage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            valid = root / "metadata.safetensors"
+            valid.write_bytes(
+                make_safetensors_bytes(
+                    {"a": ("F32", [1], bytes(4))},
+                    metadata={"producer": "test", "version": "1"},
+                )
+            )
+            self.assertIn("a", safetensors.validate_file(valid))
+            bad_meta = root / "bad-meta.safetensors"
+            bad_meta.write_bytes(
+                make_safetensors_bytes(
+                    {"a": ("F32", [1], bytes(4))}, metadata={"producer": 42}
+                )
+            )
+            with self.assertRaisesRegex(safetensors.SafetensorsError, "__metadata__"):
+                safetensors.validate_file(bad_meta)
+            nested_meta = root / "nested-meta.safetensors"
+            nested_meta.write_bytes(
+                make_safetensors_bytes(
+                    {"a": ("F32", [1], bytes(4))},
+                    metadata={"producer": {"nested": True}},
+                )
+            )
+            with self.assertRaisesRegex(safetensors.SafetensorsError, "__metadata__"):
+                safetensors.validate_file(nested_meta)
+            for label, bad in (("list", []), ("dict", {})):
+                path = root / f"bad-dtype-{label}.safetensors"
+                header = json.dumps(
+                    {"a": {"dtype": bad, "shape": [1], "data_offsets": [0, 4]}}
+                ).encode()
+                path.write_bytes(struct.pack("<Q", len(header)) + header + bytes(4))
+                with self.assertRaisesRegex(
+                    safetensors.SafetensorsError, "unknown dtype"
+                ):
+                    safetensors.validate_file(path)
+                with self.assertRaisesRegex(
+                    safetensors.SafetensorsError, "unknown dtype"
+                ):
+                    safetensors.dtype_size(bad)
+            empty_alone = root / "empty-alone.safetensors"
+            empty_alone.write_bytes(
+                make_safetensors_bytes({"zero": ("F32", [0], b"")})
+            )
+            self.assertEqual(
+                set(safetensors.validate_file(empty_alone)), {"zero"}
+            )
+            orders = (
+                {"zero": ("F32", [0], b""), "full": ("F32", [1], bytes(4))},
+                {"full": ("F32", [1], bytes(4)), "zero": ("F32", [0], b"")},
+            )
+            for index, tensors in enumerate(orders):
+                path = root / f"zero-beside-full-{index}.safetensors"
+                path.write_bytes(make_safetensors_bytes(tensors))
+                self.assertEqual(
+                    set(safetensors.validate_file(path)), {"zero", "full"}
+                )
+
+            def raw_file(name: str, header: dict, payload_len: int):
+                path = root / name
+                header_bytes = json.dumps(header).encode()
+                path.write_bytes(
+                    struct.pack("<Q", len(header_bytes))
+                    + header_bytes
+                    + bytes(payload_len)
+                )
+                return path
+
+            leading = raw_file(
+                "leading.safetensors",
+                {"a": {"dtype": "F32", "shape": [1], "data_offsets": [4, 8]}},
+                8,
+            )
+            with self.assertRaisesRegex(safetensors.SafetensorsError, "gap"):
+                safetensors.validate_file(leading)
+            internal = raw_file(
+                "internal.safetensors",
+                {
+                    "a": {
+                        "dtype": "F32",
+                        "shape": [1],
+                        "data_offsets": [0, 4],
+                    },
+                    "b": {
+                        "dtype": "F32",
+                        "shape": [1],
+                        "data_offsets": [6, 10],
+                    },
+                },
+                10,
+            )
+            with self.assertRaisesRegex(safetensors.SafetensorsError, "gap"):
+                safetensors.validate_file(internal)
+            trailing = raw_file(
+                "trailing.safetensors",
+                {"a": {"dtype": "F32", "shape": [1], "data_offsets": [0, 4]}},
+                6,
+            )
+            with self.assertRaisesRegex(safetensors.SafetensorsError, "do not cover"):
+                safetensors.validate_file(trailing)
+
+    def test_index_size_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp) / "snap"
+            root.mkdir()
+            index = root / "model.safetensors.index.json"
+            valid = json.dumps({"weight_map": {"t1": "a.safetensors"}})
+            index.write_text(valid)
+            self.assertEqual(
+                safetensors.load_json_file(index, max_bytes=len(valid))["weight_map"],
+                {"t1": "a.safetensors"},
+            )
+            with self.assertRaisesRegex(safetensors.SafetensorsError, "limit"):
+                safetensors.load_json_file(index, max_bytes=len(valid) - 1)
+            (root / "a.safetensors").write_bytes(
+                make_safetensors_bytes({"t1": ("F32", [1], bytes(4))})
+            )
+            index.write_bytes(b"")
+            with index.open("wb") as stream:
+                stream.seek(safetensors.MAX_INDEX_BYTES)
+                stream.write(b" ")
+            with self.assertRaisesRegex(safetensors.SafetensorsError, "limit"):
+                safetensors.inspect_snapshot(root, index)
+            index.write_text(valid)
+            tensors, files = safetensors.inspect_snapshot(root, index)
+            self.assertEqual(set(tensors), {"t1"})
+            self.assertEqual(len(files), 1)
+
+    def test_unreadable_file_and_shard_return_json_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            path = root / "model.safetensors"
+            path.write_bytes(
+                make_safetensors_bytes({"t": ("F32", [1], bytes(4))})
+            )
+            real_open = pathlib.Path.open
+            target = path.resolve()
+
+            def fake_open(self, *args, **kwargs):
+                if self.resolve() == target:
+                    raise PermissionError(13, "Permission denied", str(self))
+                return real_open(self, *args, **kwargs)
+
+            with unittest.mock.patch.object(pathlib.Path, "open", fake_open):
+                with self.assertRaises(safetensors.SafetensorsError):
+                    safetensors.read_header(path)
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(
+                    stdout
+                ), contextlib.redirect_stderr(stderr):
+                    code = inspect_artifact.main(["inspect", str(path)])
+                self.assertEqual(code, 1)
+                report = json.loads(stdout.getvalue())
+                self.assertFalse(report["ok"])
+                self.assertIn("Permission denied", report["error"])
+                self.assertEqual(stderr.getvalue(), "")
+
+            snap = root / "snap"
+            snap.mkdir()
+            shard = snap / "a.safetensors"
+            shard.write_bytes(
+                make_safetensors_bytes({"t": ("F32", [1], bytes(4))})
+            )
+            index = snap / "model.safetensors.index.json"
+            index.write_text(json.dumps({"weight_map": {"t": "a.safetensors"}}))
+            shard_target = shard.resolve()
+
+            def fake_shard_open(self, *args, **kwargs):
+                if self.resolve() == shard_target:
+                    raise PermissionError(13, "Permission denied", str(self))
+                return real_open(self, *args, **kwargs)
+
+            with unittest.mock.patch.object(
+                pathlib.Path, "open", fake_shard_open
+            ):
+                with self.assertRaises(safetensors.SafetensorsError):
+                    safetensors.inspect_snapshot(snap, index)
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(
+                    stdout
+                ), contextlib.redirect_stderr(stderr):
+                    code = inspect_artifact.main(["inspect", str(snap)])
+                self.assertEqual(code, 1)
+                report = json.loads(stdout.getvalue())
+                self.assertFalse(report["ok"])
+                self.assertIn("Permission denied", report["error"])
+                self.assertEqual(stderr.getvalue(), "")
+
     def test_symlink_and_snapshot_shape_errors(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp) / "snap"
@@ -632,7 +912,7 @@ class InspectCliAndScannerTests(unittest.TestCase):
             self.assertTrue(report["ok"])
             self.assertEqual(report["format"], "safetensors")
             self.assertEqual(report["tensor_count"], 1)
-            self.assertEqual(report["shards_ok"], True)
+            self.assertTrue(report["shards_ok"])
             self.assertEqual(
                 report["sha256"], [hashlib.sha256(path.read_bytes()).hexdigest()]
             )
@@ -698,6 +978,137 @@ class InspectCliAndScannerTests(unittest.TestCase):
             self.assertIn("missing", broken["note"])
             self.assertEqual(len(report["companions"]["mmproj_files"]), 1)
             self.assertEqual(len(report["companions"]["draft_files"]), 2)
+
+    def test_scanner_reports_orphan_later_split_shard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp) / "models"
+            root.mkdir()
+            build_gguf(
+                root / "orphan-00002-of-00002.gguf",
+                metadata=[
+                    ("split.count", 4, 2),
+                    ("split.no", 4, 1),
+                    ("split.tensors.count", 4, 2),
+                ],
+                tensors=[("blk.1.weight", [4], GGUF_GGML_F32)],
+            )
+            report = model_scanner.scan_models([root])
+            models = {entry["filename"]: entry for entry in report["models"]}
+            self.assertIn("orphan-00002-of-00002.gguf", models)
+            entry = models["orphan-00002-of-00002.gguf"]
+            self.assertFalse(entry["actionable"])
+            self.assertEqual(entry["reason_code"], "incomplete_split")
+            self.assertIn("orphan-00001-of-00002.gguf", entry["note"])
+
+    def test_inspect_cli_safetensors_header_limit_and_filename_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            path = root / "model.safetensors"
+            path.write_bytes(
+                make_safetensors_bytes({"t": ("F32", [2], bytes(8))})
+            )
+            limited = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "inspect-artifact.py"),
+                    "inspect",
+                    str(path),
+                    "--max-header-bytes",
+                    "8",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(limited.returncode, 1, limited.stderr)
+            report = json.loads(limited.stdout)
+            self.assertFalse(report["ok"])
+            self.assertIn("exceeds limit 8", report["error"])
+            matched = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "inspect-artifact.py"),
+                    "inspect",
+                    str(path),
+                    "--match",
+                    "--filename",
+                    "Qwen4-35B-A3B.safetensors",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(matched.returncode, 0, matched.stderr)
+            self.assertEqual(
+                json.loads(matched.stdout)["match"]["card_id"], "qwen4-35b-a3b"
+            )
+            snap = root / "snap"
+            snap.mkdir()
+            (snap / "a.safetensors").write_bytes(
+                make_safetensors_bytes({"t": ("F32", [2], bytes(8))})
+            )
+            (snap / "model.safetensors.index.json").write_text(
+                json.dumps({"weight_map": {"t": "a.safetensors"}})
+            )
+            limited_snap = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "inspect-artifact.py"),
+                    "inspect",
+                    str(snap),
+                    "--max-header-bytes",
+                    "8",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(limited_snap.returncode, 1, limited_snap.stderr)
+            report = json.loads(limited_snap.stdout)
+            self.assertFalse(report["ok"])
+            self.assertIn("exceeds limit 8", report["error"])
+            matched_snap = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "inspect-artifact.py"),
+                    "inspect",
+                    str(snap),
+                    "--match",
+                    "--filename",
+                    "Qwen4-35B-A3B.safetensors",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(matched_snap.returncode, 0, matched_snap.stderr)
+            self.assertEqual(
+                json.loads(matched_snap.stdout)["match"]["card_id"],
+                "qwen4-35b-a3b",
+            )
+
+    def test_inspect_cli_dtype_type_errors_return_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            for label, bad in (("list", []), ("dict", {})):
+                path = root / f"dtype-{label}.safetensors"
+                header = json.dumps(
+                    {"a": {"dtype": bad, "shape": [1], "data_offsets": [0, 4]}}
+                ).encode()
+                path.write_bytes(
+                    struct.pack("<Q", len(header)) + header + bytes(4)
+                )
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPTS / "inspect-artifact.py"),
+                        "inspect",
+                        str(path),
+                    ],
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(proc.returncode, 1)
+                self.assertNotIn("Traceback", proc.stderr)
+                report = json.loads(proc.stdout)
+                self.assertFalse(report["ok"])
+                self.assertIn("unknown dtype", report["error"])
 
 
 if __name__ == "__main__":

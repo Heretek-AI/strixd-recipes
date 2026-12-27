@@ -34,15 +34,19 @@ def _catalog_root(args) -> pathlib.Path:
     return SCRIPT_DIR.parent
 
 
-def _safetensors_report(path: pathlib.Path, compute_hash: bool) -> dict:
+def _safetensors_report(
+    path: pathlib.Path, compute_hash: bool, max_header_bytes: int
+) -> dict:
     if path.is_dir():
         index_path = path / "model.safetensors.index.json"
         if not index_path.exists():
             index_path = None
-        tensors, files = safetensors.inspect_snapshot(path, index_path)
+        tensors, files = safetensors.inspect_snapshot(
+            path, index_path, max_header_bytes=max_header_bytes
+        )
         mode = "snapshot"
     else:
-        infos = safetensors.validate_file(path)
+        infos = safetensors.validate_file(path, max_header_bytes=max_header_bytes)
         tensors = {name: (path.name, info) for name, info in sorted(infos.items())}
         files = [path]
         mode = "file"
@@ -116,82 +120,78 @@ def _attach_match_and_advisory(
     if card is None:
         return
     observed_types = [entry["type"] for entry in report.get("tensor_types", [])]
+    observed_tensors = [
+        {
+            "name": tensor.get("name"),
+            "type": tensor.get("type_name"),
+            "ne": tensor.get("ne"),
+        }
+        for tensor in report.get("tensors", [])
+        if isinstance(tensor, dict)
+    ]
     report["quant_advisory"] = catalog_lib.quant_advisory(
         card,
         profiles,
         quant_label=report.get("_quant_label_arg"),
         observed_types=observed_types if report.get("format") == "gguf" else None,
+        observed_tensors=observed_tensors if report.get("format") == "gguf" else None,
     )
+
+
+def _error_report(fmt: str, path: pathlib.Path, exc: Exception) -> dict:
+    return {
+        "format": fmt,
+        "ok": False,
+        "path": str(path),
+        "error": str(exc),
+    }
+
+
+def _attach_cli_match(report: dict, args, filename: str) -> dict:
+    report["_quant_label_arg"] = args.quant
+    if args.match:
+        _attach_match_and_advisory(
+            report,
+            _catalog_root(args),
+            repo=args.repo,
+            filename=filename,
+        )
+    report.pop("_quant_label_arg", None)
+    return report
+
+
+def _inspect_safetensors(path: pathlib.Path, args) -> dict:
+    try:
+        report = _safetensors_report(
+            path, args.hash or args.identity, args.max_header_bytes
+        )
+    except (safetensors.SafetensorsError, OSError) as exc:
+        return _error_report("safetensors", path, exc)
+    return _attach_cli_match(report, args, args.filename or path.name)
+
+
+def _inspect_gguf(path: pathlib.Path, args) -> dict:
+    try:
+        report = gguf.inspect_gguf(
+            path,
+            max_header_bytes=args.max_header_bytes,
+            verify_identity=args.identity or args.hash or args.verify_full,
+            verify_full=args.verify_full,
+            cache_dir=args.cache_dir,
+        )
+    except gguf.GgufError as exc:
+        return _error_report("gguf", path, exc)
+    return _attach_cli_match(report, args, args.filename or path.name)
 
 
 def inspect_path(path: pathlib.Path, args) -> dict:
     if path.is_dir():
-        try:
-            report = _safetensors_report(path, args.hash or args.identity)
-        except safetensors.SafetensorsError as exc:
-            return {
-                "format": "safetensors",
-                "ok": False,
-                "path": str(path),
-                "error": str(exc),
-            }
-        report["_quant_label_arg"] = args.quant
-        if args.match:
-            _attach_match_and_advisory(
-                report,
-                _catalog_root(args),
-                repo=args.repo,
-                filename=path.name,
-            )
-        report.pop("_quant_label_arg", None)
-        return report
+        return _inspect_safetensors(path, args)
     suffix = path.suffix.lower()
     if suffix == ".gguf":
-        try:
-            report = gguf.inspect_gguf(
-                path,
-                max_header_bytes=args.max_header_bytes,
-                verify_identity=args.identity or args.hash or args.verify_full,
-                verify_full=args.verify_full,
-                cache_dir=args.cache_dir,
-            )
-        except gguf.GgufError as exc:
-            return {
-                "format": "gguf",
-                "ok": False,
-                "path": str(path),
-                "error": str(exc),
-            }
-        report["_quant_label_arg"] = args.quant
-        if args.match:
-            _attach_match_and_advisory(
-                report,
-                _catalog_root(args),
-                repo=args.repo,
-                filename=args.filename or path.name,
-            )
-        report.pop("_quant_label_arg", None)
-        return report
+        return _inspect_gguf(path, args)
     if suffix == ".safetensors" or path.name.endswith(".safetensors"):
-        try:
-            report = _safetensors_report(path, args.hash or args.identity)
-        except safetensors.SafetensorsError as exc:
-            return {
-                "format": "safetensors",
-                "ok": False,
-                "path": str(path),
-                "error": str(exc),
-            }
-        report["_quant_label_arg"] = args.quant
-        if args.match:
-            _attach_match_and_advisory(
-                report,
-                _catalog_root(args),
-                repo=args.repo,
-                filename=path.name,
-            )
-        report.pop("_quant_label_arg", None)
-        return report
+        return _inspect_safetensors(path, args)
     return {
         "format": "unknown",
         "ok": False,

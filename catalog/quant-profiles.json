@@ -697,7 +697,24 @@
     {
       "constraints": [],
       "dense": {
-        "converted": [],
+        "converted": [
+          {
+            "from": "BF16",
+            "memory_growth_factor": 1.0,
+            "note": "BF16 dense tensors are converted to F16 at load (same 2-byte width)",
+            "scope": "dense",
+            "to": "F16",
+            "trigger": "load"
+          },
+          {
+            "from": "F32",
+            "memory_growth_factor": 0.5,
+            "note": "F32 dense tensors are converted to F16 at load",
+            "scope": "dense",
+            "to": "F16",
+            "trigger": "load"
+          }
+        ],
         "native": [
           "Q8_0",
           "Q4_K",

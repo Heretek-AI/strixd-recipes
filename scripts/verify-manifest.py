@@ -18,7 +18,6 @@ import hashlib
 import json
 import os
 import pathlib
-import stat
 import sys
 
 SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
@@ -34,54 +33,163 @@ DEFAULT_UNSUPPORTED = [
     "extra or missing files",
     "unpinned revisions",
 ]
+HF_METADATA_PREFIX = (".cache", "huggingface", "download")
 
 
 class ManifestError(Exception):
     pass
 
 
+def _resolve_path(raw, what: str = "manifest path") -> pathlib.Path:
+    """Resolve a path argument and keep relative paths inside the cwd."""
+    candidate = pathlib.Path(raw).expanduser()
+    if not candidate.is_absolute():
+        cwd = pathlib.Path.cwd().resolve()
+        resolved = (cwd / candidate).resolve()
+        if not resolved.is_relative_to(cwd):
+            raise ManifestError(f"{what} escapes current directory: {raw}")
+        return resolved
+    return candidate.resolve()
+
+
 def sha256_file(path: pathlib.Path, chunk: int = 8 * 1024 * 1024) -> str:
+    path = _resolve_path(path, "artifact file")
     digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while block := stream.read(chunk):
-            digest.update(block)
+    try:
+        with path.open("rb") as stream:
+            while block := stream.read(chunk):
+                digest.update(block)
+    except OSError as exc:
+        raise ManifestError(f"cannot read artifact file: {exc}") from exc
     return digest.hexdigest()
 
 
+def _walk_error(error: OSError) -> None:
+    raise ManifestError(f"cannot enumerate snapshot directory: {error}")
+
+
+def _is_hf_metadata_path(relative: pathlib.Path) -> bool:
+    parts = relative.parts
+    return (
+        len(parts) >= 4
+        and parts[:3] == HF_METADATA_PREFIX
+        and parts[-1].endswith(".metadata")
+    )
+
+
+def _checked_dirs(current: pathlib.Path, relative_dir: pathlib.Path, dirnames):
+    kept = []
+    for name in sorted(dirnames):
+        path = current / name
+        if path.is_symlink():
+            raise ManifestError(
+                f"symbolic links are not allowed: {(relative_dir / name).as_posix()}"
+            )
+        kept.append(name)
+    return kept
+
+
+def _check_artifact_file(path: pathlib.Path, relative: pathlib.Path) -> None:
+    if path.is_symlink():
+        raise ManifestError(
+            f"symbolic links are not allowed: {relative.as_posix()}"
+        )
+    if not path.is_file():
+        raise ManifestError(
+            f"non-regular file is not allowed: {relative.as_posix()}"
+        )
+    if path.suffix.lower() in PICKLE_SUFFIXES:
+        raise ManifestError(
+            f"pickle/checkpoint payload is unsupported: {relative.as_posix()}"
+        )
+
+
 def _artifact_files(root: pathlib.Path) -> list[pathlib.Path]:
+    root = _resolve_path(root, "manifest root")
     files = []
-    root = root.resolve()
-    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+    for dirpath, dirnames, filenames in os.walk(
+        root, followlinks=False, onerror=_walk_error
+    ):
         current = pathlib.Path(dirpath)
         relative_dir = current.relative_to(root)
-        kept_dirs = []
-        for name in sorted(dirnames):
-            path = current / name
-            if path.is_symlink():
-                raise ManifestError(
-                    f"symbolic links are not allowed: {(relative_dir / name).as_posix()}"
-                )
-            if relative_dir == pathlib.Path(".") and name == ".cache":
-                continue
-            kept_dirs.append(name)
-        dirnames[:] = kept_dirs
+        dirnames[:] = _checked_dirs(current, relative_dir, dirnames)
         for filename in sorted(filenames):
             path = current / filename
             relative = path.relative_to(root)
-            if path.is_symlink():
-                raise ManifestError(
-                    f"symbolic links are not allowed: {relative.as_posix()}"
-                )
-            if not path.is_file():
-                raise ManifestError(
-                    f"non-regular file is not allowed: {relative.as_posix()}"
-                )
-            if path.suffix.lower() in PICKLE_SUFFIXES:
-                raise ManifestError(
-                    f"pickle/checkpoint payload is unsupported: {relative.as_posix()}"
-                )
+            _check_artifact_file(path, relative)
+            if _is_hf_metadata_path(relative):
+                continue
             files.append(path)
     return sorted(files, key=lambda path: path.relative_to(root).as_posix())
+
+
+def _validate_build_inputs(repository, revision, license_name) -> None:
+    if not isinstance(repository, str) or repository.count("/") != 1:
+        raise ManifestError("repository must be 'owner/name'")
+    if not isinstance(revision, str) or not catalog_lib.COMMIT_RE.fullmatch(revision):
+        raise ManifestError("revision must be a 40-hex lowercase commit SHA")
+    if not isinstance(license_name, str) or not license_name:
+        raise ManifestError("license_name is required")
+
+
+def _file_entries(root: pathlib.Path, files) -> tuple[list[dict], int]:
+    entries = []
+    total_bytes = 0
+    for path in files:
+        relative = path.relative_to(root).as_posix()
+        size = path.stat().st_size
+        total_bytes += size
+        entries.append(
+            {
+                "path": relative,
+                "size": size,
+                "sha256": sha256_file(path),
+            }
+        )
+    return entries, total_bytes
+
+
+def _license_object(
+    entries,
+    *,
+    license_name: str,
+    license_spdx,
+    license_url,
+    license_file,
+    license_sha256,
+    gated,
+    requires_acceptance,
+    license_note,
+) -> dict:
+    license_obj = {"name": license_name}
+    if license_spdx is not None:
+        license_obj["spdx"] = license_spdx
+    if license_url is not None:
+        license_obj["url"] = license_url
+    if gated is not None:
+        license_obj["gated"] = gated
+    if requires_acceptance is not None:
+        license_obj["requires_acceptance"] = requires_acceptance
+    if license_note is not None:
+        license_obj["note"] = license_note
+    if license_file is not None:
+        license_path = pathlib.Path(license_file)
+        if license_path.is_absolute() or ".." in license_path.parts:
+            raise ManifestError(
+                "license_file must be a relative path inside the snapshot"
+            )
+        entry = next((e for e in entries if e["path"] == license_file), None)
+        if entry is None:
+            raise ManifestError(f"license_file is not present in snapshot: {license_file}")
+        license_obj["file"] = license_file
+        license_obj["sha256"] = entry["sha256"]
+        if license_sha256 is not None and license_sha256 != entry["sha256"]:
+            raise ManifestError(
+                f"license hash mismatch: expected {license_sha256}, got {entry['sha256']}"
+            )
+    elif license_sha256 is not None:
+        raise ManifestError("license_sha256 requires license_file")
+    return license_obj
 
 
 def build_manifest(
@@ -105,52 +213,20 @@ def build_manifest(
         raise ManifestError("manifest root directory must not be a symbolic link")
     if not root.is_dir():
         raise ManifestError(f"manifest root is not a directory: {root}")
-    if not isinstance(repository, str) or repository.count("/") != 1:
-        raise ManifestError("repository must be 'owner/name'")
-    if not isinstance(revision, str) or not catalog_lib.COMMIT_RE.fullmatch(revision):
-        raise ManifestError("revision must be a 40-hex lowercase commit SHA")
-    if not isinstance(license_name, str) or not license_name:
-        raise ManifestError("license_name is required")
-    files = _artifact_files(root)
-    entries = []
-    total_bytes = 0
-    for path in files:
-        relative = path.relative_to(root).as_posix()
-        size = path.stat().st_size
-        total_bytes += size
-        entries.append(
-            {
-                "path": relative,
-                "size": size,
-                "sha256": sha256_file(path),
-            }
-        )
-    license_obj = {"name": license_name}
-    if license_spdx is not None:
-        license_obj["spdx"] = license_spdx
-    if license_url is not None:
-        license_obj["url"] = license_url
-    if gated is not None:
-        license_obj["gated"] = gated
-    if requires_acceptance is not None:
-        license_obj["requires_acceptance"] = requires_acceptance
-    if license_note is not None:
-        license_obj["note"] = license_note
-    if license_file is not None:
-        license_path = pathlib.Path(license_file)
-        if license_path.is_absolute() or ".." in license_path.parts:
-            raise ManifestError("license_file must be a relative path inside the snapshot")
-        entry = next((e for e in entries if e["path"] == license_file), None)
-        if entry is None:
-            raise ManifestError(f"license_file is not present in snapshot: {license_file}")
-        license_obj["file"] = license_file
-        license_obj["sha256"] = entry["sha256"]
-        if license_sha256 is not None and license_sha256 != entry["sha256"]:
-            raise ManifestError(
-                f"license hash mismatch: expected {license_sha256}, got {entry['sha256']}"
-            )
-    elif license_sha256 is not None:
-        raise ManifestError("license_sha256 requires license_file")
+    root = _resolve_path(root, "manifest root")
+    _validate_build_inputs(repository, revision, license_name)
+    entries, total_bytes = _file_entries(root, _artifact_files(root))
+    license_obj = _license_object(
+        entries,
+        license_name=license_name,
+        license_spdx=license_spdx,
+        license_url=license_url,
+        license_file=license_file,
+        license_sha256=license_sha256,
+        gated=gated,
+        requires_acceptance=requires_acceptance,
+        license_note=license_note,
+    )
     manifest = {
         "schema": catalog_lib.MANIFEST_SCHEMA,
         "repository": repository,
@@ -178,13 +254,28 @@ def canonical_manifest_sha256(manifest: dict) -> str:
 
 
 def write_manifest(path, manifest: dict) -> None:
-    path = pathlib.Path(path)
+    path = _resolve_path(path, "output manifest path")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(canonical_bytes(manifest))
+    try:
+        path.write_bytes(canonical_bytes(manifest))
+    except OSError as exc:
+        raise ManifestError(f"cannot write manifest: {exc}") from exc
 
 
-def _check_hf_metadata(root: pathlib.Path, revision: str, relative_paths: list[str]) -> None:
-    for relative in relative_paths:
+def _read_hf_metadata(path: pathlib.Path) -> tuple[str, str]:
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        raise ManifestError(f"cannot read Hugging Face metadata: {exc}") from exc
+    if len(lines) < 2:
+        raise ManifestError(f"truncated Hugging Face metadata: {path.name}")
+    return lines[0].strip(), lines[1].strip()
+
+
+def _check_hf_metadata(
+    root: pathlib.Path, revision: str, expected_files: dict[str, dict]
+) -> None:
+    for relative in sorted(expected_files):
         metadata = (
             root / ".cache" / "huggingface" / "download" / f"{relative}.metadata"
         )
@@ -194,49 +285,48 @@ def _check_hf_metadata(root: pathlib.Path, revision: str, relative_paths: list[s
             )
         if not metadata.is_file():
             raise ManifestError(f"missing Hugging Face revision metadata: {relative}")
-        lines = metadata.read_text(encoding="utf-8").splitlines()
-        if len(lines) < 2:
-            raise ManifestError(f"truncated Hugging Face metadata: {relative}")
-        observed_revision, upstream_blob = lines[0].strip(), lines[1].strip()
+        observed_revision, upstream_blob = _read_hf_metadata(metadata)
         if observed_revision != revision:
             raise ManifestError(
                 f"{relative} revision mismatch: expected {revision}, got {observed_revision}"
             )
         if not upstream_blob:
             raise ManifestError(f"missing upstream blob identifier: {relative}")
+        entry = expected_files[relative]
+        expected_blob = entry.get("upstream_blob") if isinstance(entry, dict) else None
+        if not isinstance(expected_blob, str) or not expected_blob:
+            raise ManifestError(
+                f"{relative} manifest entry is missing upstream_blob"
+            )
+        if upstream_blob != expected_blob:
+            raise ManifestError(
+                f"{relative} upstream blob mismatch: expected {expected_blob}, got {upstream_blob}"
+            )
 
 
-def verify_manifest(
-    directory,
-    manifest,
-    *,
-    require_hf_metadata: bool = False,
-) -> dict:
-    root = pathlib.Path(directory)
-    if root.is_symlink():
-        raise ManifestError("manifest root directory must not be a symbolic link")
-    if not root.is_dir():
-        raise ManifestError(f"manifest root is not a directory: {root}")
-    if isinstance(manifest, (str, os.PathLike)):
-        path = pathlib.Path(manifest)
-        if path.is_symlink():
-            raise ManifestError("manifest file must not be a symbolic link")
-        try:
-            manifest = catalog_lib.load_json(path)
-        except (OSError, ValueError) as exc:
-            raise ManifestError(f"cannot load manifest: {exc}") from exc
-    errors = catalog_lib.validate_manifest(manifest, "manifest")
-    if errors:
-        raise ManifestError("; ".join(errors))
-    expected_files = {entry["path"]: entry for entry in manifest["files"]}
-    actual_files = _artifact_files(root)
-    actual_paths = {path.relative_to(root.resolve()).as_posix(): path for path in actual_files}
+def _load_manifest_argument(manifest):
+    if not isinstance(manifest, (str, os.PathLike)):
+        return manifest
+    path = pathlib.Path(manifest)
+    if path.is_symlink():
+        raise ManifestError("manifest file must not be a symbolic link")
+    path = _resolve_path(path, "manifest file")
+    try:
+        return catalog_lib.load_json(path)
+    except (OSError, ValueError) as exc:
+        raise ManifestError(f"cannot load manifest: {exc}") from exc
+
+
+def _check_missing_and_extra(expected_files, actual_paths) -> None:
     missing = sorted(set(expected_files) - set(actual_paths))
     if missing:
         raise ManifestError(f"required files missing: {missing}")
     extra = sorted(set(actual_paths) - set(expected_files))
     if extra:
         raise ManifestError(f"unexpected files present: {extra}")
+
+
+def _verify_files(expected_files, actual_paths) -> int:
     verified_bytes = 0
     for relative in sorted(expected_files):
         entry = expected_files[relative]
@@ -252,15 +342,46 @@ def verify_manifest(
                 f"{relative} sha256 mismatch: expected {entry['sha256']}, got {digest}"
             )
         verified_bytes += size
+    return verified_bytes
+
+
+def _verify_license_binding(manifest: dict, expected_files: dict) -> None:
     license_obj = manifest["license"]
-    if license_obj.get("sha256"):
-        license_file = license_obj.get("file")
-        if license_file not in expected_files:
-            raise ManifestError("manifest license file is not in files")
-        if expected_files[license_file]["sha256"] != license_obj["sha256"]:
-            raise ManifestError("manifest license hash does not match license file entry")
+    if not license_obj.get("sha256"):
+        return
+    license_file = license_obj.get("file")
+    if license_file not in expected_files:
+        raise ManifestError("manifest license file is not in files")
+    if expected_files[license_file]["sha256"] != license_obj["sha256"]:
+        raise ManifestError("manifest license hash does not match license file entry")
+
+
+def verify_manifest(
+    directory,
+    manifest,
+    *,
+    require_hf_metadata: bool = False,
+) -> dict:
+    root = pathlib.Path(directory)
+    if root.is_symlink():
+        raise ManifestError("manifest root directory must not be a symbolic link")
+    if not root.is_dir():
+        raise ManifestError(f"manifest root is not a directory: {root}")
+    root = _resolve_path(root, "manifest root")
+    manifest = _load_manifest_argument(manifest)
+    errors = catalog_lib.validate_manifest(manifest, "manifest")
+    if errors:
+        raise ManifestError("; ".join(errors))
+    expected_files = {entry["path"]: entry for entry in manifest["files"]}
+    actual_files = _artifact_files(root)
+    actual_paths = {
+        path.relative_to(root).as_posix(): path for path in actual_files
+    }
+    _check_missing_and_extra(expected_files, actual_paths)
+    verified_bytes = _verify_files(expected_files, actual_paths)
+    _verify_license_binding(manifest, expected_files)
     if require_hf_metadata:
-        _check_hf_metadata(root, manifest["revision"], sorted(expected_files))
+        _check_hf_metadata(root, manifest["revision"], expected_files)
     return {
         "ok": True,
         "repository": manifest["repository"],

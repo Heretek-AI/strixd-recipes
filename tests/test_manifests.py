@@ -6,7 +6,10 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
+import pwd
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -37,11 +40,36 @@ def _write_snapshot(root: pathlib.Path) -> None:
     (nested / "model.safetensors").write_bytes(b"fake safetensors payload")
 
 
-def _hf_metadata(root: pathlib.Path, paths: list[str], revision: str = REVISION, blob="blob123"):
+def _git_blob_oid(data: bytes) -> str:
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def _attach_upstream_blobs(manifest: dict, root: pathlib.Path) -> dict:
+    for entry in manifest["files"]:
+        entry["upstream_blob"] = _git_blob_oid(
+            (root / entry["path"]).read_bytes()
+        )
+    return manifest
+
+
+def _hf_metadata(
+    root: pathlib.Path,
+    paths: list[str],
+    revision: str = REVISION,
+    blobs: dict | None = None,
+    blob: str | None = None,
+):
+    blobs = blobs or {}
     for relative in paths:
         path = root / ".cache" / "huggingface" / "download" / f"{relative}.metadata"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(f"{revision}\n{blob}\n")
+        if relative in blobs:
+            identity = blobs[relative]
+        elif blob is not None:
+            identity = blob
+        else:
+            identity = _git_blob_oid((root / relative).read_bytes())
+        path.write_text(f"{revision}\n{identity}\n")
 
 
 class ManifestTests(unittest.TestCase):
@@ -60,6 +88,7 @@ class ManifestTests(unittest.TestCase):
                 gated=False,
                 requires_acceptance=False,
             )
+            _attach_upstream_blobs(manifest, root)
             self.assertEqual(manifest["schema"], catalog_lib.MANIFEST_SCHEMA)
             self.assertEqual(manifest["file_count"], 3)
             self.assertEqual(manifest["repository"], "example-org/model")
@@ -106,6 +135,166 @@ class ManifestTests(unittest.TestCase):
             _hf_metadata(root, paths, blob="")
             with self.assertRaisesRegex(verify_manifest.ManifestError, "upstream blob"):
                 verify_manifest.verify_manifest(root, manifest, require_hf_metadata=True)
+            # Mismatched upstream blob identity
+            _hf_metadata(root, paths, blobs={"config.json": "f" * 40})
+            with self.assertRaisesRegex(
+                verify_manifest.ManifestError, "upstream blob mismatch"
+            ):
+                verify_manifest.verify_manifest(root, manifest, require_hf_metadata=True)
+            # Manifest entries must carry the expected upstream identity
+            _hf_metadata(root, paths)
+            without_blob = json.loads(json.dumps(manifest))
+            del without_blob["files"][1]["upstream_blob"]
+            with self.assertRaisesRegex(
+                verify_manifest.ManifestError, "missing upstream_blob"
+            ):
+                verify_manifest.verify_manifest(
+                    root, without_blob, require_hf_metadata=True
+                )
+
+    def test_relative_and_absolute_roots(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            parent = pathlib.Path(tmp)
+            root = parent / "snapshot"
+            _write_snapshot(root)
+            cwd = pathlib.Path.cwd()
+            os.chdir(parent)
+            try:
+                relative_manifest = verify_manifest.build_manifest(
+                    "snapshot",
+                    repository="example-org/model",
+                    revision=REVISION,
+                    license_name="MIT",
+                    license_file="LICENSE",
+                )
+                self.assertEqual(relative_manifest["file_count"], 3)
+                self.assertTrue(
+                    verify_manifest.verify_manifest(
+                        "snapshot", relative_manifest
+                    )["ok"]
+                )
+            finally:
+                os.chdir(cwd)
+            absolute_manifest = verify_manifest.build_manifest(
+                root,
+                repository="example-org/model",
+                revision=REVISION,
+                license_name="MIT",
+                license_file="LICENSE",
+            )
+            self.assertEqual(relative_manifest, absolute_manifest)
+            self.assertTrue(
+                verify_manifest.verify_manifest(root, absolute_manifest)["ok"]
+            )
+
+    def test_unreadable_nested_directory_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp)
+            os.chmod(base, 0o755)
+            scripts = base / "scripts"
+            shutil.copytree(SCRIPTS, scripts)
+            for path in scripts.rglob("*"):
+                os.chmod(path, 0o755 if path.is_dir() else 0o644)
+            os.chmod(scripts, 0o755)
+            root = base / "snap"
+            _write_snapshot(root)
+            for path in root.rglob("*"):
+                os.chmod(path, 0o755 if path.is_dir() else 0o644)
+            os.chmod(root, 0o755)
+            out_dir = base / "out"
+            out_dir.mkdir()
+            os.chmod(out_dir, 0o777)
+            (root / "weights").chmod(0o000)
+
+            def drop_privileges():
+                if os.geteuid() != 0:
+                    return
+                try:
+                    nobody = pwd.getpwnam("nobody")
+                    uid, gid = nobody.pw_uid, nobody.pw_gid
+                except KeyError:
+                    uid = gid = 65534
+                os.setgid(gid)
+                os.setuid(uid)
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(scripts / "verify-manifest.py"),
+                    "build",
+                    str(root),
+                    "--repository",
+                    "example-org/model",
+                    "--revision",
+                    REVISION,
+                    "--license-name",
+                    "MIT",
+                    "--license-file",
+                    "LICENSE",
+                    "--output",
+                    str(out_dir / "manifest.json"),
+                ],
+                capture_output=True,
+                text=True,
+                preexec_fn=drop_privileges,
+            )
+            try:
+                self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                self.assertIn("cannot enumerate", proc.stderr)
+            finally:
+                (root / "weights").chmod(0o755)
+
+    def test_hf_cache_exception_limited_and_nested_symlinks_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp)
+            root = base / "snap"
+            _write_snapshot(root)
+            paths = ["LICENSE", "config.json", "weights/model.safetensors"]
+            _hf_metadata(root, paths)
+            manifest = verify_manifest.build_manifest(
+                root,
+                repository="example-org/model",
+                revision=REVISION,
+                license_name="MIT",
+                license_file="LICENSE",
+            )
+            _attach_upstream_blobs(manifest, root)
+            self.assertEqual(manifest["file_count"], 3)
+            self.assertNotIn(".cache", {e["path"] for e in manifest["files"]})
+            strict = verify_manifest.verify_manifest(
+                root, manifest, require_hf_metadata=True
+            )
+            self.assertTrue(strict["ok"])
+            extra = root / ".cache" / "extra.txt"
+            extra.write_text("junk")
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "unexpected files"):
+                verify_manifest.verify_manifest(root, manifest)
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "unexpected files"):
+                verify_manifest.verify_manifest(root, manifest, require_hf_metadata=True)
+            extra.unlink()
+            payload = root / ".cache" / "payload.pt"
+            payload.write_bytes(b"pickle")
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "pickle/checkpoint"):
+                verify_manifest.verify_manifest(root, manifest)
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "pickle/checkpoint"):
+                verify_manifest.verify_manifest(root, manifest, require_hf_metadata=True)
+            payload.unlink()
+            outside = base / "outside.txt"
+            outside.write_text("outside")
+            link = root / ".cache" / "link"
+            link.symlink_to(outside)
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "symbolic link"):
+                verify_manifest.verify_manifest(root, manifest)
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "symbolic link"):
+                verify_manifest.verify_manifest(root, manifest, require_hf_metadata=True)
+            link.unlink()
+            meta = root / ".cache" / "huggingface" / "download" / "LICENSE.metadata"
+            meta.unlink()
+            meta.symlink_to(outside)
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "symbolic link"):
+                verify_manifest.verify_manifest(
+                    root, manifest, require_hf_metadata=True
+                )
 
     def test_modified_missing_extra_and_symlink_checks(self):
         with tempfile.TemporaryDirectory() as tmp:

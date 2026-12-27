@@ -128,11 +128,27 @@ GGML_TYPES = {
     104: ("ROCmFPX", 32, 14),
 }
 
-SPLIT_FILENAME_RE = re.compile(r"^(.*)-([0-9]+)-of-([0-9]+)\.gguf$")
+SPLIT_FILENAME_RE = re.compile(r"^(.*)-(\d+)-of-(\d+)\.gguf$")
+SPLIT_COUNT_KEY = "split.count"
+SPLIT_NO_KEY = "split.no"
+SPLIT_TENSORS_COUNT_KEY = "split.tensors.count"
+TRUNCATED_HEADER_ERR = "truncated GGUF header"
 
 
 class GgufError(Exception):
     """Raised when a GGUF artifact violates the strict header contract."""
+
+
+def _resolve_path(raw, what: str = "GGUF path") -> pathlib.Path:
+    """Resolve a path argument and keep relative paths inside the cwd."""
+    candidate = pathlib.Path(raw).expanduser()
+    if not candidate.is_absolute():
+        cwd = pathlib.Path.cwd().resolve()
+        resolved = (cwd / candidate).resolve()
+        if not resolved.is_relative_to(cwd):
+            raise GgufError(f"{what} escapes current directory: {raw}")
+        return resolved
+    return candidate.resolve()
 
 
 class _BoundedReader:
@@ -147,10 +163,10 @@ class _BoundedReader:
 
     def read(self, n: int) -> bytes:
         if n < 0 or self.pos + n > self.size:
-            raise GgufError("truncated GGUF header")
+            raise GgufError(TRUNCATED_HEADER_ERR)
         data = self.stream.read(n)
         if len(data) != n:
-            raise GgufError("truncated GGUF header")
+            raise GgufError(TRUNCATED_HEADER_ERR)
         self.pos += n
         self.bytes_read += n
         if self.bytes_read > self.max_bytes:
@@ -161,7 +177,7 @@ class _BoundedReader:
 
     def skip(self, n: int) -> None:
         if n < 0 or self.pos + n > self.size:
-            raise GgufError("truncated GGUF header")
+            raise GgufError(TRUNCATED_HEADER_ERR)
         self.stream.seek(n, os.SEEK_CUR)
         self.pos += n
 
@@ -202,7 +218,7 @@ class _BoundedReader:
     def string(self, max_store: int = 65536) -> str:
         length = self.u64()
         if length > self.size - self.pos:
-            raise GgufError("truncated GGUF header")
+            raise GgufError(TRUNCATED_HEADER_ERR)
         if length > max_store:
             # Skip large strings (e.g. templates/tokenizer entries) without
             # allocating; retain an honest marker for metadata output.
@@ -216,7 +232,7 @@ class _BoundedReader:
         if length > max_len:
             raise GgufError("GGUF string exceeds limits")
         if length > self.size - self.pos:
-            raise GgufError("truncated GGUF header")
+            raise GgufError(TRUNCATED_HEADER_ERR)
         return self.read(length).decode("utf-8", "replace")
 
     def read_scalar(self, tag: int):
@@ -245,7 +261,7 @@ class _BoundedReader:
                 for _ in range(count):
                     length = self.u64()
                     if length > self.size - self.pos:
-                        raise GgufError("truncated GGUF header")
+                        raise GgufError(TRUNCATED_HEADER_ERR)
                     self.skip(length)
                 return
             if item_type == 7:
@@ -253,13 +269,13 @@ class _BoundedReader:
             else:
                 item_size = _VALUE_SIZES[item_type]
             if count > (self.size - self.pos) // item_size:
-                raise GgufError("truncated GGUF header")
+                raise GgufError(TRUNCATED_HEADER_ERR)
             self.skip(count * item_size)
             return
         if tag == 8:
             length = self.u64()
             if length > self.size - self.pos:
-                raise GgufError("truncated GGUF header")
+                raise GgufError(TRUNCATED_HEADER_ERR)
             self.skip(length)
             return
         if tag in _VALUE_SIZES:
@@ -307,15 +323,16 @@ def _quantization_label(tensors: list[dict]) -> str:
 
 def parse_gguf_file(path, max_header_bytes: int = DEFAULT_MAX_HEADER_BYTES) -> dict:
     """Parse one GGUF shard's bounded header. Raises GgufError on failure."""
-    path = pathlib.Path(path)
+    original = pathlib.Path(path)
     try:
-        st = path.lstat()
+        st = original.lstat()
     except OSError as exc:
         raise GgufError(f"cannot stat GGUF file: {exc}") from exc
     if stat.S_ISLNK(st.st_mode):
-        raise GgufError(f"GGUF path is a symbolic link: {path}")
+        raise GgufError(f"GGUF path is a symbolic link: {original}")
     if not stat.S_ISREG(st.st_mode):
-        raise GgufError(f"GGUF path is not a regular file: {path}")
+        raise GgufError(f"GGUF path is not a regular file: {original}")
+    path = _resolve_path(original)
     size = st.st_size
     try:
         stream = path.open("rb")
@@ -501,6 +518,17 @@ def _metadata_uint(metadata: dict, key: str):
 
 
 def _split_paths(path: pathlib.Path, split_count: int, split_no: int) -> list[pathlib.Path]:
+    if (
+        isinstance(split_count, bool)
+        or not isinstance(split_count, int)
+        or split_count < 1
+        or split_count > MAX_SHARDS
+    ):
+        raise GgufError(
+            f"invalid GGUF split count {split_count!r}: must be 1..{MAX_SHARDS}"
+        )
+    if isinstance(split_no, bool) or not isinstance(split_no, int) or not 0 <= split_no < split_count:
+        raise GgufError(f"invalid GGUF split index {split_no!r}")
     match = SPLIT_FILENAME_RE.match(path.name)
     if not match:
         raise GgufError(
@@ -543,9 +571,11 @@ def inspect_gguf(
     path = pathlib.Path(path)
     first = parse_gguf_file(path, max_header_bytes=max_header_bytes)
     metadata = first["metadata"]
-    split_present = "split.count" in first["metadata_types"]
-    split_count = _metadata_uint(metadata, "split.count")
-    if split_present and (split_count is None or split_count == 0 or split_count > MAX_SHARDS):
+    split_present = SPLIT_COUNT_KEY in first["metadata_types"]
+    split_count = _metadata_uint(metadata, SPLIT_COUNT_KEY)
+    if split_present and (
+        split_count is None or split_count < 1 or split_count > MAX_SHARDS
+    ):
         raise GgufError("invalid GGUF split count")
     shard_paths = [path]
     shard_entries = [
@@ -556,66 +586,77 @@ def inspect_gguf(
             "n_tensors": first["n_tensors"],
         }
     ]
-    if split_count is not None and split_count > 1:
-        split_no = _metadata_uint(metadata, "split.no")
-        total_tensors = _metadata_uint(metadata, "split.tensors.count")
-        if split_no is None or split_no >= split_count or total_tensors is None:
+    if split_present:
+        split_no = _metadata_uint(metadata, SPLIT_NO_KEY)
+        total_tensors = _metadata_uint(metadata, SPLIT_TENSORS_COUNT_KEY)
+        if (
+            split_no is None
+            or split_no >= split_count
+            or total_tensors is None
+        ):
             raise GgufError("invalid split GGUF metadata")
-        shard_paths = _split_paths(path, split_count, split_no)
-        shards = []
-        for index, shard_path in enumerate(shard_paths):
-            if shard_path == path:
-                shard = first
-            else:
-                if not shard_path.exists():
-                    raise GgufError(f"missing split GGUF shard: {shard_path.name}")
-                shard = parse_gguf_file(shard_path, max_header_bytes=max_header_bytes)
-            shard_meta = shard["metadata"]
-            if (
-                _metadata_uint(shard_meta, "split.no") != index
-                or _metadata_uint(shard_meta, "split.count") != split_count
-                or shard["version"] != first["version"]
-                or (
-                    shard["architecture"] is not None
-                    and first["architecture"] is not None
-                    and shard["architecture"] != first["architecture"]
-                )
-            ):
-                raise GgufError(f"inconsistent split GGUF shard metadata: {shard_path.name}")
-            shards.append(shard)
-        total_found = sum(len(shard["tensors"]) for shard in shards)
-        if total_found != total_tensors:
-            raise GgufError(
-                f"split GGUF tensor count mismatch: expected {total_tensors}, found {total_found}"
-            )
-        seen: set[str] = set()
-        tensors = []
-        shard_entries = []
-        for index, shard in enumerate(shards):
-            shard_entries.append(
-                {
-                    "index": index,
-                    "path": str(shard_paths[index]),
-                    "file_size": shard["file_size"],
-                    "n_tensors": shard["n_tensors"],
-                }
-            )
-            for tensor in shard["tensors"]:
-                if tensor["name"] in seen:
-                    raise GgufError(
-                        f"duplicate GGUF tensor name across shards: {tensor['name']}"
+        if split_count == 1:
+            if split_no != 0 or len(first["tensors"]) != total_tensors:
+                raise GgufError("invalid split GGUF metadata")
+        else:
+            shard_paths = _split_paths(path, split_count, split_no)
+            shards = []
+            for index, shard_path in enumerate(shard_paths):
+                if shard_path == path:
+                    shard = first
+                else:
+                    if not shard_path.exists():
+                        raise GgufError(f"missing split GGUF shard: {shard_path.name}")
+                    shard = parse_gguf_file(shard_path, max_header_bytes=max_header_bytes)
+                shard_meta = shard["metadata"]
+                if (
+                    _metadata_uint(shard_meta, SPLIT_NO_KEY) != index
+                    or _metadata_uint(shard_meta, SPLIT_COUNT_KEY) != split_count
+                    or _metadata_uint(shard_meta, SPLIT_TENSORS_COUNT_KEY) != total_tensors
+                    or shard["version"] != first["version"]
+                    or (
+                        shard["architecture"] is not None
+                        and first["architecture"] is not None
+                        and shard["architecture"] != first["architecture"]
                     )
-                seen.add(tensor["name"])
-                entry = dict(tensor)
-                entry["shard_index"] = index
-                tensors.append(entry)
-        first = dict(first)
-        first["tensors"] = tensors
-        first["n_tensors"] = total_found
-        first["file_size"] = sum(shard["file_size"] for shard in shards)
-        first["path"] = str(path)
-        first["bytes_read"] = sum(shard["bytes_read"] for shard in shards)
-        metadata = shards[0]["metadata"]
+                ):
+                    raise GgufError(
+                        f"inconsistent split GGUF shard metadata: {shard_path.name}"
+                    )
+                shards.append(shard)
+            total_found = sum(len(shard["tensors"]) for shard in shards)
+            if total_found != total_tensors:
+                raise GgufError(
+                    f"split GGUF tensor count mismatch: expected {total_tensors}, found {total_found}"
+                )
+            seen: set[str] = set()
+            tensors = []
+            shard_entries = []
+            for index, shard in enumerate(shards):
+                shard_entries.append(
+                    {
+                        "index": index,
+                        "path": str(shard_paths[index]),
+                        "file_size": shard["file_size"],
+                        "n_tensors": shard["n_tensors"],
+                    }
+                )
+                for tensor in shard["tensors"]:
+                    if tensor["name"] in seen:
+                        raise GgufError(
+                            f"duplicate GGUF tensor name across shards: {tensor['name']}"
+                        )
+                    seen.add(tensor["name"])
+                    entry = dict(tensor)
+                    entry["shard_index"] = index
+                    tensors.append(entry)
+            first = dict(first)
+            first["tensors"] = tensors
+            first["n_tensors"] = total_found
+            first["file_size"] = sum(shard["file_size"] for shard in shards)
+            first["path"] = str(path)
+            first["bytes_read"] = sum(shard["bytes_read"] for shard in shards)
+            metadata = shards[0]["metadata"]
     else:
         split_count = 1
 
@@ -652,9 +693,7 @@ def inspect_gguf(
             for t in tensors
         ),
         "has_vision_tensors": any(
-            t["name"].startswith("model.visual")
-            or t["name"].startswith("visual.")
-            or t["name"].startswith("v.")
+            t["name"].startswith(("model.visual", "visual.", "v."))
             for t in tensors
         ),
         "bytes_read": first["bytes_read"],
@@ -702,6 +741,7 @@ def _open_cache(
     try:
         if root.is_symlink():
             return None
+        root = _resolve_path(root, "GGUF cache directory")
         root.mkdir(parents=True, exist_ok=True, mode=0o700)
         st = root.lstat()
         if (
@@ -712,7 +752,7 @@ def _open_cache(
             return None
         os.chmod(root, 0o700)
         st = root.lstat()
-    except OSError:
+    except (GgufError, OSError):
         return None
     if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
         return None
@@ -749,6 +789,10 @@ def _read_cached_digest(cache: pathlib.Path | None, key: str) -> str | None:
 
 def _store_cached_digest(cache: pathlib.Path | None, key: str, digest: str) -> None:
     if cache is None:
+        return
+    try:
+        cache = _resolve_path(cache, "GGUF cache directory")
+    except GgufError:
         return
     target = cache / key
     fd = None
@@ -787,6 +831,7 @@ def _store_cached_digest(cache: pathlib.Path | None, key: str, digest: str) -> N
 
 
 def _hash_file_sha256(path: pathlib.Path, expected_stamp: str, chunk=8 * 1024 * 1024) -> str:
+    path = _resolve_path(path, "GGUF file")
     digest = hashlib.sha256()
     try:
         with path.open("rb") as stream:
@@ -862,11 +907,18 @@ def split_status(path) -> dict:
         parsed = parse_gguf_file(path)
         metadata = parsed["metadata"]
         types = set(parsed["metadata_types"].keys())
-        if "split.count" not in types:
+        if SPLIT_COUNT_KEY not in types:
             return {"split": False, "complete": True, "actionable": True}
-        count = _metadata_uint(metadata, "split.count")
-        no = _metadata_uint(metadata, "split.no")
-        if count is None or no is None or count < 1 or no >= count:
+        count = _metadata_uint(metadata, SPLIT_COUNT_KEY)
+        no = _metadata_uint(metadata, SPLIT_NO_KEY)
+        total = _metadata_uint(metadata, SPLIT_TENSORS_COUNT_KEY)
+        if (
+            count is None
+            or count < 1
+            or count > MAX_SHARDS
+            or no is None
+            or no >= count
+        ):
             return {
                 "split": True,
                 "complete": False,
@@ -874,6 +926,13 @@ def split_status(path) -> dict:
                 "note": "invalid split.* metadata",
             }
         if count == 1:
+            if no != 0 or total is None or total != parsed["n_tensors"]:
+                return {
+                    "split": True,
+                    "complete": False,
+                    "actionable": False,
+                    "note": "invalid split.* metadata",
+                }
             return {"split": True, "complete": True, "actionable": True, "count": 1}
         try:
             paths = _split_paths(path, count, no)

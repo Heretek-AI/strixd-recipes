@@ -2133,8 +2133,7 @@
         "repo": "unsloth/Qwen3.5-4B-GGUF",
         "repos": [
           "unsloth/Qwen3.5-4B-GGUF",
-          "Jackrong/Qwen3.5-4B-Claude-4.6-Opus-Reasoning-Distilled-v2-GGUF",
-          "unsloth/Qwen3.5-2B-GGUF"
+          "Jackrong/Qwen3.5-4B-Claude-4.6-Opus-Reasoning-Distilled-v2-GGUF"
         ],
         "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF"
       },
