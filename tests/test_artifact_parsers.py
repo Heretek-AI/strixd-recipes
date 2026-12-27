@@ -818,9 +818,11 @@ class SafetensorsTests(unittest.TestCase):
                     pass
                 return real_io_open(file, *args, **kwargs)
 
-            def fake_os_open(open_path, flags, mode=0o777, *, dir_fd=None):
+            def fake_os_open(open_path, flags, mode=None, *, dir_fd=None):
                 if dir_fd is not None and open_path == target.name:
                     raise PermissionError(13, "Permission denied", open_path)
+                if mode is None:
+                    return real_os_open(open_path, flags, dir_fd=dir_fd)
                 return real_os_open(open_path, flags, mode, dir_fd=dir_fd)
 
             with unittest.mock.patch("io.open", fake_io_open), unittest.mock.patch.object(
@@ -857,9 +859,11 @@ class SafetensorsTests(unittest.TestCase):
                     pass
                 return real_io_open(file, *args, **kwargs)
 
-            def fake_shard_os_open(open_path, flags, mode=0o777, *, dir_fd=None):
+            def fake_shard_os_open(open_path, flags, mode=None, *, dir_fd=None):
                 if dir_fd is not None and open_path == "a.safetensors":
                     raise PermissionError(13, "Permission denied", open_path)
+                if mode is None:
+                    return real_os_open(open_path, flags, dir_fd=dir_fd)
                 return real_os_open(open_path, flags, mode, dir_fd=dir_fd)
 
             with unittest.mock.patch(
