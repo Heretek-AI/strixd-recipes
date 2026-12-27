@@ -23,6 +23,7 @@ VALID_ENGINES = {
     "llama-cpp",
 }
 VALID_TIERS = {"model_dir", "nvme_tier_dir"}
+VALID_TASKS = {"llm", "embedding", "rerank"}
 FOOTPRINT_SOURCES = {"measured", "vendor", "estimated"}
 VALID_SOURCE_SCHEMES = ("hf://", "https://", "local://")
 
@@ -31,6 +32,7 @@ RECIPE_KEYS = {
     "id",
     "name",
     "engine",
+    "task",
     "revision",
     "sha256",
     "memory",
@@ -197,6 +199,11 @@ def validate_recipe(
         errors.append(
             f"invalid engine '{engine}'; expected one of {sorted(VALID_ENGINES)}"
         )
+
+    if "task" in data:
+        task = data["task"]
+        if not isinstance(task, str) or task not in VALID_TASKS:
+            errors.append(f"task must be one of {sorted(VALID_TASKS)}")
 
     recipe_id = data.get("id")
     id_match = ID_RE.fullmatch(recipe_id) if isinstance(recipe_id, str) else None

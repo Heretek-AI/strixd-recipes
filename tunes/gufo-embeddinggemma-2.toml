@@ -1,0 +1,8 @@
+schema = "strixd.tune.v1"
+id = "gufo-embeddinggemma-2"
+name = "EmbeddingGemma 2 (gufo)"
+context_length = 8192
+
+[launch]
+sentinel = false
+extra_args = []

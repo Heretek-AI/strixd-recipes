@@ -201,6 +201,33 @@ class GoldenPassTests(unittest.TestCase):
         self.assertEqual([], validate(recipe))
 
 
+class TaskGateTests(unittest.TestCase):
+    def test_valid_tasks_pass(self):
+        for task in ("llm", "embedding", "rerank"):
+            recipe = valid_recipe()
+            recipe["task"] = task
+            self.assertEqual([], validate(recipe), task)
+
+    def test_invalid_task_value_fails(self):
+        recipe = valid_recipe()
+        recipe["task"] = "reranker"
+        errors = validate(recipe)
+        self.assertTrue(
+            any("task must be one of" in error for error in errors),
+            errors,
+        )
+
+    def test_non_string_task_fails(self):
+        for bad in (1, True, ["embedding"], {"task": "rerank"}):
+            recipe = valid_recipe()
+            recipe["task"] = bad
+            errors = validate(recipe)
+            self.assertTrue(
+                any("task must be one of" in error for error in errors),
+                (bad, errors),
+            )
+
+
 class Sha256GateTests(unittest.TestCase):
     def assert_sha256_error(self, recipe: dict) -> None:
         errors = validate(recipe)
@@ -1544,13 +1571,13 @@ class TuneBackfillIntegrityTests(unittest.TestCase):
         tune_files, tune_data_by_path, tune_errors = result[3], result[4], result[5]
         self.assertEqual({}, {str(p): e for p, e in errors_by_path.items() if e})
         self.assertEqual({}, {str(p): e for p, e in tune_errors.items() if e})
-        self.assertEqual(19, len(recipe_files))
+        self.assertEqual(22, len(recipe_files))
         self.assertEqual(len(recipe_files), len(tune_files))
         tunes_by_id = {}
         for data in tune_data_by_path.values():
             self.assertNotIn(data["id"], tunes_by_id)
             tunes_by_id[data["id"]] = data
-        self.assertEqual(19, len(tunes_by_id))
+        self.assertEqual(22, len(tunes_by_id))
         derived_ids = set()
         for path, recipe in sorted(data_by_path.items()):
             derived_id = recipe["id"].replace("/", "-")

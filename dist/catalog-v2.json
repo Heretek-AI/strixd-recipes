@@ -2,8 +2,18 @@
   "kits": [
     {
       "eligible": [
+        "gufo/embeddinggemma-2",
+        "gufo/qwen3-reranker-0.6b"
+      ],
+      "min_ram_gb": 8,
+      "recipes": []
+    },
+    {
+      "eligible": [
         "crucible-strix-halo/qwen4-exl3-5.05bpw",
         "gufo/default-chat",
+        "gufo/embeddinggemma-2",
+        "gufo/qwen3-reranker-0.6b",
         "gufo/qwen3.8-27b",
         "libosmos/muse-glimmer-1.5",
         "libosmos/osmos15b-q8_0",
@@ -26,12 +36,37 @@
     },
     {
       "eligible": [
+        "crucible-strix-halo/qwen4-exl3-5.05bpw",
+        "gufo/default-chat",
+        "gufo/embeddinggemma-2",
+        "gufo/qwen3-reranker-0.6b",
+        "gufo/qwen3.8-27b",
+        "libosmos/muse-glimmer-1.5",
+        "libosmos/nemochonk-nano-liberated-q1",
+        "libosmos/osmos15b-q8_0",
+        "libosmos/osmos35b-qat",
+        "libosmos/osmos35b-qat-bf16",
+        "llama-cpp/qwen-gguf-baseline",
+        "llama-cpp/qwen2.5-14b-q8-0",
+        "llama-cpp/qwen2.5-32b-q4-k-m",
+        "llama-cpp/qwen3-32b-q4-k-m",
+        "project-maya/inkling-2-mini-maya-l",
+        "project-maya/qwen4-35b-a3b"
+      ],
+      "min_ram_gb": 48,
+      "recipes": []
+    },
+    {
+      "eligible": [
         "crucible-strix-halo/qwen4-exl3",
         "crucible-strix-halo/qwen4-exl3-5.05bpw",
         "gufo/default-chat",
+        "gufo/embeddinggemma-2",
+        "gufo/qwen3-reranker-0.6b",
         "gufo/qwen3.8-27b",
         "gufo/qwen4-35b-a3b-dflash2",
         "libosmos/muse-glimmer-1.5",
+        "libosmos/nemochonk-nano-liberated-q1",
         "libosmos/osmos15b-q8_0",
         "libosmos/osmos35b-qat",
         "libosmos/osmos35b-qat-bf16",
@@ -54,9 +89,12 @@
         "crucible-strix-halo/qwen4-exl3",
         "crucible-strix-halo/qwen4-exl3-5.05bpw",
         "gufo/default-chat",
+        "gufo/embeddinggemma-2",
+        "gufo/qwen3-reranker-0.6b",
         "gufo/qwen3.8-27b",
         "gufo/qwen4-35b-a3b-dflash2",
         "libosmos/muse-glimmer-1.5",
+        "libosmos/nemochonk-nano-liberated-q1",
         "libosmos/osmos15b-q8_0",
         "libosmos/osmos35b-qat",
         "libosmos/osmos35b-qat-bf16",
@@ -193,6 +231,44 @@
       "artifacts": [
         {
           "kind": "weights",
+          "source": "local://embeddinggemma-2",
+          "tier": "model_dir"
+        }
+      ],
+      "engine": "gufo",
+      "id": "gufo/embeddinggemma-2",
+      "memory": {
+        "estimated_ram_gib": 1.1,
+        "min_host_ram_gib": 8,
+        "source": "estimated"
+      },
+      "name": "EmbeddingGemma 2 (gufo)",
+      "schema": "strixd.recipe.v2",
+      "task": "embedding"
+    },
+    {
+      "artifacts": [
+        {
+          "kind": "weights",
+          "source": "local://qwen3-reranker-0.6b",
+          "tier": "model_dir"
+        }
+      ],
+      "engine": "gufo",
+      "id": "gufo/qwen3-reranker-0.6b",
+      "memory": {
+        "estimated_ram_gib": 3.0,
+        "min_host_ram_gib": 8,
+        "source": "estimated"
+      },
+      "name": "Qwen3-Reranker 0.6B (gufo)",
+      "schema": "strixd.recipe.v2",
+      "task": "rerank"
+    },
+    {
+      "artifacts": [
+        {
+          "kind": "weights",
           "sha256": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211",
           "source": "hf://unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf",
           "tier": "model_dir"
@@ -254,6 +330,24 @@
         "source": "estimated"
       },
       "name": "Meta Muse-Glimmer-1.5-30B (libosmos)",
+      "schema": "strixd.recipe.v2"
+    },
+    {
+      "artifacts": [
+        {
+          "kind": "weights",
+          "source": "local://nemochonk-nano-liberated-q1",
+          "tier": "model_dir"
+        }
+      ],
+      "engine": "libosmos",
+      "id": "libosmos/nemochonk-nano-liberated-q1",
+      "memory": {
+        "estimated_ram_gib": 31.0,
+        "min_host_ram_gib": 48,
+        "source": "estimated"
+      },
+      "name": "NemoChonk-Nano-95B-A7B Liberated IQ1_M (libosmos)",
       "schema": "strixd.recipe.v2"
     },
     {
@@ -599,6 +693,26 @@
       "schema": "strixd.tune.v1"
     },
     {
+      "context_length": 8192,
+      "id": "gufo-embeddinggemma-2",
+      "launch": {
+        "extra_args": [],
+        "sentinel": false
+      },
+      "name": "EmbeddingGemma 2 (gufo)",
+      "schema": "strixd.tune.v1"
+    },
+    {
+      "context_length": 8192,
+      "id": "gufo-qwen3-reranker-0.6b",
+      "launch": {
+        "extra_args": [],
+        "sentinel": false
+      },
+      "name": "Qwen3-Reranker 0.6B (gufo)",
+      "schema": "strixd.tune.v1"
+    },
+    {
       "context_length": 262144,
       "id": "gufo-qwen3.8-27b",
       "launch": {
@@ -630,6 +744,16 @@
         "sentinel": false
       },
       "name": "Meta Muse-Glimmer-1.5-30B (libosmos)",
+      "schema": "strixd.tune.v1"
+    },
+    {
+      "context_length": 131072,
+      "id": "libosmos-nemochonk-nano-liberated-q1",
+      "launch": {
+        "extra_args": [],
+        "sentinel": false
+      },
+      "name": "NemoChonk-Nano-95B-A7B Liberated IQ1_M (libosmos)",
       "schema": "strixd.tune.v1"
     },
     {

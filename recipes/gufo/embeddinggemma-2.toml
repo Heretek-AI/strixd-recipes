@@ -1,0 +1,15 @@
+schema = "strixd.recipe.v2"
+id = "gufo/embeddinggemma-2"
+name = "EmbeddingGemma 2 (gufo)"
+engine = "gufo"
+task = "embedding"
+
+[memory]
+estimated_ram_gib = 1.1
+min_host_ram_gib = 8
+source = "estimated"
+
+[[artifacts]]
+kind = "weights"
+tier = "model_dir"
+source = "local://embeddinggemma-2"
