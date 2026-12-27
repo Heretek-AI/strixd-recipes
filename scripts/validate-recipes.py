@@ -200,6 +200,11 @@ def validate_recipe(
             f"invalid engine '{engine}'; expected one of {sorted(VALID_ENGINES)}"
         )
 
+    if "task" in data:
+        task = data["task"]
+        if not isinstance(task, str) or task not in VALID_TASKS:
+            errors.append(f"task must be one of {sorted(VALID_TASKS)}")
+
     recipe_id = data.get("id")
     id_match = ID_RE.fullmatch(recipe_id) if isinstance(recipe_id, str) else None
     if isinstance(recipe_id, str) and recipe_id and id_match is None:

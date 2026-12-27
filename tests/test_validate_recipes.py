@@ -201,6 +201,33 @@ class GoldenPassTests(unittest.TestCase):
         self.assertEqual([], validate(recipe))
 
 
+class TaskGateTests(unittest.TestCase):
+    def test_valid_tasks_pass(self):
+        for task in ("llm", "embedding", "rerank"):
+            recipe = valid_recipe()
+            recipe["task"] = task
+            self.assertEqual([], validate(recipe), task)
+
+    def test_invalid_task_value_fails(self):
+        recipe = valid_recipe()
+        recipe["task"] = "reranker"
+        errors = validate(recipe)
+        self.assertTrue(
+            any("task must be one of" in error for error in errors),
+            errors,
+        )
+
+    def test_non_string_task_fails(self):
+        for bad in (1, True, ["embedding"], {"task": "rerank"}):
+            recipe = valid_recipe()
+            recipe["task"] = bad
+            errors = validate(recipe)
+            self.assertTrue(
+                any("task must be one of" in error for error in errors),
+                (bad, errors),
+            )
+
+
 class Sha256GateTests(unittest.TestCase):
     def assert_sha256_error(self, recipe: dict) -> None:
         errors = validate(recipe)
