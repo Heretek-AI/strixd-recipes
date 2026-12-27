@@ -232,6 +232,12 @@ class ManifestTests(unittest.TestCase):
             _write_snapshot(root)
             paths = ["LICENSE", "config.json", "weights/model.safetensors"]
             _hf_metadata(root, paths)
+            (root / ".cache" / "huggingface" / ".gitignore").write_text("*.lock\n")
+            (root / ".cache" / "huggingface" / "CACHEDIR.TAG").write_text("tag\n")
+            (
+                root / ".cache" / "huggingface" / "download" / "weights"
+                / "model.safetensors.lock"
+            ).write_text("lock\n")
             manifest = verify_manifest.build_manifest(
                 root,
                 repository="example-org/model",
@@ -241,7 +247,9 @@ class ManifestTests(unittest.TestCase):
             )
             _attach_upstream_blobs(manifest, root)
             self.assertEqual(manifest["file_count"], 3)
-            self.assertNotIn(".cache", {e["path"] for e in manifest["files"]})
+            self.assertFalse(
+                any(e["path"].startswith(".cache") for e in manifest["files"])
+            )
             strict = verify_manifest.verify_manifest(
                 root, manifest, require_hf_metadata=True
             )
@@ -325,6 +333,103 @@ class ManifestTests(unittest.TestCase):
             manifest_link.symlink_to(manifest_path)
             with self.assertRaisesRegex(verify_manifest.ManifestError, "manifest file must not be"):
                 verify_manifest.verify_manifest(root, manifest_link)
+
+    def test_hf_lfs_metadata_uses_content_sha256(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp) / "snap"
+            _write_snapshot(root)
+            manifest = verify_manifest.build_manifest(
+                root,
+                repository="example-org/model",
+                revision=REVISION,
+                license_name="MIT",
+                license_file="LICENSE",
+            )
+            _attach_upstream_blobs(manifest, root)
+            lfs_entry = next(
+                entry
+                for entry in manifest["files"]
+                if entry["path"] == "weights/model.safetensors"
+            )
+            lfs_entry["lfs"] = True
+            paths = ["LICENSE", "config.json", "weights/model.safetensors"]
+            _hf_metadata(
+                root,
+                paths,
+                blobs={"weights/model.safetensors": lfs_entry["sha256"]},
+            )
+            strict = verify_manifest.verify_manifest(
+                root, manifest, require_hf_metadata=True
+            )
+            self.assertTrue(strict["ok"])
+            _hf_metadata(
+                root,
+                paths,
+                blobs={"weights/model.safetensors": lfs_entry["upstream_blob"]},
+            )
+            with self.assertRaisesRegex(
+                verify_manifest.ManifestError, "upstream blob mismatch"
+            ):
+                verify_manifest.verify_manifest(
+                    root, manifest, require_hf_metadata=True
+                )
+
+    def test_replacement_races_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp)
+            root = base / "snap"
+            _write_snapshot(root)
+            manifest = verify_manifest.build_manifest(
+                root,
+                repository="example-org/model",
+                revision=REVISION,
+                license_name="MIT",
+                license_file="LICENSE",
+            )
+            _attach_upstream_blobs(manifest, root)
+            config = root / "config.json"
+            backup = base / "config.json.real"
+            backup.write_bytes(config.read_bytes())
+            real_verify_files = verify_manifest._verify_files
+
+            def swapping_verify(expected, actual):
+                config.unlink()
+                config.symlink_to(backup)
+                return real_verify_files(expected, actual)
+
+            with unittest.mock.patch.object(
+                verify_manifest, "_verify_files", swapping_verify
+            ):
+                with self.assertRaisesRegex(
+                    verify_manifest.ManifestError, "symbolic link"
+                ):
+                    verify_manifest.verify_manifest(root, manifest)
+            config.unlink()
+            config.write_bytes(backup.read_bytes())
+            paths = ["LICENSE", "config.json", "weights/model.safetensors"]
+            _hf_metadata(root, paths)
+            meta = (
+                root / ".cache" / "huggingface" / "download" / "LICENSE.metadata"
+            )
+            outside = base / "outside.metadata"
+            outside.write_text(meta.read_text())
+            real_read_metadata = verify_manifest._read_hf_metadata
+
+            def swapping_read_metadata(path):
+                if path == meta:
+                    meta.unlink()
+                    meta.symlink_to(outside)
+                return real_read_metadata(path)
+
+            with unittest.mock.patch.object(
+                verify_manifest, "_read_hf_metadata", swapping_read_metadata
+            ):
+                with self.assertRaisesRegex(
+                    verify_manifest.ManifestError, "symbolic link"
+                ):
+                    verify_manifest.verify_manifest(
+                        root, manifest, require_hf_metadata=True
+                    )
 
     def test_pickle_and_license_hash_rejections(self):
         with tempfile.TemporaryDirectory() as tmp:

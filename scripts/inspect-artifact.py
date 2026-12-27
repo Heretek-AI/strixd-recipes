@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import pathlib
 import sys
@@ -238,13 +239,47 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _json_safe(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        if math.isnan(value):
+            label = "nan"
+        elif value > 0:
+            label = "infinity"
+        else:
+            label = "-infinity"
+        return {"non_finite": label}
+    if isinstance(value, dict):
+        return {key: _json_safe(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_json_safe(item) for item in value]
+    return value
+
+
+def _print_report(report: dict, fallback_format: str, fallback_path) -> int:
+    try:
+        print(
+            json.dumps(
+                _json_safe(report), indent=2, sort_keys=True, allow_nan=False
+            )
+        )
+        return 0 if report.get("ok") else 1
+    except (TypeError, ValueError) as exc:
+        error = {
+            "format": fallback_format,
+            "ok": False,
+            "path": str(fallback_path),
+            "error": f"cannot serialize report: {exc}",
+        }
+        print(json.dumps(error, indent=2, sort_keys=True, allow_nan=False))
+        return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
     if args.command == "inspect":
         report = inspect_path(pathlib.Path(args.path), args)
-        print(json.dumps(report, indent=2, sort_keys=True))
-        return 0 if report.get("ok") else 1
+        return _print_report(report, "inspect", args.path)
     if args.command == "scan":
         roots = list(args.models_dir)
         if args.root:
@@ -261,7 +296,23 @@ def main(argv: list[str] | None = None) -> int:
             max_depth=args.max_depth,
             cards=cards,
         )
-        print(json.dumps(report, indent=2, sort_keys=True))
+        try:
+            print(
+                json.dumps(
+                    _json_safe(report),
+                    indent=2,
+                    sort_keys=True,
+                    allow_nan=False,
+                )
+            )
+        except (TypeError, ValueError) as exc:
+            error = {
+                "schema": model_scanner.SCAN_SCHEMA,
+                "error": f"cannot serialize report: {exc}",
+                "errors": report.get("errors", []) + [f"serialization failed: {exc}"],
+            }
+            print(json.dumps(error, indent=2, sort_keys=True, allow_nan=False))
+            return 1
         return 0 if not report.get("errors") else 1
     return 2
 

@@ -235,6 +235,26 @@ class CatalogRealTreeTests(unittest.TestCase):
             filename="Qwen3.5-2B-Q8_0.gguf",
         )
         self.assertNotEqual(match and match["card_id"], "qwen3.5-4b")
+        # Architecture + filename matching distinguishes Qwen2.5/Qwen3 cards.
+        match = catalog_lib.classify_card(
+            cards, gguf_arch="qwen3", filename="Qwen3-32B-Q4_K_M.gguf"
+        )
+        self.assertEqual(match["card_id"], "qwen3-32b")
+        self.assertEqual(match["default_subdir"], "qwen3-32b")
+        match = catalog_lib.classify_card(
+            cards,
+            gguf_arch="qwen2",
+            filename="qwen2.5-14b-instruct-q8_0-00001-of-00004.gguf",
+        )
+        self.assertEqual(match["card_id"], "qwen2.5-14b")
+        self.assertEqual(match["default_subdir"], "qwen2.5-14b")
+        match = catalog_lib.classify_card(
+            cards,
+            gguf_arch="qwen2",
+            filename="Qwen2.5-32B-Instruct-Q4_K_M.gguf",
+        )
+        self.assertEqual(match["card_id"], "qwen2.5-32b")
+        self.assertEqual(match["default_subdir"], "qwen2.5-32b")
         # Repo exact match beats arch/filename.
         match = catalog_lib.classify_card(
             cards,
@@ -418,6 +438,21 @@ class CatalogRealTreeTests(unittest.TestCase):
         self.assertIn(("experts", "NVFP4", "Q4_0"), ink_full_scope)
         self.assertNotIn(("experts", "Q4_K", "Q8_0"), ink_full_scope)
         self.assertTrue(any("F16" in note for note in ink["profile_notes"]))
+        # Tensor-role evidence keeps native expert types out of dense conversions.
+        qwen4_roles = catalog_lib.quant_advisory(
+            self.cards_by_id["qwen4-35b-a3b"],
+            self.profiles,
+            observed_types=["BF16", "Q4_K"],
+            observed_tensors=[
+                {"name": "blk.0.attn_q.weight", "type": "BF16", "ne": [4096, 4096]},
+                {
+                    "name": "blk.0.ffn_gate_exps.weight",
+                    "type": "Q4_K",
+                    "ne": [2880, 2880],
+                },
+            ],
+        )
+        self.assertEqual(qwen4_roles["conversions"], [])
 
         # Unprofiled card is explicit unknown, not fabricated compatibility.
         unknown = catalog_lib.quant_advisory(
@@ -757,6 +792,110 @@ class CatalogDriftDetectionTests(unittest.TestCase):
                 "observed_revision" in err and "manifest revision" in err
                 for err in errors
             )
+        )
+
+    def test_bound_artifact_sha256_must_match_recipe_digest(self):
+        cases = [
+            (
+                "project-maya/ling-3.2-air-maya-s",
+                "Ling-3.2-air-Maya-S-IQ2_XXS.gguf",
+                "artifact",
+            ),
+            (
+                "project-maya/ling-3.2-air-maya-s",
+                "Ling-3.2-air-mmproj-BF16.gguf",
+                "vision",
+            ),
+            (
+                "gufo/qwen4-35b-a3b-dflash2",
+                "Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf",
+                "drafter",
+            ),
+        ]
+        for recipe_id, suffix, label in cases:
+            with self.subTest(location=label):
+                def mutate(root, recipe_id=recipe_id, suffix=suffix):
+                    path = root / "catalog" / "recipe-provenance.json"
+                    doc = json.loads(path.read_text())
+                    changed = False
+                    for entry in doc["recipes"]:
+                        if entry["id"] != recipe_id:
+                            continue
+                        for source in entry["sources"]:
+                            if source["uri"].endswith(suffix):
+                                source["bound_artifact_sha256"] = "b" * 64
+                                changed = True
+                    if not changed:
+                        raise AssertionError("source not found")
+                    path.write_text(json.dumps(doc))
+
+                errors = self._mutated_errors(mutate)
+                self.assertTrue(
+                    any(
+                        "bound_artifact_sha256 does not match recipe digest" in err
+                        for err in errors
+                    ),
+                    errors[:10],
+                )
+
+        def mutate_overlay(root):
+            recipe_path = root / "recipes" / "gufo" / "default-chat.toml"
+            recipe_path.write_text(
+                recipe_path.read_text()
+                + '\n[[overlays]]\nsource = "hf://gufo-org/default-chat/overlay.gguf"\n'
+                + 'sha256 = "' + "e" * 64 + '"\n'
+            )
+            prov_path = root / "catalog" / "recipe-provenance.json"
+            doc = json.loads(prov_path.read_text())
+            for entry in doc["recipes"]:
+                if entry["id"] == "gufo/default-chat":
+                    entry["sources"].append(
+                        {
+                            "uri": "hf://gufo-org/default-chat/overlay.gguf",
+                            "kind": "hf",
+                            "license": "unknown",
+                            "gated": "unknown",
+                            "requires_acceptance": "unknown",
+                            "verified_on": "2026-12-27",
+                            "repo": "gufo-org/default-chat",
+                            "path": "overlay.gguf",
+                            "bound_artifact_sha256": "f" * 64,
+                        }
+                    )
+            prov_path.write_text(json.dumps(doc))
+
+        errors = self._mutated_errors(mutate_overlay)
+        self.assertTrue(
+            any(
+                "bound_artifact_sha256 does not match recipe digest" in err
+                for err in errors
+            ),
+            errors[:10],
+        )
+
+    def test_hf_uri_must_match_repo_and_path(self):
+        def mutate(root):
+            path = root / "catalog" / "recipe-provenance.json"
+            doc = json.loads(path.read_text())
+            for entry in doc["recipes"]:
+                if entry["id"] != "crucible-strix-halo/deepseek-v4.1-flash-exl3":
+                    continue
+                for source in entry["sources"]:
+                    if source.get("path") is None and source.get("manifest"):
+                        source["path"] = "config.json"
+                        source.pop("manifest", None)
+                        source.pop("manifest_sha256", None)
+                        path.write_text(json.dumps(doc))
+                        return
+            raise AssertionError("DeepSeek repo-level source not found")
+
+        errors = self._mutated_errors(mutate)
+        self.assertTrue(
+            any("does not match uri path" in err for err in errors), errors[:10]
+        )
+        self.assertTrue(
+            any("repo-level multi-file source needs a manifest" in err for err in errors),
+            errors[:10],
         )
 
     def test_cli_reports_validation_failure(self):

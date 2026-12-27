@@ -14,10 +14,12 @@ present, and compare canonical JSON deterministically.
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
 import pathlib
+import stat
 import sys
 
 SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
@@ -44,37 +46,110 @@ class ManifestError(Exception):
 def _resolve_path(raw, what: str = "manifest path") -> pathlib.Path:
     """Resolve a path argument and keep relative paths inside the cwd."""
     candidate = pathlib.Path(raw).expanduser()
-    if not candidate.is_absolute():
-        cwd = pathlib.Path.cwd().resolve()
-        resolved = (cwd / candidate).resolve()
-        if not resolved.is_relative_to(cwd):
-            raise ManifestError(f"{what} escapes current directory: {raw}")
-        return resolved
-    return candidate.resolve()
+    try:
+        if not candidate.is_absolute():
+            cwd = pathlib.Path.cwd().resolve()
+            resolved = (cwd / candidate).resolve()
+            if not resolved.is_relative_to(cwd):
+                raise ManifestError(f"{what} escapes current directory: {raw}")
+            return resolved
+        return candidate.resolve()
+    except RuntimeError as exc:
+        raise ManifestError(f"{what} cannot be resolved: {exc}") from exc
+
+
+def _resolve_parent(raw, what: str = "manifest path") -> tuple[pathlib.Path, str]:
+    candidate = pathlib.Path(raw).expanduser()
+    try:
+        if candidate.is_absolute():
+            parent = candidate.parent.resolve()
+        else:
+            cwd = pathlib.Path.cwd().resolve()
+            parent = (cwd / candidate.parent).resolve()
+            if not parent.is_relative_to(cwd):
+                raise ManifestError(f"{what} escapes current directory: {raw}")
+    except RuntimeError as exc:
+        raise ManifestError(f"{what} cannot be resolved: {exc}") from exc
+    leaf = candidate.name
+    if leaf in ("", ".", "..") or "/" in leaf or "\\" in leaf or "\x00" in leaf:
+        raise ManifestError(f"invalid {what}: {raw}")
+    return parent, leaf
+
+
+def _open_regular_file(raw, what: str = "artifact file"):
+    parent, leaf = _resolve_parent(raw, what)
+    try:
+        with os.scandir(parent) as entries:
+            entry_name = next(
+                (entry.name for entry in entries if entry.name == leaf), None
+            )
+    except OSError as exc:
+        raise ManifestError(f"cannot stat {what}: {exc}") from exc
+    if entry_name is None:
+        raise ManifestError(f"{what} not found: {raw}")
+    try:
+        dir_fd = os.open(parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    except OSError as exc:
+        raise ManifestError(f"cannot open {what}: {exc}") from exc
+    try:
+        try:
+            fd = os.open(
+                entry_name,
+                os.O_RDONLY
+                | getattr(os, "O_NOFOLLOW", 0)
+                | getattr(os, "O_CLOEXEC", 0),
+                dir_fd=dir_fd,
+            )
+        except OSError as exc:
+            if exc.errno == errno.ELOOP:
+                raise ManifestError(
+                    f"{what} symbolic link is not allowed: {raw}"
+                ) from exc
+            raise ManifestError(f"cannot open {what}: {exc}") from exc
+    finally:
+        os.close(dir_fd)
+    try:
+        st = os.fstat(fd)
+    except OSError as exc:
+        os.close(fd)
+        raise ManifestError(f"cannot stat {what}: {exc}") from exc
+    if not stat.S_ISREG(st.st_mode):
+        os.close(fd)
+        raise ManifestError(f"{what} is not a regular file: {raw}")
+    return os.fdopen(fd, "rb"), st
+
+
+def _sha256_stream(stream, chunk: int = 8 * 1024 * 1024) -> str:
+    digest = hashlib.sha256()
+    while block := stream.read(chunk):
+        digest.update(block)
+    return digest.hexdigest()
 
 
 def sha256_file(path: pathlib.Path, chunk: int = 8 * 1024 * 1024) -> str:
-    path = _resolve_path(path, "artifact file")
-    digest = hashlib.sha256()
+    stream, _st = _open_regular_file(path, "artifact file")
     try:
-        with path.open("rb") as stream:
-            while block := stream.read(chunk):
-                digest.update(block)
+        with stream:
+            return _sha256_stream(stream, chunk)
     except OSError as exc:
         raise ManifestError(f"cannot read artifact file: {exc}") from exc
-    return digest.hexdigest()
 
 
 def _walk_error(error: OSError) -> None:
     raise ManifestError(f"cannot enumerate snapshot directory: {error}")
 
 
-def _is_hf_metadata_path(relative: pathlib.Path) -> bool:
+def _is_hf_bookkeeping_path(relative: pathlib.Path) -> bool:
     parts = relative.parts
+    if parts in (
+        (".cache", "huggingface", ".gitignore"),
+        (".cache", "huggingface", "CACHEDIR.TAG"),
+    ):
+        return True
     return (
         len(parts) >= 4
         and parts[:3] == HF_METADATA_PREFIX
-        and parts[-1].endswith(".metadata")
+        and parts[-1].endswith((".metadata", ".lock"))
     )
 
 
@@ -118,7 +193,7 @@ def _artifact_files(root: pathlib.Path) -> list[pathlib.Path]:
             path = current / filename
             relative = path.relative_to(root)
             _check_artifact_file(path, relative)
-            if _is_hf_metadata_path(relative):
+            if _is_hf_bookkeeping_path(relative):
                 continue
             files.append(path)
     return sorted(files, key=lambda path: path.relative_to(root).as_posix())
@@ -138,13 +213,19 @@ def _file_entries(root: pathlib.Path, files) -> tuple[list[dict], int]:
     total_bytes = 0
     for path in files:
         relative = path.relative_to(root).as_posix()
-        size = path.stat().st_size
+        stream, st = _open_regular_file(path, "artifact file")
+        with stream:
+            try:
+                digest = _sha256_stream(stream)
+            except OSError as exc:
+                raise ManifestError(f"cannot read artifact file: {exc}") from exc
+        size = st.st_size
         total_bytes += size
         entries.append(
             {
                 "path": relative,
                 "size": size,
-                "sha256": sha256_file(path),
+                "sha256": digest,
             }
         )
     return entries, total_bytes
@@ -264,9 +345,11 @@ def write_manifest(path, manifest: dict) -> None:
 
 
 def _read_hf_metadata(path: pathlib.Path) -> tuple[str, str]:
+    stream, _st = _open_regular_file(path, "Hugging Face metadata")
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError as exc:
+        with stream:
+            lines = stream.read().decode("utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as exc:
         raise ManifestError(f"cannot read Hugging Face metadata: {exc}") from exc
     if len(lines) < 2:
         raise ManifestError(f"truncated Hugging Face metadata: {path.name}")
@@ -294,15 +377,34 @@ def _check_hf_metadata(
         if not upstream_blob:
             raise ManifestError(f"missing upstream blob identifier: {relative}")
         entry = expected_files[relative]
-        expected_blob = entry.get("upstream_blob") if isinstance(entry, dict) else None
-        if not isinstance(expected_blob, str) or not expected_blob:
-            raise ManifestError(
-                f"{relative} manifest entry is missing upstream_blob"
-            )
+        if not isinstance(entry, dict):
+            raise ManifestError(f"{relative} manifest entry is invalid")
+        if entry.get("lfs") is True:
+            expected_blob = entry.get("sha256")
+            if not isinstance(expected_blob, str) or not expected_blob:
+                raise ManifestError(
+                    f"{relative} manifest entry is missing sha256"
+                )
+        else:
+            expected_blob = entry.get("upstream_blob")
+            if not isinstance(expected_blob, str) or not expected_blob:
+                raise ManifestError(
+                    f"{relative} manifest entry is missing upstream_blob"
+                )
         if upstream_blob != expected_blob:
             raise ManifestError(
                 f"{relative} upstream blob mismatch: expected {expected_blob}, got {upstream_blob}"
             )
+
+
+def _read_json_file(path) -> object:
+    stream, _st = _open_regular_file(path, "manifest file")
+    try:
+        with stream:
+            data = stream.read().decode("utf-8")
+        return json.loads(data)
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        raise ManifestError(f"cannot load manifest: {exc}") from exc
 
 
 def _load_manifest_argument(manifest):
@@ -311,11 +413,7 @@ def _load_manifest_argument(manifest):
     path = pathlib.Path(manifest)
     if path.is_symlink():
         raise ManifestError("manifest file must not be a symbolic link")
-    path = _resolve_path(path, "manifest file")
-    try:
-        return catalog_lib.load_json(path)
-    except (OSError, ValueError) as exc:
-        raise ManifestError(f"cannot load manifest: {exc}") from exc
+    return _read_json_file(path)
 
 
 def _check_missing_and_extra(expected_files, actual_paths) -> None:
@@ -332,12 +430,18 @@ def _verify_files(expected_files, actual_paths) -> int:
     for relative in sorted(expected_files):
         entry = expected_files[relative]
         path = actual_paths[relative]
-        size = path.stat().st_size
+        stream, st = _open_regular_file(path, "artifact file")
+        size = st.st_size
         if size != entry["size"]:
+            stream.close()
             raise ManifestError(
                 f"{relative} size mismatch: expected {entry['size']}, got {size}"
             )
-        digest = sha256_file(path)
+        try:
+            with stream:
+                digest = _sha256_stream(stream)
+        except OSError as exc:
+            raise ManifestError(f"cannot read artifact file: {exc}") from exc
         if digest != entry["sha256"]:
             raise ManifestError(
                 f"{relative} sha256 mismatch: expected {entry['sha256']}, got {digest}"
@@ -465,7 +569,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0
         if args.command == "digest":
-            manifest = catalog_lib.load_json(pathlib.Path(args.manifest))
+            manifest = _read_json_file(pathlib.Path(args.manifest))
             print(canonical_manifest_sha256(manifest))
             return 0
     except (ManifestError, OSError, ValueError) as exc:

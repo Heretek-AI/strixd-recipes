@@ -45,13 +45,22 @@ def _classify_role(path: pathlib.Path) -> str:
     return "main"
 
 
+def _walk_error_callback(errors: list[str]):
+    def record(error: OSError) -> None:
+        errors.append(f"scan directory error: {error}")
+
+    return record
+
+
 def _scan_root(root: pathlib.Path, max_depth: int, errors: list[str]):
     files = []
     root = root.resolve()
     if not root.is_dir():
         errors.append(f"scan root is not a directory: {root}")
         return files
-    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+    for dirpath, dirnames, filenames in os.walk(
+        root, followlinks=False, onerror=_walk_error_callback(errors)
+    ):
         current = pathlib.Path(dirpath)
         rel = current.relative_to(root)
         depth = 0 if rel == pathlib.Path(".") else len(rel.parts)
@@ -178,7 +187,7 @@ def _inspect_entry(path: pathlib.Path, role: str, shard_index: int, shard_count:
 def _split_identity(path: pathlib.Path, match):
     return (
         str(path.parent),
-        match.group("prefix").lower(),
+        match.group("prefix"),
         int(match.group("count")),
     )
 

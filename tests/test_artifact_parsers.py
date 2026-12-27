@@ -403,6 +403,50 @@ class GgufTests(unittest.TestCase):
             with self.assertRaisesRegex(gguf.GgufError, "invalid GGUF split count"):
                 gguf._split_paths(excessive, excessive_count, 0)
 
+    def test_gguf_array_alignment_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = build_gguf(
+                pathlib.Path(tmp) / "array-align.gguf",
+                metadata=[("general.alignment", 9, (4, [3]))],
+            )
+            with self.assertRaisesRegex(gguf.GgufError, "alignment"):
+                gguf.inspect_gguf(bad)
+
+    def test_gguf_replacement_between_validation_and_open(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            path = build_gguf(root / "model.gguf", arch="qwen4exp")
+            target = build_gguf(root / "target.gguf", arch="inkling2")
+            self.assertEqual(path.stat().st_size, target.stat().st_size)
+            original_lstat = pathlib.Path.lstat
+            swapped = {"done": False}
+
+            def swapping_lstat(self, *args, **kwargs):
+                st = original_lstat(self, *args, **kwargs)
+                if self == path and not swapped["done"]:
+                    swapped["done"] = True
+                    path.unlink()
+                    path.symlink_to(target)
+                return st
+
+            with unittest.mock.patch.object(
+                pathlib.Path, "lstat", swapping_lstat
+            ):
+                result = gguf.inspect_gguf(path)
+            self.assertEqual(result["architecture"], "qwen4exp")
+
+    def test_gguf_cache_symlink_loop_is_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            path = build_gguf(root / "model.gguf")
+            loop_dir = root / "loopdir"
+            loop_dir.symlink_to(loop_dir)
+            result = gguf.gguf_identity_v1(
+                [path], cache_dir=root / "loopdir" / "cache"
+            )
+            self.assertEqual(result["scheme"], "gguf-sha256-v1")
+            self.assertFalse(result["regions"][0]["cached"])
+
     def test_split_conflicting_tensor_totals(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
@@ -762,15 +806,26 @@ class SafetensorsTests(unittest.TestCase):
             path.write_bytes(
                 make_safetensors_bytes({"t": ("F32", [1], bytes(4))})
             )
-            real_open = pathlib.Path.open
+            real_io_open = io.open
+            real_os_open = os.open
             target = path.resolve()
 
-            def fake_open(self, *args, **kwargs):
-                if self.resolve() == target:
-                    raise PermissionError(13, "Permission denied", str(self))
-                return real_open(self, *args, **kwargs)
+            def fake_io_open(file, *args, **kwargs):
+                try:
+                    if pathlib.Path(file).resolve() == target:
+                        raise PermissionError(13, "Permission denied", str(file))
+                except (TypeError, ValueError):
+                    pass
+                return real_io_open(file, *args, **kwargs)
 
-            with unittest.mock.patch.object(pathlib.Path, "open", fake_open):
+            def fake_os_open(open_path, flags, mode=0o777, *, dir_fd=None):
+                if dir_fd is not None and open_path == target.name:
+                    raise PermissionError(13, "Permission denied", open_path)
+                return real_os_open(open_path, flags, mode, dir_fd=dir_fd)
+
+            with unittest.mock.patch("io.open", fake_io_open), unittest.mock.patch.object(
+                os, "open", fake_os_open
+            ):
                 with self.assertRaises(safetensors.SafetensorsError):
                     safetensors.read_header(path)
                 stdout, stderr = io.StringIO(), io.StringIO()
@@ -794,14 +849,22 @@ class SafetensorsTests(unittest.TestCase):
             index.write_text(json.dumps({"weight_map": {"t": "a.safetensors"}}))
             shard_target = shard.resolve()
 
-            def fake_shard_open(self, *args, **kwargs):
-                if self.resolve() == shard_target:
-                    raise PermissionError(13, "Permission denied", str(self))
-                return real_open(self, *args, **kwargs)
+            def fake_shard_io_open(file, *args, **kwargs):
+                try:
+                    if pathlib.Path(file).resolve() == shard_target:
+                        raise PermissionError(13, "Permission denied", str(file))
+                except (TypeError, ValueError):
+                    pass
+                return real_io_open(file, *args, **kwargs)
 
-            with unittest.mock.patch.object(
-                pathlib.Path, "open", fake_shard_open
-            ):
+            def fake_shard_os_open(open_path, flags, mode=0o777, *, dir_fd=None):
+                if dir_fd is not None and open_path == "a.safetensors":
+                    raise PermissionError(13, "Permission denied", open_path)
+                return real_os_open(open_path, flags, mode, dir_fd=dir_fd)
+
+            with unittest.mock.patch(
+                "io.open", fake_shard_io_open
+            ), unittest.mock.patch.object(os, "open", fake_shard_os_open):
                 with self.assertRaises(safetensors.SafetensorsError):
                     safetensors.inspect_snapshot(snap, index)
                 stdout, stderr = io.StringIO(), io.StringIO()
@@ -814,6 +877,74 @@ class SafetensorsTests(unittest.TestCase):
                 self.assertFalse(report["ok"])
                 self.assertIn("Permission denied", report["error"])
                 self.assertEqual(stderr.getvalue(), "")
+
+    def test_symlink_loop_paths_return_safetensors_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            loop = root / "loop.safetensors"
+            loop.symlink_to(loop)
+            with self.assertRaisesRegex(
+                safetensors.SafetensorsError, "symbolic link|cannot be resolved"
+            ):
+                safetensors.validate_file(loop)
+            cwd = pathlib.Path.cwd()
+            os.chdir(root)
+            try:
+                with self.assertRaisesRegex(
+                    safetensors.SafetensorsError, "symbolic link|cannot be resolved"
+                ):
+                    safetensors.validate_file(pathlib.Path("loop.safetensors"))
+            finally:
+                os.chdir(cwd)
+            for arg, cwd_arg in ((str(loop), None), ("loop.safetensors", str(root))):
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPTS / "inspect-artifact.py"),
+                        "inspect",
+                        arg,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    cwd=cwd_arg,
+                )
+                self.assertEqual(proc.returncode, 1)
+                self.assertNotIn("Traceback", proc.stderr)
+                report = json.loads(proc.stdout)
+                self.assertFalse(report["ok"])
+
+    def test_unbounded_shape_size_is_bounded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "huge-shape.safetensors"
+            header = json.dumps(
+                {
+                    "t": {
+                        "dtype": "F32",
+                        "shape": [2] * 15000,
+                        "data_offsets": [0, 0],
+                    }
+                }
+            ).encode()
+            path.write_bytes(struct.pack("<Q", len(header)) + header)
+            with self.assertRaisesRegex(
+                safetensors.SafetensorsError, "exceeds file payload"
+            ):
+                safetensors.validate_file(path)
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "inspect-artifact.py"),
+                    "inspect",
+                    str(path),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(proc.returncode, 1)
+            self.assertNotIn("Traceback", proc.stderr)
+            report = json.loads(proc.stdout)
+            self.assertFalse(report["ok"])
+            self.assertIn("exceeds file payload", report["error"])
 
     def test_symlink_and_snapshot_shape_errors(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1082,6 +1213,97 @@ class InspectCliAndScannerTests(unittest.TestCase):
                 json.loads(matched_snap.stdout)["match"]["card_id"],
                 "qwen4-35b-a3b",
             )
+
+    def test_scanner_records_walk_errors_and_case_sensitive_split_sets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp)
+            root = base / "models"
+            root.mkdir()
+            blocked = base / "blocked"
+            blocked.mkdir()
+            build_gguf(root / "ok.gguf")
+            for name in (
+                "Model-00001-of-00002.gguf",
+                "Model-00002-of-00002.gguf",
+            ):
+                no = int(name.split("-")[1])
+                build_gguf(
+                    root / name,
+                    metadata=[
+                        ("split.count", 4, 2),
+                        ("split.no", 4, no - 1),
+                        ("split.tensors.count", 4, 2),
+                    ],
+                    tensors=[(f"blk.{no}.weight", [4], GGUF_GGML_F32)],
+                )
+            build_gguf(
+                root / "model-00002-of-00002.gguf",
+                metadata=[
+                    ("split.count", 4, 2),
+                    ("split.no", 4, 1),
+                    ("split.tensors.count", 4, 2),
+                ],
+                tensors=[("blk.1.weight", [4], GGUF_GGML_F32)],
+            )
+            real_walk = os.walk
+
+            def fake_walk(top, topdown=True, onerror=None, followlinks=False):
+                if onerror is not None and pathlib.Path(top) == blocked:
+                    onerror(PermissionError(13, "Permission denied", str(blocked)))
+                    return iter(())
+                if onerror is not None and pathlib.Path(top) == root:
+                    onerror(
+                        PermissionError(
+                            13, "Permission denied", str(root / "unreadable")
+                        )
+                    )
+                return real_walk(top, topdown=topdown, followlinks=followlinks)
+
+            with unittest.mock.patch.object(model_scanner.os, "walk", fake_walk):
+                report = model_scanner.scan_models([root, blocked])
+            models = {entry["filename"]: entry for entry in report["models"]}
+            self.assertIn("ok.gguf", models)
+            self.assertIn("Model-00001-of-00002.gguf", models)
+            self.assertNotIn("Model-00002-of-00002.gguf", models)
+            self.assertIn("model-00002-of-00002.gguf", models)
+            orphan = models["model-00002-of-00002.gguf"]
+            self.assertFalse(orphan["actionable"])
+            self.assertEqual(orphan["reason_code"], "incomplete_split")
+            self.assertIn("model-00001-of-00002.gguf", orphan["note"])
+            self.assertGreaterEqual(len(report["errors"]), 2)
+
+    def test_inspect_cli_encodes_non_finite_gguf_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            cases = (
+                ("finite", 1.5, 1.5),
+                ("nan", float("nan"), {"non_finite": "nan"}),
+                ("inf", float("inf"), {"non_finite": "infinity"}),
+            )
+            for label, value, expected in cases:
+                path = build_gguf(
+                    root / f"{label}.gguf", metadata=[("score", 6, value)]
+                )
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPTS / "inspect-artifact.py"),
+                        "inspect",
+                        str(path),
+                    ],
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+
+                def reject_constant(token):
+                    raise ValueError(f"invalid JSON constant {token}")
+
+                report = json.loads(
+                    proc.stdout, parse_constant=reject_constant
+                )
+                self.assertTrue(report["ok"])
+                self.assertEqual(report["metadata"]["score"], expected)
 
     def test_inspect_cli_dtype_type_errors_return_json(self):
         with tempfile.TemporaryDirectory() as tmp:

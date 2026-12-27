@@ -34,8 +34,11 @@ checkpoint resident).
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
+import os
+import stat
 import struct
 from pathlib import Path
 
@@ -77,13 +80,77 @@ class SafetensorsError(Exception):
 def _resolve_path(raw, what: str = "safetensors path") -> Path:
     """Resolve a path argument and keep relative paths inside the cwd."""
     candidate = Path(raw).expanduser()
-    if not candidate.is_absolute():
-        cwd = Path.cwd().resolve()
-        resolved = (cwd / candidate).resolve()
-        if not resolved.is_relative_to(cwd):
-            raise SafetensorsError(f"{what} escapes current directory: {raw}")
-        return resolved
-    return candidate.resolve()
+    try:
+        if not candidate.is_absolute():
+            cwd = Path.cwd().resolve()
+            resolved = (cwd / candidate).resolve()
+            if not resolved.is_relative_to(cwd):
+                raise SafetensorsError(f"{what} escapes current directory: {raw}")
+            return resolved
+        return candidate.resolve()
+    except RuntimeError as exc:
+        raise SafetensorsError(f"{what} cannot be resolved: {exc}") from exc
+
+
+def _resolve_parent(raw, what: str = "safetensors path") -> tuple[Path, str]:
+    candidate = Path(raw).expanduser()
+    try:
+        if candidate.is_absolute():
+            parent = candidate.parent.resolve()
+        else:
+            cwd = Path.cwd().resolve()
+            parent = (cwd / candidate.parent).resolve()
+            if not parent.is_relative_to(cwd):
+                raise SafetensorsError(f"{what} escapes current directory: {raw}")
+    except RuntimeError as exc:
+        raise SafetensorsError(f"{what} cannot be resolved: {exc}") from exc
+    leaf = candidate.name
+    if leaf in ("", ".", "..") or "/" in leaf or "\\" in leaf or "\x00" in leaf:
+        raise SafetensorsError(f"invalid {what}: {raw}")
+    return parent, leaf
+
+
+def _open_regular_file(raw, what: str = "safetensors path"):
+    parent, leaf = _resolve_parent(raw, what)
+    try:
+        with os.scandir(parent) as entries:
+            entry_name = next(
+                (entry.name for entry in entries if entry.name == leaf), None
+            )
+    except OSError as exc:
+        raise SafetensorsError(f"{raw}: unable to stat file: {exc}") from exc
+    if entry_name is None:
+        raise SafetensorsError(
+            f"{raw}: unable to stat file: No such file or directory"
+        )
+    try:
+        dir_fd = os.open(parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    except OSError as exc:
+        raise SafetensorsError(f"{raw}: unable to stat file: {exc}") from exc
+    try:
+        try:
+            fd = os.open(
+                entry_name,
+                os.O_RDONLY
+                | getattr(os, "O_NOFOLLOW", 0)
+                | getattr(os, "O_CLOEXEC", 0),
+                dir_fd=dir_fd,
+            )
+        except OSError as exc:
+            if exc.errno == errno.ELOOP:
+                raise SafetensorsError(f"{raw}: symbolic link is not allowed") from exc
+            raise SafetensorsError(f"{raw}: unable to open file: {exc}") from exc
+    finally:
+        os.close(dir_fd)
+    try:
+        st = os.fstat(fd)
+    except OSError as exc:
+        os.close(fd)
+        raise SafetensorsError(f"{raw}: unable to stat file: {exc}") from exc
+    if not stat.S_ISREG(st.st_mode):
+        os.close(fd)
+        raise SafetensorsError(f"{raw}: not a regular file")
+    return os.fdopen(fd, "rb"), st
 
 
 def _reject_duplicate_keys(pairs):
@@ -108,16 +175,19 @@ def load_json_bytes(data: bytes, source: str):
 
 
 def load_json_file(path: Path, max_bytes: int = MAX_INDEX_BYTES):
-    path = _resolve_path(path, "JSON path")
     if not isinstance(max_bytes, int) or max_bytes < 0:
         raise SafetensorsError(f"{path}: invalid JSON size limit {max_bytes!r}")
     try:
-        size = path.stat().st_size
-        if size > max_bytes:
-            raise SafetensorsError(
-                f"{path}: JSON file length {size} exceeds limit {max_bytes}"
-            )
-        with path.open("rb") as stream:
+        stream, st = _open_regular_file(path, "JSON path")
+    except SafetensorsError:
+        raise
+    try:
+        with stream:
+            size = st.st_size
+            if size > max_bytes:
+                raise SafetensorsError(
+                    f"{path}: JSON file length {size} exceeds limit {max_bytes}"
+                )
             data = stream.read(max_bytes + 1)
     except SafetensorsError:
         raise
@@ -136,30 +206,21 @@ def dtype_size(dtype: str) -> int:
     return DTYPES[dtype][1]
 
 
-def read_header(path: Path, max_header_bytes: int = MAX_HEADER_BYTES):
-    """Read and validate the safetensors header. Returns (header_dict, data_offset)."""
-    path = _resolve_path(path)
+def _parse_header_stream(stream, size: int, path: Path, max_header_bytes: int):
     try:
-        size = path.stat().st_size
-    except OSError as exc:
-        raise SafetensorsError(f"{path}: unable to stat file: {exc}") from exc
-    if size < 8:
-        raise SafetensorsError(f"{path}: truncated header-length field")
-    try:
-        with path.open("rb") as stream:
-            raw = stream.read(8)
-            if len(raw) != 8:
-                raise SafetensorsError(f"{path}: truncated header-length field")
-            (nbytes,) = struct.unpack("<Q", raw)
-            if nbytes > max_header_bytes:
-                raise SafetensorsError(
-                    f"{path}: header length {nbytes} exceeds limit {max_header_bytes}"
-                )
-            if nbytes > size - 8:
-                raise SafetensorsError(f"{path}: header length {nbytes} exceeds file")
-            header = stream.read(nbytes)
-            if len(header) != nbytes:
-                raise SafetensorsError(f"{path}: header length {nbytes} exceeds file")
+        raw = stream.read(8)
+        if len(raw) != 8:
+            raise SafetensorsError(f"{path}: truncated header-length field")
+        (nbytes,) = struct.unpack("<Q", raw)
+        if nbytes > max_header_bytes:
+            raise SafetensorsError(
+                f"{path}: header length {nbytes} exceeds limit {max_header_bytes}"
+            )
+        if nbytes > size - 8:
+            raise SafetensorsError(f"{path}: header length {nbytes} exceeds file")
+        header = stream.read(nbytes)
+        if len(header) != nbytes:
+            raise SafetensorsError(f"{path}: header length {nbytes} exceeds file")
     except SafetensorsError:
         raise
     except OSError as exc:
@@ -170,13 +231,44 @@ def read_header(path: Path, max_header_bytes: int = MAX_HEADER_BYTES):
     return hdr, 8 + nbytes
 
 
-def _tensor_bytes(dtype: str, shape: list):
-    n = 1
+def read_header(path: Path, max_header_bytes: int = MAX_HEADER_BYTES):
+    """Read and validate the safetensors header. Returns (header_dict, data_offset)."""
+    path = Path(path)
+    try:
+        stream, st = _open_regular_file(path)
+    except SafetensorsError:
+        raise
+    try:
+        with stream:
+            size = st.st_size
+            if size < 8:
+                raise SafetensorsError(f"{path}: truncated header-length field")
+            return _parse_header_stream(stream, size, path, max_header_bytes)
+    except SafetensorsError:
+        raise
+    except OSError as exc:
+        raise SafetensorsError(f"{path}: unable to read header: {exc}") from exc
+
+
+def _tensor_bytes(dtype: str, shape: list, max_bytes: int | None = None):
+    element_size = dtype_size(dtype)
     for d in shape:
         if isinstance(d, bool) or not isinstance(d, int) or d < 0:
             raise SafetensorsError(f"negative shape dimension {d}")
+    if any(d == 0 for d in shape):
+        return 0
+    if max_bytes is None:
+        n = 1
+        for d in shape:
+            n *= d
+        return n * element_size
+    max_elements = max_bytes // element_size
+    n = 1
+    for d in shape:
+        if n > max_elements // d:
+            return None
         n *= d
-    return n * dtype_size(dtype)
+    return n * element_size
 
 
 def _validate_header_entries(path: Path, hdr: dict) -> dict:
@@ -223,15 +315,24 @@ def _validate_payload_ranges(
     path: Path, infos: dict, data_off: int, size: int
 ) -> None:
     declared = []
+    available = max(size - data_off, 0)
     for name, (dtype, shape, (b0, b1)) in infos.items():
-        tbytes = _tensor_bytes(dtype, list(shape))
-        if b0 < 0 or b0 > b1 or b1 - b0 != tbytes:
+        if b0 < 0 or b0 > b1:
             raise SafetensorsError(
-                f"{path}: {name}: offsets [{b0},{b1}) length {b1-b0} != tensor bytes {tbytes}"
+                f"{path}: {name}: invalid offsets [{b0},{b1})"
             )
         if data_off + b1 > size:
             raise SafetensorsError(
                 f"{path}: {name}: payload [{b0},{b1}) beyond file size {size}"
+            )
+        tbytes = _tensor_bytes(dtype, list(shape), max_bytes=available)
+        if tbytes is None:
+            raise SafetensorsError(
+                f"{path}: {name}: tensor byte size exceeds file payload"
+            )
+        if b1 - b0 != tbytes:
+            raise SafetensorsError(
+                f"{path}: {name}: offsets [{b0},{b1}) length {b1-b0} != tensor bytes {tbytes}"
             )
         declared.append((name, b0, b1))
     declared.sort(key=lambda item: (item[1], item[2]))
@@ -263,12 +364,18 @@ def validate_file(
     Verifies dtype, shape, byte offsets, non-overlap, and that each tensor's
     declared byte length fits inside the file payload.
     """
-    path = _resolve_path(path)
-    hdr, data_off = read_header(path, max_header_bytes=max_header_bytes)
+    path = Path(path)
+    stream, st = _open_regular_file(path)
     try:
-        size = path.stat().st_size
+        with stream:
+            hdr, data_off = _parse_header_stream(
+                stream, st.st_size, path, max_header_bytes
+            )
+    except SafetensorsError:
+        raise
     except OSError as exc:
-        raise SafetensorsError(f"{path}: unable to stat file: {exc}") from exc
+        raise SafetensorsError(f"{path}: unable to read header: {exc}") from exc
+    size = st.st_size
     infos = _validate_header_entries(path, hdr)
     _validate_payload_ranges(path, infos, data_off, size)
     if expect is not None:
@@ -297,7 +404,7 @@ def read_tensor(
     info may be (dtype, shape, (b0, b1)) from validate_file or the raw header
     dict with "data_offsets"; data_off is required.
     """
-    path = _resolve_path(path)
+    path = Path(path)
     if isinstance(info, dict):
         b0, b1 = info["data_offsets"]
     else:
@@ -306,24 +413,30 @@ def read_tensor(
         raise SafetensorsError("read_tensor requires data_off")
     if offset < 0 or offset > (b1 - b0):
         raise SafetensorsError("tensor read offset out of range")
+    stream, _st = _open_regular_file(path)
     try:
-        with path.open("rb") as stream:
+        with stream:
             stream.seek(data_off + b0 + offset)
             return stream.read(b1 - b0 - offset)
+    except SafetensorsError:
+        raise
     except OSError as exc:
         raise SafetensorsError(f"{path}: unable to read tensor: {exc}") from exc
 
 
 def sha256_file(path: Path, chunk: int = 1 << 20) -> str:
-    path = _resolve_path(path)
+    path = Path(path)
+    stream, _st = _open_regular_file(path)
     h = hashlib.sha256()
     try:
-        with path.open("rb") as stream:
+        with stream:
             while True:
                 c = stream.read(chunk)
                 if not c:
                     break
                 h.update(c)
+    except SafetensorsError:
+        raise
     except OSError as exc:
         raise SafetensorsError(f"{path}: unable to hash file: {exc}") from exc
     return h.hexdigest()
@@ -338,14 +451,12 @@ def _snapshot_index_entries(dir_path: Path, index_path: Path):
     _reject_symlink(index_path, "index file")
     if not index_path.is_file():
         raise SafetensorsError(f"index file missing: {index_path}")
-    resolved_index = _resolve_path(index_path, "index file")
-    try:
-        resolved_index.relative_to(dir_path)
-    except ValueError as exc:
+    parent, leaf = _resolve_parent(index_path, "index file")
+    if not parent.is_relative_to(dir_path):
         raise SafetensorsError(
             f"{index_path}: index escapes the snapshot directory"
-        ) from exc
-    index = load_json_file(resolved_index)
+        )
+    index = load_json_file(parent / leaf)
     if not isinstance(index, dict):
         raise SafetensorsError(f"{resolved_index}: index must be a JSON object")
     weight_map = index.get("weight_map")

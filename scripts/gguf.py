@@ -25,6 +25,7 @@ Local adaptations:
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
@@ -142,13 +143,77 @@ class GgufError(Exception):
 def _resolve_path(raw, what: str = "GGUF path") -> pathlib.Path:
     """Resolve a path argument and keep relative paths inside the cwd."""
     candidate = pathlib.Path(raw).expanduser()
-    if not candidate.is_absolute():
-        cwd = pathlib.Path.cwd().resolve()
-        resolved = (cwd / candidate).resolve()
-        if not resolved.is_relative_to(cwd):
-            raise GgufError(f"{what} escapes current directory: {raw}")
-        return resolved
-    return candidate.resolve()
+    try:
+        if not candidate.is_absolute():
+            cwd = pathlib.Path.cwd().resolve()
+            resolved = (cwd / candidate).resolve()
+            if not resolved.is_relative_to(cwd):
+                raise GgufError(f"{what} escapes current directory: {raw}")
+            return resolved
+        return candidate.resolve()
+    except RuntimeError as exc:
+        raise GgufError(f"{what} cannot be resolved: {exc}") from exc
+
+
+def _resolve_parent(raw, what: str = "GGUF path") -> tuple[pathlib.Path, str]:
+    candidate = pathlib.Path(raw).expanduser()
+    try:
+        if candidate.is_absolute():
+            parent = candidate.parent.resolve()
+        else:
+            cwd = pathlib.Path.cwd().resolve()
+            parent = (cwd / candidate.parent).resolve()
+            if not parent.is_relative_to(cwd):
+                raise GgufError(f"{what} escapes current directory: {raw}")
+    except RuntimeError as exc:
+        raise GgufError(f"{what} cannot be resolved: {exc}") from exc
+    leaf = candidate.name
+    if leaf in ("", ".", "..") or "/" in leaf or "\\" in leaf or "\x00" in leaf:
+        raise GgufError(f"invalid {what}: {raw}")
+    return parent, leaf
+
+
+def _open_regular_file(raw, label: str = "GGUF"):
+    parent, leaf = _resolve_parent(raw, f"{label} path")
+    try:
+        with os.scandir(parent) as entries:
+            entry_name = next(
+                (entry.name for entry in entries if entry.name == leaf), None
+            )
+    except OSError as exc:
+        raise GgufError(f"cannot stat {label} file: {exc}") from exc
+    if entry_name is None:
+        raise GgufError(
+            f"cannot stat {label} file: No such file or directory: {raw}"
+        )
+    try:
+        dir_fd = os.open(parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    except OSError as exc:
+        raise GgufError(f"cannot open {label} file: {exc}") from exc
+    try:
+        try:
+            fd = os.open(
+                entry_name,
+                os.O_RDONLY
+                | getattr(os, "O_NOFOLLOW", 0)
+                | getattr(os, "O_CLOEXEC", 0),
+                dir_fd=dir_fd,
+            )
+        except OSError as exc:
+            if exc.errno == errno.ELOOP:
+                raise GgufError(f"{label} path is a symbolic link: {raw}") from exc
+            raise GgufError(f"cannot open {label} file: {exc}") from exc
+    finally:
+        os.close(dir_fd)
+    try:
+        st = os.fstat(fd)
+    except OSError as exc:
+        os.close(fd)
+        raise GgufError(f"cannot stat {label} file: {exc}") from exc
+    if not stat.S_ISREG(st.st_mode):
+        os.close(fd)
+        raise GgufError(f"{label} path is not a regular file: {raw}")
+    return os.fdopen(fd, "rb"), st
 
 
 class _BoundedReader:
@@ -324,20 +389,9 @@ def _quantization_label(tensors: list[dict]) -> str:
 def parse_gguf_file(path, max_header_bytes: int = DEFAULT_MAX_HEADER_BYTES) -> dict:
     """Parse one GGUF shard's bounded header. Raises GgufError on failure."""
     original = pathlib.Path(path)
-    try:
-        st = original.lstat()
-    except OSError as exc:
-        raise GgufError(f"cannot stat GGUF file: {exc}") from exc
-    if stat.S_ISLNK(st.st_mode):
-        raise GgufError(f"GGUF path is a symbolic link: {original}")
-    if not stat.S_ISREG(st.st_mode):
-        raise GgufError(f"GGUF path is not a regular file: {original}")
-    path = _resolve_path(original)
+    stream, st = _open_regular_file(original, "GGUF")
     size = st.st_size
-    try:
-        stream = path.open("rb")
-    except OSError as exc:
-        raise GgufError(f"cannot open GGUF file: {exc}") from exc
+    path = original
     with stream:
         r = _BoundedReader(stream, size, max_header_bytes)
         if r.read(4) != GGUF_MAGIC:
@@ -381,8 +435,8 @@ def parse_gguf_file(path, max_header_bytes: int = DEFAULT_MAX_HEADER_BYTES) -> d
             metadata_keys.append(key)
 
         alignment = 32
-        if "general.alignment" in metadata:
-            value = metadata["general.alignment"]
+        if "general.alignment" in metadata_types:
+            value = metadata.get("general.alignment")
             if (
                 isinstance(value, bool)
                 or not isinstance(value, int)
@@ -720,7 +774,7 @@ def _file_stamp(path: pathlib.Path) -> str:
         raise GgufError(f"GGUF path is a symbolic link: {path}")
     if not stat.S_ISREG(st.st_mode):
         raise GgufError(f"GGUF path is not a regular file: {path}")
-    return f"{st.st_dev}:{st.st_ino}:{st.st_size}:{st.st_mtime_ns}:{st.st_ctime_ns}"
+    return _stamp_from_stat(st)
 
 
 def _default_cache_root() -> pathlib.Path:
@@ -764,21 +818,19 @@ def _open_cache(
 def _read_cached_digest(cache: pathlib.Path | None, key: str) -> str | None:
     if cache is None:
         return None
-    path = cache / key
     try:
-        st = path.lstat()
-    except OSError:
+        stream, st = _open_regular_file(cache / key, "GGUF cache entry")
+    except GgufError:
         return None
-    if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
-        return None
-    if st.st_uid != os.getuid() or (stat.S_IMODE(st.st_mode) & 0o077) != 0:
-        return None
-    if st.st_size != 65:
-        return None
-    try:
-        raw = path.read_bytes()
-    except OSError:
-        return None
+    with stream:
+        if st.st_uid != os.getuid() or (stat.S_IMODE(st.st_mode) & 0o077) != 0:
+            return None
+        if st.st_size != 65:
+            return None
+        try:
+            raw = stream.read(66)
+        except OSError:
+            return None
     if len(raw) != 65 or raw[-1:] != b"\n":
         return None
     digest = raw[:-1].decode("ascii", "ignore")
@@ -830,19 +882,27 @@ def _store_cached_digest(cache: pathlib.Path | None, key: str, digest: str) -> N
                 pass
 
 
+def _stamp_from_stat(st) -> str:
+    return f"{st.st_dev}:{st.st_ino}:{st.st_size}:{st.st_mtime_ns}:{st.st_ctime_ns}"
+
+
 def _hash_file_sha256(path: pathlib.Path, expected_stamp: str, chunk=8 * 1024 * 1024) -> str:
-    path = _resolve_path(path, "GGUF file")
+    stream, st = _open_regular_file(path, "GGUF")
+    if _stamp_from_stat(st) != expected_stamp:
+        stream.close()
+        raise GgufError("GGUF file changed during identity lookup")
     digest = hashlib.sha256()
     try:
-        with path.open("rb") as stream:
+        with stream:
             while True:
                 block = stream.read(chunk)
                 if not block:
                     break
                 digest.update(block)
+            after = os.fstat(stream.fileno())
     except OSError as exc:
         raise GgufError(f"cannot read GGUF file for identity: {exc}") from exc
-    if _file_stamp(path) != expected_stamp:
+    if _stamp_from_stat(after) != expected_stamp:
         raise GgufError("GGUF file changed during identity lookup")
     return digest.hexdigest()
 

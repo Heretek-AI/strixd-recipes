@@ -4415,7 +4415,9 @@
           "*qwen2.5-14b*",
           "*Qwen2.5-14B*"
         ],
-        "gguf_arch": []
+        "gguf_arch": [
+          "qwen2"
+        ]
       },
       "mmproj": false,
       "name": "Qwen2.5-14B-Instruct",
@@ -4481,7 +4483,9 @@
           "*qwen2.5-32b*",
           "*Qwen2.5-32B*"
         ],
-        "gguf_arch": []
+        "gguf_arch": [
+          "qwen2"
+        ]
       },
       "mmproj": false,
       "name": "Qwen2.5-32B-Instruct",
@@ -4546,7 +4550,9 @@
           "*Qwen3-32B*",
           "*qwen3-32b*"
         ],
-        "gguf_arch": []
+        "gguf_arch": [
+          "qwen3"
+        ]
       },
       "mmproj": false,
       "name": "Qwen3-32B",

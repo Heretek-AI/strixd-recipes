@@ -72,9 +72,9 @@ this file drifts from the catalog.
 | `gufo-default-chat` | chat | gguf | — | gpu_hip | — | — | no | unknown | gufo/default-chat |
 | `osmos15b` | chat | gguf | — | gpu_hip | — | — | no | unknown | libosmos/osmos15b-q8_0 |
 | `osmos35b` | chat | gguf | — | gpu_hip | — | — | no | unknown | libosmos/osmos35b-qat, libosmos/osmos35b-qat-bf16 |
-| `qwen2.5-14b` | chat | gguf | — | gpu_hip | — | — | no | unknown | llama-cpp/qwen-gguf-baseline, llama-cpp/qwen2.5-14b-q8-0 |
-| `qwen2.5-32b` | chat | gguf | — | gpu_hip | — | — | no | unknown | llama-cpp/qwen2.5-32b-q4-k-m |
-| `qwen3-32b` | chat | gguf | — | gpu_hip | — | — | no | unknown | llama-cpp/qwen3-32b-q4-k-m |
+| `qwen2.5-14b` | chat | gguf | qwen2 | gpu_hip | — | — | no | unknown | llama-cpp/qwen-gguf-baseline, llama-cpp/qwen2.5-14b-q8-0 |
+| `qwen2.5-32b` | chat | gguf | qwen2 | gpu_hip | — | — | no | unknown | llama-cpp/qwen2.5-32b-q4-k-m |
+| `qwen3-32b` | chat | gguf | qwen3 | gpu_hip | — | — | no | unknown | llama-cpp/qwen3-32b-q4-k-m |
 | `ling-3.2-air` | chat | gguf | — | gpu_hip | — | — | `Ling-3.2-air-mmproj-BF16.gguf` | unknown | project-maya/ling-3.2-air-maya-s |
 
 ## Quantization profiles & load-time conversions

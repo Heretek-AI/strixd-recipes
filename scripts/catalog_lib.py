@@ -225,13 +225,16 @@ def _valid_commit(value) -> bool:
 def _resolve_path(raw, what: str = "catalog file") -> pathlib.Path:
     """Resolve a path argument and keep relative paths inside the cwd."""
     candidate = pathlib.Path(raw).expanduser()
-    if not candidate.is_absolute():
-        cwd = pathlib.Path.cwd().resolve()
-        resolved = (cwd / candidate).resolve()
-        if not resolved.is_relative_to(cwd):
-            raise ValueError(f"{what} escapes current directory: {raw}")
-        return resolved
-    return candidate.resolve()
+    try:
+        if not candidate.is_absolute():
+            cwd = pathlib.Path.cwd().resolve()
+            resolved = (cwd / candidate).resolve()
+            if not resolved.is_relative_to(cwd):
+                raise ValueError(f"{what} escapes current directory: {raw}")
+            return resolved
+        return candidate.resolve()
+    except RuntimeError as exc:
+        raise ValueError(f"{what} cannot be resolved: {exc}") from exc
 
 
 def _check_allowed_keys(errors, label, obj, allowed):
@@ -356,11 +359,34 @@ def _normalized_observed_types(observed_types) -> set[str]:
     return observed
 
 
-def _conversion_in_scope(conversion, label, observed, has_inventory) -> bool:
+def _role_observed_types(observed_tensors) -> dict[str, set[str]] | None:
+    if not isinstance(observed_tensors, list):
+        return None
+    roles: dict[str, set[str]] = {"dense": set(), "experts": set()}
+    found = False
+    for tensor in observed_tensors:
+        if not isinstance(tensor, dict):
+            continue
+        tensor_type = tensor.get("type")
+        if not isinstance(tensor_type, str) or not tensor_type:
+            continue
+        role = _tensor_role(tensor.get("name"))
+        if role not in roles:
+            return None
+        roles[role].add(normalize_quant_token(tensor_type))
+        found = True
+    return roles if found else None
+
+
+def _conversion_in_scope(
+    conversion, role, label, observed, has_inventory, role_observed
+) -> bool:
     source = conversion.get("from", "")
     if not isinstance(source, str) or not source:
         return False
     source_norm = normalize_quant_token(source)
+    if role_observed is not None:
+        return source_norm in role_observed.get(role, set())
     type_hit = source_norm in observed
     if has_inventory:
         return type_hit
@@ -368,7 +394,7 @@ def _conversion_in_scope(conversion, label, observed, has_inventory) -> bool:
     return label_hit or type_hit
 
 
-def _collect_conversions(profile, label, observed, has_inventory):
+def _collect_conversions(profile, label, observed, has_inventory, role_observed):
     conversions = []
     warnings = []
     seen = set()
@@ -382,7 +408,9 @@ def _collect_conversions(profile, label, observed, has_inventory):
         for conversion in converted:
             if not isinstance(conversion, dict):
                 continue
-            if not _conversion_in_scope(conversion, label, observed, has_inventory):
+            if not _conversion_in_scope(
+                conversion, role, label, observed, has_inventory, role_observed
+            ):
                 continue
             source_norm = normalize_quant_token(str(conversion.get("from")))
             key = (
@@ -510,10 +538,11 @@ def quant_advisory(
         raise ValueError(f"unknown quant profile {card.get('quant_profile')!r}")
     observed = _normalized_observed_types(observed_types)
     has_inventory = observed_types is not None
+    role_observed = _role_observed_types(observed_tensors)
     normalized_label = normalize_quant_token(quant_label) if quant_label else None
     status = profile.get("status", "documented")
     conversions, warnings = _collect_conversions(
-        profile, normalized_label, observed, has_inventory
+        profile, normalized_label, observed, has_inventory, role_observed
     )
     definite_incompatible = False
     constraints = profile.get("constraints", [])
@@ -677,18 +706,28 @@ def load_recipes(root: pathlib.Path) -> dict[str, dict]:
     return recipes
 
 
-def recipe_sources(recipe: dict) -> list[str]:
-    sources = []
-    for artifact in recipe.get("artifacts", []):
-        if isinstance(artifact, dict) and isinstance(artifact.get("source"), str):
-            sources.append(artifact["source"])
-    for overlay in recipe.get("overlays", []) or []:
-        if isinstance(overlay, dict) and isinstance(overlay.get("source"), str):
-            sources.append(overlay["source"])
+def _recipe_source_objects(recipe: dict):
+    artifacts = recipe.get("artifacts", [])
+    if isinstance(artifacts, list):
+        for artifact in artifacts:
+            if isinstance(artifact, dict):
+                yield artifact
+    overlays = recipe.get("overlays") or []
+    if isinstance(overlays, list):
+        for overlay in overlays:
+            if isinstance(overlay, dict):
+                yield overlay
     for key in ("drafter", "vision"):
         comp = recipe.get(key)
-        if isinstance(comp, dict) and isinstance(comp.get("source"), str):
-            sources.append(comp["source"])
+        if isinstance(comp, dict):
+            yield comp
+
+
+def recipe_sources(recipe: dict) -> list[str]:
+    sources = []
+    for item in _recipe_source_objects(recipe):
+        if isinstance(item.get("source"), str):
+            sources.append(item["source"])
     seen = set()
     unique = []
     for source in sources:
@@ -696,6 +735,16 @@ def recipe_sources(recipe: dict) -> list[str]:
             seen.add(source)
             unique.append(source)
     return unique
+
+
+def recipe_source_digests(recipe: dict) -> dict[str, str]:
+    digests: dict[str, str] = {}
+    for item in _recipe_source_objects(recipe):
+        source = item.get("source")
+        digest = item.get("sha256")
+        if isinstance(source, str) and isinstance(digest, str) and digest:
+            digests[source] = digest
+    return digests
 
 
 def load_json(path: pathlib.Path):
@@ -1543,6 +1592,52 @@ def _is_local_uri(uri) -> bool:
     return isinstance(uri, str) and uri.startswith("local://")
 
 
+def _safe_relative_path(path) -> bool:
+    return (
+        isinstance(path, str)
+        and bool(path)
+        and not path.startswith("/")
+        and "\\" not in path
+        and ".." not in path.split("/")
+    )
+
+
+def _parse_hf_uri(uri) -> tuple[str | None, str | None, bool]:
+    if not isinstance(uri, str) or not uri.startswith("hf://"):
+        return None, None, False
+    remainder = uri[len("hf://"):]
+    parts = remainder.split("/")
+    if len(parts) < 2 or any(not part for part in parts):
+        return None, None, False
+    repo = f"{parts[0]}/{parts[1]}"
+    path = "/".join(parts[2:]) if len(parts) > 2 else None
+    if path is not None and not _safe_relative_path(path):
+        return repo, path, False
+    return repo, path, True
+
+
+def _validate_bound_digest(
+    slabel: str, source: dict, uri, recipe_digests: dict, errors: list[str]
+) -> None:
+    if not isinstance(uri, str):
+        return
+    bound = source.get("bound_artifact_sha256")
+    recipe_sha = recipe_digests.get(uri)
+    if recipe_sha is not None:
+        if bound is None:
+            errors.append(
+                f"{slabel}.bound_artifact_sha256 must bind recipe digest for {uri}"
+            )
+        elif _valid_sha(bound) and bound != recipe_sha:
+            errors.append(
+                f"{slabel}.bound_artifact_sha256 does not match recipe digest for {uri}"
+            )
+    elif bound is not None:
+        errors.append(
+            f"{slabel}.bound_artifact_sha256 has no matching recipe digest for {uri}"
+        )
+
+
 def _validate_optional_hashes(source: dict, slabel: str, errors: list[str]) -> None:
     sha_desc = "64 lowercase hex"
     checks = (
@@ -1596,20 +1691,27 @@ def _validate_hf_manifest_reference(
 def _validate_hf_source(
     slabel: str, source: dict, manifests: dict, errors: list[str]
 ) -> None:
+    uri_repo, uri_path, uri_valid = _parse_hf_uri(source.get("uri"))
     repo = source.get("repo")
+    path = source.get("path")
+    if not uri_valid:
+        errors.append(f"{slabel}.uri must be hf://owner/name[/path]")
+    else:
+        if repo != uri_repo:
+            errors.append(
+                f"{slabel}.repo {repo!r} does not match uri repo {uri_repo!r}"
+            )
+        if path != uri_path:
+            errors.append(
+                f"{slabel}.path {path!r} does not match uri path {uri_path!r}"
+            )
     if not isinstance(repo, str) or repo.count("/") != 1:
         errors.append(f"{slabel}.repo must be 'owner/name' for hf sources")
-    path = source.get("path")
-    if path is not None and (
-        not isinstance(path, str)
-        or not path
-        or path.startswith("/")
-        or ".." in path.split("/")
-        or "\\" in path
-    ):
+    if path is not None and not _safe_relative_path(path):
         errors.append(f"{slabel}.path must be a safe relative path or null")
     _validate_optional_hashes(source, slabel, errors)
-    if path is None:
+    requires_manifest = uri_path is None if uri_valid else path is None
+    if requires_manifest:
         _validate_hf_manifest_reference(slabel, source, repo, manifests, errors)
 
 
@@ -1617,6 +1719,7 @@ def _validate_provenance_source(
     slabel: str,
     source,
     manifests: dict,
+    recipe_digests: dict,
     seen_uris: set,
     covered: set,
     errors: list[str],
@@ -1659,6 +1762,7 @@ def _validate_provenance_source(
         errors.append(f"{slabel}.uri must start with local://")
     elif kind == "generated" and not _is_local_uri(uri):
         errors.append(f"{slabel}.uri must start with local:// for generated artifacts")
+    _validate_bound_digest(slabel, source, uri, recipe_digests, errors)
 
 
 def _validate_provenance_entry(
@@ -1696,11 +1800,13 @@ def _validate_provenance_entry(
         return recipe_id, entry
     seen_uris = set()
     covered = set()
+    recipe_digests = recipe_source_digests(recipes[recipe_id])
     for sidx, source in enumerate(sources):
         _validate_provenance_source(
             f"{label}.sources[{sidx}]",
             source,
             manifests,
+            recipe_digests,
             seen_uris,
             covered,
             errors,
