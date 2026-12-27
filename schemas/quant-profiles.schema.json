@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "strixd.quant-profiles.v1",
+  "title": "strixd.quant-profiles.v1 Quant Format Registry & Compatibility Profiles",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "source", "formats", "profiles"],
+  "properties": {
+    "schema": { "const": "strixd.quant-profiles.v1" },
+    "source": { "type": "object" },
+    "formats": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "ggml_type", "block_elements", "block_bytes", "bpw", "category"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "ggml_type": { "type": "integer", "minimum": 0 },
+          "block_elements": { "type": "integer", "minimum": 1 },
+          "block_bytes": { "type": "integer", "minimum": 1 },
+          "bpw": { "type": "number", "exclusiveMinimum": 0 },
+          "category": {
+            "enum": [
+              "float",
+              "integer",
+              "legacy_quant",
+              "k_quant",
+              "i_quant",
+              "microscaling",
+              "rocm_fp",
+              "ternary"
+            ]
+          }
+        }
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "status", "source_note", "dense", "experts", "constraints", "notes"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+          "name": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["documented", "unprofiled"] },
+          "source_note": { "type": "string" },
+          "dense": { "$ref": "#/$defs/Role" },
+          "experts": { "$ref": "#/$defs/Role" },
+          "constraints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "applies_to", "value", "note"],
+              "properties": {
+                "kind": { "type": "string", "minLength": 1 },
+                "applies_to": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1 }
+                },
+                "value": { "type": ["integer", "null"] },
+                "note": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Role": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["native", "converted"],
+      "properties": {
+        "native": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "converted": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "scope", "trigger", "memory_growth_factor", "note"],
+            "properties": {
+              "from": { "type": "string", "minLength": 1 },
+              "to": { "type": ["string", "null"] },
+              "scope": { "enum": ["dense", "experts"] },
+              "trigger": { "enum": ["load", "upload"] },
+              "memory_growth_factor": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

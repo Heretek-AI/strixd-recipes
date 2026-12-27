@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "strixd.model-card.v1",
+  "title": "strixd.model-card.v1 Model Capability Card",
+  "description": "Durable capability/match metadata for one model family: artifact match rules (HF repo exact > GGUF/config architecture > filename glob), engines/backends, quant vocabulary, speculative/KV modes, mmproj/draft companions, HF repos and default subdirectory, plus provenance/license/evidence links. Adapted from MBufo model_mapping.json (MIT; see THIRD_PARTY_NOTICES.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "task",
+    "format",
+    "match",
+    "huggingface",
+    "default_subdir",
+    "quant_profile",
+    "quant_formats",
+    "certified_quants",
+    "backends",
+    "recommended_backend",
+    "npu_quants",
+    "speculative",
+    "kv_cache",
+    "mmproj",
+    "draft",
+    "status",
+    "recipe_ids",
+    "provenance",
+    "evidence"
+  ],
+  "properties": {
+    "schema": { "const": "strixd.model-card.v1" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "name": { "type": "string", "minLength": 1 },
+    "params": { "type": "string" },
+    "task": {
+      "description": "Capability task vocabulary folded from MBufo; strixd RecipeTask stays llm|embedding|rerank until multimodal routes land.",
+      "enum": [
+        "chat",
+        "chat_vision",
+        "embedding",
+        "reranking",
+        "asr",
+        "tts",
+        "image_generation",
+        "video_generation",
+        "decide",
+        "ocr"
+      ]
+    },
+    "format": { "enum": ["gguf", "safetensors"] },
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gguf_arch", "config_arch", "filename_patterns"],
+      "properties": {
+        "gguf_arch": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "config_arch": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "filename_patterns": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "pattern": "^[^*?\\[\\]{}]*(\\*[^*?\\[\\]{}]*)*$" }
+        }
+      }
+    },
+    "huggingface": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repo", "repos"],
+      "properties": {
+        "repo": { "type": "string", "pattern": "^[^/\\s]+/[^/\\s]+$" },
+        "repos": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[^/\\s]+/[^/\\s]+$" }
+        },
+        "url": { "type": "string", "pattern": "^https://huggingface\\.co/" }
+      }
+    },
+    "default_subdir": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "Unique sanitized per-model subdirectory under the model store."
+    },
+    "quant_profile": {
+      "description": "Reference into catalog/quant-profiles.json.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "quant_formats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dense_attention", "routed_experts", "recommended"],
+      "properties": {
+        "dense_attention": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "routed_experts": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "recommended": { "type": ["string", "null"] }
+      }
+    },
+    "certified_quants": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "backends": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["gpu_hip", "npu"] }
+    },
+    "recommended_backend": { "enum": ["gpu_hip", "npu"] },
+    "npu_quants": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "recommended_npu_quant": { "type": "string", "minLength": 1 },
+    "npu_spec": { "type": "object" },
+    "speculative": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["mtp", "dflash", "dflash2", "dfly2", "dspark", "fermion-eagle3"] }
+    },
+    "kv_cache": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["f16", "q8", "k8v4", "k4v8", "q4"] }
+    },
+    "mmproj": {
+      "anyOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file"],
+          "properties": {
+            "file": { "type": "string", "minLength": 1 },
+            "source": { "type": "string", "minLength": 1 },
+            "bytes": { "type": "integer", "minimum": 1 },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          }
+        }
+      ]
+    },
+    "draft": {
+      "anyOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "kind"],
+          "properties": {
+            "file": { "type": "string", "minLength": 1 },
+            "kind": { "type": "string", "minLength": 1 },
+            "source": { "type": "string", "minLength": 1 },
+            "bytes": { "type": "integer", "minimum": 1 },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          }
+        }
+      ]
+    },
+    "status": {
+      "enum": [
+        "production",
+        "experimental",
+        "preview",
+        "production_gpu_plus_npu_verified",
+        "native_npu_inprocess",
+        "npu_runtime_verified_no_http",
+        "runtime_verified",
+        "unknown"
+      ]
+    },
+    "native_context": { "type": "integer", "minimum": 1 },
+    "max_context": { "type": "integer", "minimum": 1 },
+    "default_context": { "type": "integer", "minimum": 1 },
+    "features": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "audio": { "type": "boolean" },
+    "sampling_defaults": { "type": "object" },
+    "http_routes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "notes": { "type": "string" },
+    "aliases": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "recipe_ids": {
+      "description": "strixd.recipe.v2 ids linked to this card; every recipe must be linked exactly once.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$"
+      }
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "spdx": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "minLength": 1 },
+        "license_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "gated": { "anyOf": [{ "type": "boolean" }, { "const": "unknown" }] },
+        "requires_acceptance": { "anyOf": [{ "type": "boolean" }, { "const": "unknown" }] },
+        "terms_note": { "type": "string" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "license", "adaptations"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "source_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "license": { "type": "string", "minLength": 1 },
+        "adaptations": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "evidence": {
+      "$ref": "#/$defs/Evidence"
+    }
+  },
+  "$defs": {
+    "Evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "if": {
+        "properties": { "status": { "const": "measured" } },
+        "required": ["status"]
+      },
+      "then": { "required": ["measured_on"] },
+      "properties": {
+        "status": { "enum": ["unmeasured", "estimated", "measured", "vendor"] },
+        "measured_on": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "docs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

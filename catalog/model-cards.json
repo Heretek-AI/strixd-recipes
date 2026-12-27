@@ -1,0 +1,4669 @@
+{
+  "cards": [
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "ROCmFP4_FAST",
+        "MXFP4",
+        "UD-Q4_K_XL",
+        "ROCmFP4"
+      ],
+      "default_subdir": "qwen3.8-flash-next",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+        "repos": [
+          "unsloth/Qwen3.8-Flash-Next-GGUF",
+          "kingjones777/Qwen3.8-Flash-Next-ROCmFP4-STRIX-GGUF",
+          "AtomicChat/Qwen3.8-Flash-Next-GGUF",
+          "turboderp/Qwen3.8-Flash-Next-exl3"
+        ],
+        "url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF"
+      },
+      "id": "qwen3.8-flash-next",
+      "kv_cache": [
+        "q8",
+        "f16",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "license": {
+        "gated": false,
+        "name": "qwen-community-1.0",
+        "requires_acceptance": false,
+        "terms_note": "HF card license: other / qwen-community-1.0",
+        "url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF"
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Qwen3.8-Flash-Next*",
+          "*Flash-Next*"
+        ],
+        "gguf_arch": [
+          "qwen3moe",
+          "qwen3_next"
+        ]
+      },
+      "mmproj": true,
+      "name": "Qwen3.8 Flash-Next",
+      "npu_quants": [],
+      "params": "125B-A6B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "added recipe source repo(s): turboderp/Qwen3.8-Flash-Next-exl3",
+          "license metadata populated from verified Hugging Face API repo metadata (turboderp/Qwen3.8-Flash-Next-exl3)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0",
+          "Q6_K",
+          "ROCmFP4",
+          "ROCmFP4_FAST",
+          "MXFP4",
+          "F16",
+          "BF16",
+          "F32",
+          "Q4_K",
+          "Q5_K",
+          "Q4_0",
+          "Q4_1",
+          "Q5_0",
+          "Q2_K",
+          "Q3_K",
+          "IQ4_XS",
+          "IQ4_NL"
+        ],
+        "recommended": "ROCmFP4-FAST",
+        "routed_experts": [
+          "ROCmFP4_FAST",
+          "MXFP4",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q5_1",
+          "Q8_0",
+          "Q4_0",
+          "Q3_K",
+          "Q2_K"
+        ]
+      },
+      "quant_profile": "flash_next",
+      "recipe_ids": [
+        "crucible-strix-halo/flash-next-exl3-4.05bpw"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "mtp"
+      ],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "Q4_K_XL",
+        "Q8_0"
+      ],
+      "default_subdir": "swift-qwen4-35b-a3b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "ukisai/Swift-Qwen4-35B-A3B-GGUF",
+        "repos": [
+          "ukisai/Swift-Qwen4-35B-A3B-GGUF"
+        ],
+        "url": "https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GGUF"
+      },
+      "id": "swift-qwen4-35b-a3b",
+      "kv_cache": [
+        "q8",
+        "f16",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Swift-Qwen4-35B*"
+        ],
+        "gguf_arch": [
+          "qwen4exp"
+        ]
+      },
+      "mmproj": true,
+      "name": "Swift Qwen4 35B-A3B",
+      "npu_quants": [],
+      "params": "35B-A3B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0",
+          "Q6_K",
+          "ROCmFP4",
+          "ROCmFP4_FAST",
+          "MXFP4",
+          "F16",
+          "BF16",
+          "F32",
+          "Q4_K",
+          "Q5_K",
+          "Q4_0",
+          "Q4_1",
+          "Q5_0",
+          "Q2_K",
+          "Q3_K",
+          "IQ4_XS",
+          "IQ4_NL"
+        ],
+        "recommended": "Q4_K_XL",
+        "routed_experts": [
+          "ROCmFP4_FAST",
+          "MXFP4",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q5_1",
+          "Q8_0",
+          "Q4_0",
+          "Q3_K",
+          "Q2_K",
+          "IQ4_XS"
+        ]
+      },
+      "quant_profile": "flash_next",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "mtp"
+      ],
+      "status": "experimental",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [],
+      "default_subdir": "venus-125b-a6b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "bartowski/Agent-Venus-125BA6B-GGUF",
+        "repos": [
+          "bartowski/Agent-Venus-125BA6B-GGUF",
+          "inclusionAI/Agent-Venus-125BA6B"
+        ],
+        "url": "https://huggingface.co/bartowski/Agent-Venus-125BA6B-GGUF"
+      },
+      "id": "venus-125b-a6b",
+      "kv_cache": [
+        "q8",
+        "f16",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "license": {
+        "gated": "unknown",
+        "name": "qwen-community-1.0",
+        "requires_acceptance": "unknown",
+        "terms_note": "Weights carry the qwen-community-1.0 license (MBufo docs/models/venus-125b-a6b/README.md)."
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Agent-Venus-125B*",
+          "*agent-venus-125b*"
+        ],
+        "gguf_arch": [
+          "qwen4exp"
+        ]
+      },
+      "mmproj": true,
+      "name": "Agent-Venus-125BA6B",
+      "npu_quants": [],
+      "params": "125B-A6B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0",
+          "Q6_K",
+          "ROCmFP4",
+          "ROCmFP4_FAST",
+          "MXFP4",
+          "F16",
+          "BF16",
+          "F32",
+          "Q4_K",
+          "Q5_K",
+          "Q4_0",
+          "Q4_1",
+          "Q5_0",
+          "Q2_K",
+          "Q3_K",
+          "IQ4_XS",
+          "IQ4_NL"
+        ],
+        "recommended": "Q4_K_M",
+        "routed_experts": [
+          "ROCmFP4_FAST",
+          "MXFP4",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q5_1",
+          "Q8_0",
+          "Q4_0",
+          "Q3_K",
+          "Q2_K"
+        ]
+      },
+      "quant_profile": "flash_next",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "mtp"
+      ],
+      "status": "experimental",
+      "task": "chat_vision"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [],
+      "default_subdir": "venus-35b-a3b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "bartowski/Agent-Venus-35BA3B-GGUF",
+        "repos": [
+          "bartowski/Agent-Venus-35BA3B-GGUF",
+          "inclusionAI/Agent-Venus-35BA3B"
+        ],
+        "url": "https://huggingface.co/bartowski/Agent-Venus-35BA3B-GGUF"
+      },
+      "id": "venus-35b-a3b",
+      "kv_cache": [
+        "q8",
+        "f16",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Agent-Venus-35B*",
+          "*agent-venus-35b*"
+        ],
+        "gguf_arch": [
+          "qwen4exp"
+        ]
+      },
+      "mmproj": true,
+      "name": "Agent-Venus-35BA3B",
+      "npu_quants": [],
+      "params": "35B-A3B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0",
+          "Q6_K",
+          "ROCmFP4",
+          "ROCmFP4_FAST",
+          "MXFP4",
+          "F16",
+          "BF16",
+          "F32",
+          "Q4_K",
+          "Q5_K",
+          "Q4_0",
+          "Q4_1",
+          "Q5_0",
+          "Q2_K",
+          "Q3_K",
+          "IQ4_XS",
+          "IQ4_NL"
+        ],
+        "recommended": "Q4_K_M",
+        "routed_experts": [
+          "ROCmFP4_FAST",
+          "MXFP4",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q5_1",
+          "Q8_0",
+          "Q4_0",
+          "Q3_K",
+          "Q2_K",
+          "IQ4_XS"
+        ]
+      },
+      "quant_profile": "flash_next",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "mtp"
+      ],
+      "status": "experimental",
+      "task": "chat_vision"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "MXFP4",
+        "Q4_K_M",
+        "Q8_0"
+      ],
+      "default_subdir": "qwen4-35b-a3b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+        "repos": [
+          "unsloth/Qwen4-35B-A3B-GGUF",
+          "kingjones777/Qwen4-35B-A3B-ROCmFP4-GGUF",
+          "FreedomAISVR/Qwen4-35B-A3B-MTP-MXFP4-MOE-GGUF",
+          "jaedync/qwen4-exl3",
+          "ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw",
+          "gufo-org/Qwen4-35B-A3B-DFlash2-GGUF",
+          "Qwen/Qwen4-35B-A3B",
+          "peasantsmith/Qwen4-35B-A3B-FITQ"
+        ],
+        "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF"
+      },
+      "id": "qwen4-35b-a3b",
+      "kv_cache": [
+        "q8",
+        "f16",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "license": {
+        "gated": false,
+        "name": "apache-2.0",
+        "requires_acceptance": false,
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF"
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Qwen4-35B-A3B*",
+          "*Qwen4-35B*"
+        ],
+        "gguf_arch": [
+          "qwen4exp"
+        ]
+      },
+      "mmproj": true,
+      "name": "Qwen4 35B-A3B",
+      "npu_quants": [],
+      "params": "35B-A3B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "added recipe source repo(s): jaedync/qwen4-exl3",
+          "added recipe source repo(s): ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw",
+          "license metadata populated from verified Hugging Face API repo metadata (ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw)",
+          "added recipe source repo(s): gufo-org/Qwen4-35B-A3B-DFlash2-GGUF",
+          "added recipe source repo(s): Qwen/Qwen4-35B-A3B",
+          "added recipe source repo(s): peasantsmith/Qwen4-35B-A3B-FITQ",
+          "added dflash2 speculative support from MBufo docs/models/qwen4-35b-a3b/README.md and strixd recipe drafter (gufo/qwen4-35b-a3b-dflash2)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0",
+          "Q6_K",
+          "ROCmFP4",
+          "ROCmFP4_FAST",
+          "MXFP4",
+          "F16",
+          "BF16",
+          "F32",
+          "Q4_K",
+          "Q5_K",
+          "Q4_0",
+          "Q4_1",
+          "Q5_0",
+          "Q2_K",
+          "Q3_K",
+          "IQ4_XS",
+          "IQ4_NL"
+        ],
+        "recommended": "UD-Q4_K_M",
+        "routed_experts": [
+          "ROCmFP4_FAST",
+          "MXFP4",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q5_1",
+          "Q8_0",
+          "Q4_0",
+          "Q3_K",
+          "Q2_K",
+          "IQ4_XS"
+        ]
+      },
+      "quant_profile": "qwen4exp",
+      "recipe_ids": [
+        "crucible-strix-halo/qwen4-exl3",
+        "crucible-strix-halo/qwen4-exl3-5.05bpw",
+        "gufo/qwen4-35b-a3b-dflash2",
+        "project-maya/qwen4-35b-a3b",
+        "project-maya/qwen4-fitq-4.0bpw"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "mtp",
+        "dflash2"
+      ],
+      "status": "experimental",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "UD-Q4_K_XL",
+        "ROCmFP4",
+        "ROCmFP4_FAST"
+      ],
+      "default_subdir": "qwen3.8-27b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/Qwen3.8-27B-GGUF",
+        "repos": [
+          "unsloth/Qwen3.8-27B-GGUF",
+          "kingjones777/Qwen3.8-27B-ROCmFP4-STRIX-MTP-GGUF",
+          "z-lab/Qwen3.8-27B-DFlash2-GGUF"
+        ],
+        "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF"
+      },
+      "id": "qwen3.8-27b",
+      "kv_cache": [
+        "q8",
+        "f16",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "license": {
+        "gated": false,
+        "name": "apache-2.0",
+        "requires_acceptance": false,
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF"
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Qwen3.8-27B*"
+        ],
+        "gguf_arch": [
+          "qwen3",
+          "qwen2"
+        ]
+      },
+      "mmproj": true,
+      "name": "Qwen3.8 27B",
+      "npu_quants": [],
+      "params": "27B Dense",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "license metadata populated from verified Hugging Face API repo metadata (unsloth/Qwen3.8-27B-GGUF)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "UD-Q4_K_XL",
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q3_K",
+          "IQ4_NL",
+          "IQ4_XS",
+          "IQ3_S",
+          "ROCmFP4",
+          "ROCmFP4_FAST",
+          "F16",
+          "BF16",
+          "F32"
+        ],
+        "recommended": "UD-Q4_K_XL",
+        "routed_experts": []
+      },
+      "quant_profile": "qwen_27b_qwen35moe",
+      "recipe_ids": [
+        "gufo/qwen3.8-27b"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "dflash2"
+      ],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "Q4_0"
+      ],
+      "default_subdir": "gemma-4-26b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+        "repos": [
+          "unsloth/gemma-4-26B-A4B-it-GGUF"
+        ],
+        "url": "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF"
+      },
+      "id": "gemma-4-26b-a4b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*gemma-4-26b*",
+          "*Gemma-4-26B*"
+        ],
+        "gguf_arch": [
+          "gemma4"
+        ]
+      },
+      "mmproj": {
+        "file": "mmproj-gemma-4-26B-A4B-it-Q8_0.gguf"
+      },
+      "name": "Gemma 4 26B-A4B",
+      "npu_quants": [],
+      "params": "26B-A4B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q4_0",
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "F16",
+          "BF16",
+          "F32"
+        ],
+        "recommended": "Q4_0",
+        "routed_experts": [
+          "Q4_0",
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "F16",
+          "BF16",
+          "F32"
+        ]
+      },
+      "quant_profile": "llama_glimmer_gemma4",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "mtp"
+      ],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "audio": true,
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "Q4_0"
+      ],
+      "default_subdir": "gemma-4-e4b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/gemma-4-E4B-it-GGUF",
+        "repos": [
+          "unsloth/gemma-4-E4B-it-GGUF"
+        ],
+        "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF"
+      },
+      "id": "gemma-4-e4b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*gemma-4-e4b*",
+          "*Gemma-4-E4B*"
+        ],
+        "gguf_arch": [
+          "gemma4"
+        ]
+      },
+      "mmproj": {
+        "file": "mmproj-F16.gguf"
+      },
+      "name": "Gemma 4 E4B",
+      "npu_quants": [],
+      "params": "4B effective",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q4_0",
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "F16",
+          "BF16",
+          "F32"
+        ],
+        "recommended": "Q4_0",
+        "routed_experts": []
+      },
+      "quant_profile": "llama_glimmer_gemma4",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "audio": true,
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "Q4_0"
+      ],
+      "default_subdir": "gemma-4-e2b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/gemma-4-E2B-it-GGUF",
+        "repos": [
+          "unsloth/gemma-4-E2B-it-GGUF"
+        ],
+        "url": "https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF"
+      },
+      "id": "gemma-4-e2b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*gemma-4-e2b*",
+          "*Gemma-4-E2B*"
+        ],
+        "gguf_arch": [
+          "gemma4"
+        ]
+      },
+      "mmproj": {
+        "file": "mmproj-F16.gguf"
+      },
+      "name": "Gemma 4 E2B",
+      "npu_quants": [],
+      "params": "2B effective",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q4_0",
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "F16",
+          "BF16",
+          "F32"
+        ],
+        "recommended": "Q4_0",
+        "routed_experts": []
+      },
+      "quant_profile": "llama_glimmer_gemma4",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "audio": true,
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "Q4_K_M"
+      ],
+      "default_subdir": "gemma-4-12b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/gemma-4-12b-it-GGUF",
+        "repos": [
+          "unsloth/gemma-4-12b-it-GGUF"
+        ],
+        "url": "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF"
+      },
+      "id": "gemma-4-12b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*gemma-4-12b*",
+          "*Gemma-4-12B*"
+        ],
+        "gguf_arch": [
+          "gemma4"
+        ]
+      },
+      "mmproj": {
+        "file": "mmproj-F16.gguf"
+      },
+      "name": "Gemma 4 12B",
+      "npu_quants": [],
+      "params": "12B Dense",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q4_0",
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "F16",
+          "BF16",
+          "F32"
+        ],
+        "recommended": "Q4_K_M",
+        "routed_experts": []
+      },
+      "quant_profile": "llama_glimmer_gemma4",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "mtp"
+      ],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "UD-Q4_K_XL",
+        "ROCmFP4",
+        "ROCmFP4_FAST",
+        "MXFP4"
+      ],
+      "default_subdir": "qwen3.5-35b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/Qwen3.5-35B-A3B-GGUF",
+        "repos": [
+          "unsloth/Qwen3.5-35B-A3B-GGUF"
+        ],
+        "url": "https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF"
+      },
+      "id": "qwen3.5-35b-a3b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Qwen3.5-35B*",
+          "*qwen3.5-35b*"
+        ],
+        "gguf_arch": [
+          "qwen35moe"
+        ]
+      },
+      "mmproj": true,
+      "name": "Qwen3.5-35B-A3B",
+      "npu_quants": [],
+      "params": "35B-A3B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q3_K",
+          "IQ4_NL",
+          "IQ4_XS",
+          "IQ3_S",
+          "ROCmFP4",
+          "ROCmFP4_FAST",
+          "F16",
+          "BF16",
+          "F32"
+        ],
+        "recommended": "UD-Q4_K_XL",
+        "routed_experts": [
+          "Q4_0",
+          "Q4_1",
+          "Q5_0",
+          "Q5_1",
+          "Q8_0",
+          "Q2_K",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "IQ2_XXS",
+          "MXFP4",
+          "ROCmFP4",
+          "ROCmFP4_FAST"
+        ]
+      },
+      "quant_profile": "qwen_27b_qwen35moe",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "UD-Q4_K_XL",
+        "ROCmFP4",
+        "ROCmFP4_FAST",
+        "MXFP4"
+      ],
+      "default_subdir": "qwen3.6-35b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+        "repos": [
+          "unsloth/Qwen3.6-35B-A3B-GGUF"
+        ],
+        "url": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF"
+      },
+      "id": "qwen3.6-35b-a3b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Qwen3.6-35B*",
+          "*qwen3.6-35b*"
+        ],
+        "gguf_arch": [
+          "qwen35moe"
+        ]
+      },
+      "mmproj": false,
+      "name": "Qwen3.6-35B-A3B",
+      "npu_quants": [],
+      "params": "35B-A3B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "UD-Q4_K_XL",
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "ROCmFP4",
+          "ROCmFP4_FAST",
+          "F16",
+          "BF16",
+          "F32"
+        ],
+        "recommended": "UD-Q4_K_XL",
+        "routed_experts": [
+          "UD-Q4_K_XL",
+          "Q4_0",
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "MXFP4",
+          "ROCmFP4",
+          "ROCmFP4_FAST"
+        ]
+      },
+      "quant_profile": "qwen_27b_qwen35moe",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "ROCmFP4"
+      ],
+      "default_subdir": "ornith-1.5-35b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "julianmb/Ornith-1.5-35B-A3B-ROCmFP4-GGUF",
+        "repos": [
+          "julianmb/Ornith-1.5-35B-A3B-ROCmFP4-GGUF"
+        ],
+        "url": "https://huggingface.co/julianmb/Ornith-1.5-35B-A3B-ROCmFP4-GGUF"
+      },
+      "id": "ornith-1.5-35b-a3b",
+      "kv_cache": [
+        "q8",
+        "f16"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Ornith-1.5*",
+          "*ornith-1.5*"
+        ],
+        "gguf_arch": [
+          "qwen35moe"
+        ]
+      },
+      "mmproj": true,
+      "name": "Ornith-1.5-35B-A3B",
+      "npu_quants": [],
+      "params": "35B-A3B MoE + BF16 Vision",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "ROCmFP4",
+          "Q4_K_M",
+          "Q8_0",
+          "BF16"
+        ],
+        "recommended": "ROCmFP4",
+        "routed_experts": [
+          "ROCmFP4",
+          "Q4_K_M",
+          "Q8_0"
+        ]
+      },
+      "quant_profile": "qwen_27b_qwen35moe",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "chat_vision"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "Q4_K_M"
+      ],
+      "default_subdir": "tiel-coder-35b-a3b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "peculiar-ragdoll/Tiel-Coder-35B-A3B-GGUF-MTP",
+        "repos": [
+          "peculiar-ragdoll/Tiel-Coder-35B-A3B-GGUF-MTP",
+          "peculiar-ragdoll/Cyber-Tiel-Coder-35B-A3B-GGUF-MTP"
+        ],
+        "url": "https://huggingface.co/peculiar-ragdoll/Tiel-Coder-35B-A3B-GGUF-MTP"
+      },
+      "id": "tiel-coder-35b-a3b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Tiel-Coder*",
+          "*Cyber-Tiel-Coder*"
+        ],
+        "gguf_arch": [
+          "qwen35moe"
+        ]
+      },
+      "mmproj": false,
+      "name": "Tiel-Coder / Cyber-Tiel-Coder-35B-A3B",
+      "npu_quants": [],
+      "params": "35B-A3B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q3_K",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q8_0"
+        ],
+        "recommended": "Q4_K_M",
+        "routed_experts": [
+          "Q3_K",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q8_0"
+        ]
+      },
+      "quant_profile": "qwen_27b_qwen35moe",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "mtp"
+      ],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "Q4_K_M"
+      ],
+      "default_subdir": "gpt-oss-20b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/gpt-oss-20b-GGUF",
+        "repos": [
+          "unsloth/gpt-oss-20b-GGUF"
+        ],
+        "url": "https://huggingface.co/unsloth/gpt-oss-20b-GGUF"
+      },
+      "id": "gpt-oss-20b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*gpt-oss-20b*",
+          "*GPT-OSS-20B*"
+        ],
+        "gguf_arch": [
+          "gptoss",
+          "gpt_oss"
+        ]
+      },
+      "mmproj": false,
+      "name": "GPT-OSS 20B",
+      "npu_quants": [],
+      "params": "20B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0",
+          "Q5_0",
+          "Q4_K",
+          "F16",
+          "BF16",
+          "F32"
+        ],
+        "recommended": "MXFP4",
+        "routed_experts": [
+          "MXFP4",
+          "Q4_0",
+          "Q8_0",
+          "Q5_1"
+        ]
+      },
+      "quant_profile": "gpt_oss",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "MXFP4"
+      ],
+      "default_subdir": "gpt-oss-120b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/gpt-oss-120b-GGUF",
+        "repos": [
+          "unsloth/gpt-oss-120b-GGUF"
+        ],
+        "url": "https://huggingface.co/unsloth/gpt-oss-120b-GGUF"
+      },
+      "id": "gpt-oss-120b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*gpt-oss-120b*",
+          "*GPT-OSS-120B*"
+        ],
+        "gguf_arch": [
+          "gptoss",
+          "gpt_oss"
+        ]
+      },
+      "mmproj": false,
+      "name": "GPT-OSS 120B",
+      "npu_quants": [],
+      "params": "117B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0",
+          "Q5_0",
+          "Q4_K",
+          "F16",
+          "BF16",
+          "F32"
+        ],
+        "recommended": "MXFP4",
+        "routed_experts": [
+          "MXFP4",
+          "Q4_0",
+          "Q8_0",
+          "Q5_1"
+        ]
+      },
+      "quant_profile": "gpt_oss",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "UD-Q4_K_XL",
+        "UD-Q2_K_XL"
+      ],
+      "default_subdir": "muse-glimmer-30b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/Muse-Glimmer-30B-GGUF",
+        "repos": [
+          "unsloth/Muse-Glimmer-30B-GGUF",
+          "mrsirg97-rgb/osmos-packs"
+        ],
+        "url": "https://huggingface.co/unsloth/Muse-Glimmer-30B-GGUF"
+      },
+      "id": "muse-glimmer-30b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*muse-glimmer-30b*",
+          "*Glimmer*"
+        ],
+        "gguf_arch": [
+          "glimmer"
+        ]
+      },
+      "mmproj": true,
+      "name": "Muse Glimmer 30B",
+      "npu_quants": [],
+      "params": "30B",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "added recipe source repo(s): mrsirg97-rgb/osmos-packs"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16",
+          "F16",
+          "F32",
+          "IQ2_S",
+          "IQ3_S",
+          "IQ3_XXS",
+          "Q2_K",
+          "Q4_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q8_0",
+          "W8A8"
+        ],
+        "recommended": "UD-Q4_K_XL",
+        "routed_experts": []
+      },
+      "quant_profile": "muse_glimmer",
+      "recipe_ids": [
+        "libosmos/muse-glimmer-1.5"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "dflash"
+      ],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "MXFP4_MOE",
+        "UD-Q4_K_XL"
+      ],
+      "default_subdir": "nemochonk-nano",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+        "repos": [
+          "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF"
+        ],
+        "url": "https://huggingface.co/unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF"
+      },
+      "id": "nemochonk-nano-95b-a7b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*NemoChonk*",
+          "*nemochonk*"
+        ],
+        "gguf_arch": [
+          "nemochonk"
+        ]
+      },
+      "mmproj": true,
+      "name": "Mistral 5 Nano 95B-A7B",
+      "npu_quants": [],
+      "params": "95B-A7B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0",
+          "Q4_K",
+          "Q6_K",
+          "F16",
+          "F32"
+        ],
+        "recommended": "MXFP4_MOE",
+        "routed_experts": [
+          "MXFP4",
+          "Q4_K"
+        ]
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [
+        "libosmos/nemochonk-nano-liberated-q1"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "mtp"
+      ],
+      "status": "preview",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "Q8_0"
+      ],
+      "default_subdir": "llama-3.1-8b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "bartowski/Meta-Llama-3.1-8B-Instruct-GGUF",
+        "repos": [
+          "bartowski/Meta-Llama-3.1-8B-Instruct-GGUF",
+          "MaziyarPanahi/Meta-Llama-3.1-8B-Instruct-GGUF"
+        ],
+        "url": "https://huggingface.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF"
+      },
+      "id": "llama-3.1-8b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*llama-3.1-8b*",
+          "*Llama-3.1-8B*"
+        ],
+        "gguf_arch": [
+          "llama"
+        ]
+      },
+      "mmproj": false,
+      "name": "Llama-3.1-8B",
+      "npu_quants": [],
+      "params": "8B Dense",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q4_0",
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "F16",
+          "BF16",
+          "F32"
+        ],
+        "recommended": "Q8_0",
+        "routed_experts": []
+      },
+      "quant_profile": "llama_glimmer_gemma4",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "IQ2_XXS-mix"
+      ],
+      "default_subdir": "deepseek-v4-flash",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "antirez/deepseek-v4-gguf",
+        "repos": [
+          "antirez/deepseek-v4-gguf",
+          "deepseek-ai/DeepSeek-V4-Flash-0731",
+          "tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw"
+        ],
+        "url": "https://huggingface.co/antirez/deepseek-v4-gguf"
+      },
+      "id": "deepseek-v4-flash",
+      "kv_cache": [
+        "f16"
+      ],
+      "license": {
+        "gated": false,
+        "name": "mit",
+        "requires_acceptance": false,
+        "spdx": "MIT",
+        "url": "https://huggingface.co/antirez/deepseek-v4-gguf"
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*deepseek-v4-flash*",
+          "*DeepSeek-V4-Flash*",
+          "*DeepSeek-V4.1-Flash*",
+          "*deepseek-v4.1-flash*"
+        ],
+        "gguf_arch": [
+          "deepseek4",
+          "deepseek2"
+        ]
+      },
+      "mmproj": false,
+      "name": "DeepSeek V4 Flash",
+      "npu_quants": [],
+      "params": "MoE (~81 GiB resident)",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key",
+          "added DeepSeek-V4.1-Flash filename patterns for the strixd-recipes recipe",
+          "added recipe source repo(s): tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw",
+          "license metadata populated from verified Hugging Face API repo metadata (tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "IQ2_XXS",
+          "Q2_K",
+          "Q8_0"
+        ],
+        "recommended": "IQ2_XXS-mix",
+        "routed_experts": [
+          "IQ2_XXS",
+          "Q2_K",
+          "Q8_0"
+        ]
+      },
+      "quant_profile": "deepseek_v4_flash",
+      "recipe_ids": [
+        "crucible-strix-halo/deepseek-v4.1-flash-exl3"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "dspark"
+      ],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "Q4_K_M"
+      ],
+      "default_subdir": "laguna-2.1-xs",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages",
+        "/v1/completions"
+      ],
+      "huggingface": {
+        "repo": "poolside/Laguna-XS-2.1-GGUF",
+        "repos": [
+          "poolside/Laguna-XS-2.1-GGUF",
+          "bartowski/Laguna-XS-2.1-GGUF"
+        ],
+        "url": "https://huggingface.co/poolside/Laguna-XS-2.1-GGUF"
+      },
+      "id": "laguna-xs-2.1",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Laguna-XS-2.1*",
+          "*laguna-xs-2.1*"
+        ],
+        "gguf_arch": [
+          "laguna"
+        ]
+      },
+      "mmproj": false,
+      "name": "Laguna-XS-2.1",
+      "npu_quants": [],
+      "params": "33B-A3B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q8_0",
+          "F16",
+          "BF16",
+          "F32"
+        ],
+        "recommended": "Q4_K_M",
+        "routed_experts": [
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q8_0",
+          "Q4_0",
+          "Q5_1"
+        ]
+      },
+      "quant_profile": "laguna_xs_s_21",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "Q4_K_M"
+      ],
+      "default_subdir": "laguna-2.1-s",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages",
+        "/v1/completions"
+      ],
+      "huggingface": {
+        "repo": "bartowski/Laguna-S-2.1-GGUF",
+        "repos": [
+          "bartowski/Laguna-S-2.1-GGUF",
+          "poolside/Laguna-S-2.1-GGUF"
+        ],
+        "url": "https://huggingface.co/bartowski/Laguna-S-2.1-GGUF"
+      },
+      "id": "laguna-s-2.1",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Laguna-S-2.1*",
+          "*laguna-s-2.1*"
+        ],
+        "gguf_arch": [
+          "laguna"
+        ]
+      },
+      "mmproj": false,
+      "name": "Laguna-S-2.1",
+      "notes": "Official poolside Q4_K_M ships BF16 routed experts in blk.40-47 (non-compliant for Q4_K_M); use bartowski quant (Q4_K/Q6_K throughout, verified header).",
+      "npu_quants": [],
+      "params": "118B-A8B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "F16",
+          "BF16",
+          "F32"
+        ],
+        "recommended": "Q4_K_M",
+        "routed_experts": [
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q8_0",
+          "Q4_0",
+          "Q5_1"
+        ]
+      },
+      "quant_profile": "laguna_xs_s_21",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [],
+      "default_subdir": "lfm3-vl-2b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "LiquidAI/LFM3-VL-2B-GGUF",
+        "repos": [
+          "LiquidAI/LFM3-VL-2B-GGUF"
+        ],
+        "url": "https://huggingface.co/LiquidAI/LFM3-VL-2B-GGUF"
+      },
+      "id": "lfm3-vl-2b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*LFM3-VL-2B*",
+          "*lfm3-vl-2b*"
+        ],
+        "gguf_arch": [
+          "lfm3"
+        ]
+      },
+      "mmproj": {
+        "file": "mmproj-LFM3-VL-2B-BF16.gguf"
+      },
+      "name": "LFM3-VL-2B",
+      "native_context": 128000,
+      "npu_quants": [],
+      "params": "2B hybrid (conv+attention)",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "certified_quants normalized to [] (MBufo mapping omitted the key; not verified absent)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16",
+          "F16",
+          "Q8_0",
+          "Q6_K",
+          "Q5_K_M",
+          "Q4_K_M",
+          "NVFP4",
+          "QAD-Q4_0"
+        ],
+        "recommended": "Q8_0",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "experimental",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [],
+      "default_subdir": "qwen3.5-4b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "huggingface": {
+        "repo": "unsloth/Qwen3.5-4B-GGUF",
+        "repos": [
+          "unsloth/Qwen3.5-4B-GGUF",
+          "Jackrong/Qwen3.5-4B-Claude-4.6-Opus-Reasoning-Distilled-v2-GGUF"
+        ],
+        "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF"
+      },
+      "id": "qwen3.5-4b",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Qwen3.5-4B*"
+        ],
+        "gguf_arch": [
+          "qwen35"
+        ]
+      },
+      "mmproj": {
+        "file": "mmproj-BF16.gguf"
+      },
+      "name": "Qwen3.5-4B",
+      "native_context": 262144,
+      "npu_quants": [],
+      "params": "4B dense hybrid",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "certified_quants normalized to [] (MBufo mapping omitted the key; not verified absent)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16",
+          "Q8_0",
+          "Q6_K",
+          "Q5_K_M",
+          "Q5_K_S",
+          "Q4_K_M",
+          "Q4_K_S",
+          "Q4_1",
+          "Q4_0",
+          "Q3_K_M",
+          "Q3_K_S",
+          "IQ4_XS",
+          "IQ4_NL",
+          "UD-Q4_K_XL",
+          "UD-Q3_K_XL",
+          "UD-Q2_K_XL",
+          "UD-IQ3_XXS",
+          "UD-IQ2_XXS",
+          "UD-IQ2_M"
+        ],
+        "recommended": "Q4_K_M",
+        "routed_experts": []
+      },
+      "quant_profile": "qwen_27b_qwen35moe",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "experimental",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "UD-Q4_K_M"
+      ],
+      "default_subdir": "inkling-2-mini",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages",
+        "/v1/completions"
+      ],
+      "huggingface": {
+        "repo": "unsloth/Inkling-2-Mini-GGUF",
+        "repos": [
+          "unsloth/Inkling-2-Mini-GGUF",
+          "ggml-org/Inkling-2-Mini-GGUF",
+          "AtomicChat/Inkling-2-Mini-GGUF",
+          "peasantsmith/Inkling-2-Mini-Maya-GGUF"
+        ],
+        "url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF"
+      },
+      "id": "inkling-2-mini",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "license": {
+        "gated": false,
+        "name": "apache-2.0",
+        "requires_acceptance": false,
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF"
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Inkling-2-Mini*",
+          "*inkling-2-mini*"
+        ],
+        "gguf_arch": [
+          "inkling2"
+        ]
+      },
+      "mmproj": true,
+      "name": "Inkling-2-Mini",
+      "notes": "thinkingmachines/Inkling-2-Mini-GGUF is gated (HTTP 401 unauthenticated); public mirrors: unsloth (primary), ggml-org, AtomicChat. The h6-lbf16 quant exists only in the gated repo; use UD-Q4_K_M instead. Base safetensors thinkingmachines/Inkling-2-Mini is public.",
+      "npu_quants": [],
+      "params": "128x1.8B MoE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "added recipe source repo(s): peasantsmith/Inkling-2-Mini-Maya-GGUF",
+          "license metadata populated from verified Hugging Face API repo metadata (peasantsmith/Inkling-2-Mini-Maya-GGUF)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "UD-Q4_K_M",
+          "UD-Q4_K_XL",
+          "UD-Q8_K_XL",
+          "UD-Q3_K_XL",
+          "UD-Q2_K_XL",
+          "UD-IQ4_XS",
+          "UD-IQ3_XXS",
+          "UD-IQ2_XXS",
+          "UD-IQ1_S",
+          "UD-IQ1_M",
+          "Q8_0",
+          "BF16"
+        ],
+        "recommended": "UD-Q4_K_M",
+        "routed_experts": [
+          "Q5_K",
+          "Q8_0",
+          "NVFP4"
+        ]
+      },
+      "quant_profile": "inkling2",
+      "recipe_ids": [
+        "project-maya/inkling-2-mini-maya-l"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "fermion-eagle3"
+      ],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [],
+      "default_subdir": "neutrino-2",
+      "draft": {
+        "bytes": 136455910,
+        "file": "neutrino-2-draft.gguf",
+        "kind": "eagle3_v2_nf4_g128_v2",
+        "source": "FermionResearch/Neutrino-2-Draft"
+      },
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/chat/completions",
+        "/v1/messages",
+        "/v1/completions"
+      ],
+      "huggingface": {
+        "repo": "FermionResearch/Neutrino-2",
+        "repos": [
+          "FermionResearch/Neutrino-2"
+        ],
+        "url": "https://huggingface.co/FermionResearch/Neutrino-2"
+      },
+      "id": "neutrino-2",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "license": {
+        "gated": "unknown",
+        "name": "Fermion Community License 1.1",
+        "requires_acceptance": "unknown",
+        "terms_note": "Weights and converted GGUF derivatives must carry the license text and the 'Powered by Neutrino, Fermion Research' attribution (MBufo docs/models/neutrino-2/README.md)."
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*neutrino-2*",
+          "*Neutrino-2*"
+        ],
+        "gguf_arch": [
+          "inkling2"
+        ]
+      },
+      "mmproj": false,
+      "name": "Neutrino-2",
+      "notes": "Fermion Research compressed derivative of Inkling-2-Mini (same network, trellis-coded packed experts, text-only; no vision). GGUF produced by tools/convert/neutrino2_to_gguf.py --mode packed. Weights under Fermion Community License 1.1.",
+      "npu_quants": [],
+      "params": "26.4B looped MoE (128x top-8)",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "profile set to unprofiled: trellis1 packed-expert format is not the standard inkling2 GGUF quant matrix",
+          "explicit mmproj=false because MBufo mapping omitted the key",
+          "certified_quants normalized to [] (MBufo mapping omitted the key; not verified absent)"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0"
+        ],
+        "recommended": "trellis1",
+        "routed_experts": [
+          "trellis1"
+        ]
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "fermion-eagle3"
+      ],
+      "status": "production",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip",
+        "npu"
+      ],
+      "certified_quants": [
+        "Q8_0"
+      ],
+      "default_subdir": "qwen3-embedding-0.6b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/embeddings"
+      ],
+      "huggingface": {
+        "repo": "Qwen/Qwen3-Embedding-0.6B-GGUF",
+        "repos": [
+          "Qwen/Qwen3-Embedding-0.6B-GGUF",
+          "mradermacher/Qwen3-Embedding-0.6B-GGUF"
+        ],
+        "url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF"
+      },
+      "id": "qwen3-embedding-0.6b",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*qwen3-embedding*",
+          "*Qwen3-Embedding*"
+        ],
+        "gguf_arch": [
+          "qwen3"
+        ]
+      },
+      "mmproj": false,
+      "name": "Qwen3-Embedding-0.6B",
+      "npu_quants": [
+        "q8"
+      ],
+      "params": "0.6B",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0",
+          "Q4_K_M",
+          "F16"
+        ],
+        "recommended": "Q8_0",
+        "routed_experts": []
+      },
+      "quant_profile": "qwen_27b_qwen35moe",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "embedding"
+    },
+    {
+      "backends": [
+        "gpu_hip",
+        "npu"
+      ],
+      "certified_quants": [
+        "Q4_K_M"
+      ],
+      "default_subdir": "bge-m3",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/embeddings"
+      ],
+      "huggingface": {
+        "repo": "gpustack/bge-m3-GGUF",
+        "repos": [
+          "gpustack/bge-m3-GGUF",
+          "lm-kit/bge-m3-gguf"
+        ],
+        "url": "https://huggingface.co/gpustack/bge-m3-GGUF"
+      },
+      "id": "bge-m3",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*bge-m3*"
+        ],
+        "gguf_arch": [
+          "bert",
+          "xlm-roberta"
+        ]
+      },
+      "mmproj": false,
+      "name": "bge-m3",
+      "notes": "GGUF (Q4_K_M / Q8_0 / FP16) for GPU & NPU; NPU2 runs BF16 IRON kernels (auto-upcasts Q4/Q8 GGUF at load).",
+      "npu_quants": [
+        "q8"
+      ],
+      "npu_spec": {
+        "runtime": "npu_bge_runtime",
+        "status": "runtime_verified"
+      },
+      "params": "0.6B XLM-R",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q4_K_M",
+          "F16",
+          "BF16",
+          "Q8_0"
+        ],
+        "recommended": "Q4_K_M",
+        "routed_experts": []
+      },
+      "quant_profile": "bge_m3",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production_gpu_plus_npu_verified",
+      "task": "embedding"
+    },
+    {
+      "backends": [
+        "gpu_hip",
+        "npu"
+      ],
+      "certified_quants": [
+        "BF16"
+      ],
+      "default_subdir": "embeddinggemma-2",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/embeddings"
+      ],
+      "huggingface": {
+        "repo": "google/embeddinggemma-2",
+        "repos": [
+          "google/embeddinggemma-2"
+        ],
+        "url": "https://huggingface.co/google/embeddinggemma-2"
+      },
+      "id": "embeddinggemma-2",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*embeddinggemma-2*",
+          "*embeddinggemma2*"
+        ],
+        "gguf_arch": [
+          "embedding_gemma2"
+        ]
+      },
+      "mmproj": false,
+      "name": "EmbeddingGemma 2",
+      "notes": "Download BF16 safetensors & convert via tools/convert/embeddinggemma2_to_gguf.py; NPU quantizes to Q8 (bfp16ebs8) / Q4 (q4nx) at load time.",
+      "npu_quants": [
+        "bf16",
+        "q8",
+        "q4"
+      ],
+      "npu_spec": {
+        "fixed_seq_len": 128,
+        "kernel_dir_bf16": "embgemma2_s128",
+        "kernel_dir_quant": "quant_gemm",
+        "quant_env": {
+          "q4": "MBUFO_NPU_QUANT=q4",
+          "q8": "MBUFO_NPU_QUANT=q8"
+        },
+        "runtime": "npu_embgemma2_runtime",
+        "status": "runtime_verified_24L_e2e"
+      },
+      "params": "~0.3B (24L, H=512, F=2048, out=768)",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16",
+          "q8_bfp16",
+          "q4_q4nx"
+        ],
+        "recommended": "BF16",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [
+        "gufo/embeddinggemma-2"
+      ],
+      "recommended_backend": "npu",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production_gpu_plus_npu_verified",
+      "task": "embedding"
+    },
+    {
+      "backends": [
+        "gpu_hip",
+        "npu"
+      ],
+      "certified_quants": [
+        "Q4_K_M"
+      ],
+      "default_subdir": "bge-reranker-v2-m3",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/reranking"
+      ],
+      "huggingface": {
+        "repo": "gpustack/bge-reranker-v2-m3-GGUF",
+        "repos": [
+          "gpustack/bge-reranker-v2-m3-GGUF",
+          "smarttasks/bge-reranker-v2-m3-GGUF"
+        ],
+        "url": "https://huggingface.co/gpustack/bge-reranker-v2-m3-GGUF"
+      },
+      "id": "bge-reranker-v2-m3",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*bge-reranker*"
+        ],
+        "gguf_arch": [
+          "bert",
+          "xlm-roberta"
+        ]
+      },
+      "mmproj": false,
+      "name": "bge-reranker-v2-m3",
+      "notes": "GGUF (Q4_K_M / Q8_0 / FP16) for GPU & NPU; NPU2 runs BF16 IRON kernels (auto-upcasts Q4/Q8 GGUF at load).",
+      "npu_quants": [
+        "q8"
+      ],
+      "npu_spec": {
+        "runtime": "npu_bge_runtime",
+        "status": "runtime_verified"
+      },
+      "params": "Cross-Encoder",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q4_K_M",
+          "F16",
+          "BF16"
+        ],
+        "recommended": "Q4_K_M",
+        "routed_experts": []
+      },
+      "quant_profile": "bge_m3",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production_gpu_plus_npu_verified",
+      "task": "reranking"
+    },
+    {
+      "backends": [
+        "gpu_hip",
+        "npu"
+      ],
+      "certified_quants": [
+        "Q8_0"
+      ],
+      "default_subdir": "qwen3-reranker-0.6b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/reranking"
+      ],
+      "huggingface": {
+        "repo": "mradermacher/Qwen3-Reranker-0.6B-GGUF",
+        "repos": [
+          "mradermacher/Qwen3-Reranker-0.6B-GGUF",
+          "ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF"
+        ],
+        "url": "https://huggingface.co/mradermacher/Qwen3-Reranker-0.6B-GGUF"
+      },
+      "id": "qwen3-reranker-0.6b",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*qwen3-reranker*",
+          "*Qwen3-Reranker*"
+        ],
+        "gguf_arch": [
+          "qwen3"
+        ]
+      },
+      "mmproj": false,
+      "name": "Qwen3-Reranker-0.6B",
+      "npu_quants": [
+        "q8"
+      ],
+      "params": "Cross-Encoder (0.6B)",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0",
+          "Q4_K_M",
+          "F16"
+        ],
+        "recommended": "Q8_0",
+        "routed_experts": []
+      },
+      "quant_profile": "qwen3_embedding_npu",
+      "recipe_ids": [
+        "gufo/qwen3-reranker-0.6b"
+      ],
+      "recommended_backend": "gpu_hip",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "reranking"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "BF16"
+      ],
+      "default_subdir": "qwen3-asr-1.7b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "/v1/audio/transcriptions"
+      ],
+      "huggingface": {
+        "repo": "Qwen/Qwen3-ASR-1.7B",
+        "repos": [
+          "Qwen/Qwen3-ASR-1.7B"
+        ],
+        "url": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B"
+      },
+      "id": "qwen3-asr-1.7b",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [
+          "Qwen3ASRForConditionalGeneration"
+        ],
+        "filename_patterns": [
+          "*qwen3-asr-1.7b*",
+          "*Qwen3-ASR-1.7B*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "Qwen3-ASR 1.7B",
+      "notes": "Download BF16 safetensors; NPU quantizes weights to Q8 (bfp16ebs8) at load time (no pre-quantized Q4/Q8 HF files needed).",
+      "npu_quants": [
+        "q8"
+      ],
+      "npu_spec": {
+        "kernel_dir_quant": "quant_gemm",
+        "runtime": "npu_quant_models",
+        "status": "runtime_verified"
+      },
+      "params": "1.7B",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16",
+          "q8_bfp16",
+          "q4_q4nx"
+        ],
+        "recommended": "BF16",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production_gpu_plus_npu_verified",
+      "task": "asr"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "BF16"
+      ],
+      "default_subdir": "qwen3-tts-1.7b-base",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "/v1/audio/speech"
+      ],
+      "huggingface": {
+        "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+        "repos": [
+          "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+        ],
+        "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+      },
+      "id": "qwen3-tts-12hz-1.7b",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [
+          "Qwen3TTSForConditionalGeneration"
+        ],
+        "filename_patterns": [
+          "*qwen3-tts-1.7b*",
+          "*Qwen3-TTS-12Hz-1.7B*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "Qwen3-TTS 12Hz 1.7B",
+      "notes": "Download BF16 safetensors; NPU quantizes weights to Q8 (bfp16ebs8) at load time (no pre-quantized Q4/Q8 HF files needed).",
+      "npu_quants": [
+        "q8"
+      ],
+      "npu_spec": {
+        "kernel_dir_quant": "quant_gemm",
+        "runtime": "npu_quant_models",
+        "status": "runtime_verified"
+      },
+      "params": "1.7B",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16",
+          "q8_bfp16",
+          "q4_q4nx"
+        ],
+        "recommended": "BF16",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production_gpu_plus_npu_verified",
+      "task": "tts"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "BF16"
+      ],
+      "default_subdir": "qwen-image-2.1",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "/v1/images/generations",
+        "/v1/images/edits"
+      ],
+      "huggingface": {
+        "repo": "Qwen/Qwen-Image-2.1",
+        "repos": [
+          "Qwen/Qwen-Image-2.1"
+        ],
+        "url": "https://huggingface.co/Qwen/Qwen-Image-2.1"
+      },
+      "id": "qwen-image-2.1",
+      "kv_cache": [],
+      "license": {
+        "gated": "unknown",
+        "name": "Qwen Research License (non-commercial)",
+        "requires_acceptance": "unknown",
+        "terms_note": "Non-commercial Qwen Research License; separate from engine MIT (MBufo docs/models/qwen-image-2.1/README.md)."
+      },
+      "match": {
+        "config_arch": [
+          "QwenImageTransformer2DModel"
+        ],
+        "filename_patterns": [
+          "*qwen-image*",
+          "*Qwen-Image*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "Qwen-Image-2.1",
+      "npu_quants": [],
+      "params": "Diffusion Transformer",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16"
+        ],
+        "recommended": "BF16",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "image_generation"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [
+        "BF16"
+      ],
+      "default_subdir": "minimax-h3",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "/v1/videos/generations"
+      ],
+      "huggingface": {
+        "repo": "MiniMaxAI/MiniMax-H3",
+        "repos": [
+          "MiniMaxAI/MiniMax-H3"
+        ],
+        "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3"
+      },
+      "id": "minimax-h3",
+      "kv_cache": [],
+      "license": {
+        "gated": "unknown",
+        "license_sha256": "59b99642b95ea21630e311198ddbfffbfe05aadba0c2f5d884cbdf4efcc90f44",
+        "name": "MiniMax H3 Community License Agreement",
+        "requires_acceptance": true,
+        "terms_note": "License date 2026-08-02; operator accepts terms; license SHA-256 from MBufo docs/models/minimax-h3/README.md."
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*minimax-h3*",
+          "*MiniMax-H3*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "MiniMax H3 FL2VA",
+      "npu_quants": [],
+      "params": "50-block BF16 Transformer",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16"
+        ],
+        "recommended": "BF16",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "production",
+      "task": "video_generation"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "Q8",
+        "Q4"
+      ],
+      "default_subdir": "d3-nano",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "/v1/systemone"
+      ],
+      "huggingface": {
+        "repo": "vllm-sr/d3-lite",
+        "repos": [
+          "vllm-sr/d3-lite",
+          "vllm-sr/d3-nano",
+          "vllm-sr/d3-mini",
+          "vllm-sr/d3-turbo",
+          "vllm-sr/d3-ultra",
+          "FastFlowLM/D3-Lite-NPU2",
+          "FastFlowLM/D3-Nano-NPU2",
+          "FastFlowLM/D3-Mini-NPU2",
+          "FastFlowLM/D3-Turbo-NPU2",
+          "FastFlowLM/D3-Ultra-NPU2"
+        ],
+        "url": "https://huggingface.co/vllm-sr/d3-lite"
+      },
+      "id": "d3-decide",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*d3-*",
+          "*D3-*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "D3-Lite / Nano / Mini / Turbo / Ultra",
+      "notes": "Native MBufo engine (serve d3 / d3-*-npu sidecar spawns own binary, no FLM). Canonical packages: vllm-sr/d3-{lite,nano,mini,turbo,ultra} safetensors under <models>/d3-<tier>/.",
+      "npu_quants": [],
+      "params": "0.8B / 2B / 4B",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8",
+          "Q4"
+        ],
+        "recommended": "Q8",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "native_npu_inprocess",
+      "task": "decide"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "Q5_0"
+      ],
+      "default_subdir": "whisper-v3-turbo",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "http_routes": [
+        "/v1/audio/transcriptions"
+      ],
+      "huggingface": {
+        "repo": "ggerganov/whisper.cpp",
+        "repos": [
+          "ggerganov/whisper.cpp",
+          "openai/whisper-large-v3-turbo"
+        ],
+        "url": "https://huggingface.co/ggerganov/whisper.cpp/tree/main"
+      },
+      "id": "whisper-v3-turbo",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*whisper-v3-turbo*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "Whisper-V3-Turbo",
+      "notes": "Native MBufo engine (serve whisper / whisper-turbo-npu sidecar spawns own binary, no FLM). Download ggml-large-v3-turbo.bin from ggerganov/whisper.cpp into whisper-v3-turbo/.",
+      "npu_quants": [],
+      "params": "0.8B",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q5_0"
+        ],
+        "recommended": "Q5_0",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "native_npu_inprocess",
+      "task": "asr"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "q4_q4nx"
+      ],
+      "default_subdir": "flux2-klein-4b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [],
+      "huggingface": {
+        "repo": "black-forest-labs/FLUX.2-klein-4B",
+        "repos": [
+          "black-forest-labs/FLUX.2-klein-4B"
+        ],
+        "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B"
+      },
+      "id": "flux2-klein-4b",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*flux2-klein-4b*",
+          "*FLUX.2-klein-4B*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "FLUX.2-klein-4B",
+      "notes": "Download BF16 safetensors; NPU quantizes weights to Q8 (bfp16ebs8) at load time (no pre-quantized Q4/Q8 HF files needed).",
+      "npu_quants": [
+        "q8"
+      ],
+      "npu_spec": {
+        "kernel_dir_quant": "quant_gemm",
+        "runtime": "npu_quant_models",
+        "status": "runtime_verified",
+        "steps": 4
+      },
+      "params": "4B DiT + Qwen3-4B TE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16",
+          "q8_bfp16",
+          "q4_q4nx"
+        ],
+        "recommended": "q4_q4nx",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "npu_runtime_verified_no_http",
+      "task": "image_generation"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "q4_q4nx"
+      ],
+      "default_subdir": "z-image-turbo",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [],
+      "huggingface": {
+        "repo": "Tongyi-MAI/Z-Image-Turbo",
+        "repos": [
+          "Tongyi-MAI/Z-Image-Turbo"
+        ],
+        "url": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo"
+      },
+      "id": "z-image-turbo",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*z-image-turbo*",
+          "*Z-Image-Turbo*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "Z-Image-Turbo",
+      "notes": "Download BF16 safetensors; NPU quantizes weights to Q8 (bfp16ebs8) at load time (no pre-quantized Q4/Q8 HF files needed).",
+      "npu_quants": [
+        "q8"
+      ],
+      "npu_spec": {
+        "kernel_dir_quant": "quant_gemm",
+        "runtime": "npu_quant_models",
+        "status": "runtime_verified",
+        "steps": 8
+      },
+      "params": "Single-Stream DiT 30L + Qwen3-4B TE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16",
+          "q8_bfp16",
+          "q4_q4nx"
+        ],
+        "recommended": "q4_q4nx",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "npu_runtime_verified_no_http",
+      "task": "image_generation"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "q8_bfp16"
+      ],
+      "default_subdir": "qwen3.5-2b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "POST /v1/vision"
+      ],
+      "huggingface": {
+        "repo": "Qwen/Qwen3.5-2B",
+        "repos": [
+          "Qwen/Qwen3.5-2B"
+        ],
+        "url": "https://huggingface.co/Qwen/Qwen3.5-2B"
+      },
+      "id": "qwen3.5-2b-npu",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*qwen3.5-2b-npu*",
+          "*qwen3.5-2b*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "Qwen3.5-2B (ViT + hybrid GDN LM, NPU)",
+      "npu_quants": [
+        "q8"
+      ],
+      "npu_spec": {
+        "kernel_dir_quant": "quant_gemm",
+        "note": "Vision tower BF16 on disk; LM quantized to kQ8Bfp16 (bfp16ebs8) at load. See src/cli/serve/npu_vision_service.cpp BuildSpecs().",
+        "runtime": "npu_vision_service kQwen35 (hidden=2048, layers=24)",
+        "status": "runtime_verified"
+      },
+      "params": "2B hybrid",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key",
+          "huggingface.repos normalized to [repo]"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16 (safetensors on disk)",
+          "q8_bfp16 (NPU load-time quant)"
+        ],
+        "recommended": "q8_bfp16",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "runtime_verified",
+      "task": "chat_vision"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "q8_bfp16"
+      ],
+      "default_subdir": "qwen3.5-4b-npu",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "POST /v1/vision"
+      ],
+      "huggingface": {
+        "repo": "Qwen/Qwen3.5-4B",
+        "repos": [
+          "Qwen/Qwen3.5-4B"
+        ],
+        "url": "https://huggingface.co/Qwen/Qwen3.5-4B"
+      },
+      "id": "qwen3.5-4b-npu",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*qwen3.5-4b-npu*",
+          "*qwen3.5-4b*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "Qwen3.5-4B (ViT + hybrid GDN LM, NPU)",
+      "npu_quants": [
+        "q8"
+      ],
+      "npu_spec": {
+        "kernel_dir_quant": "quant_gemm",
+        "note": "Vision tower BF16 on disk; LM quantized to kQ8Bfp16 (bfp16ebs8) at load. See src/cli/serve/npu_vision_service.cpp BuildSpecs().",
+        "runtime": "npu_vision_service kQwen35 (hidden=2560, layers=32)",
+        "status": "runtime_verified"
+      },
+      "params": "4B hybrid",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key",
+          "huggingface.repos normalized to [repo]",
+          "default_subdir changed from duplicate 'qwen3.5-4b' to unique 'qwen3.5-4b-npu'"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16 (safetensors on disk)",
+          "q8_bfp16 (NPU load-time quant)"
+        ],
+        "recommended": "q8_bfp16",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "runtime_verified",
+      "task": "chat_vision"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "q8_bfp16"
+      ],
+      "default_subdir": "qwen3.5-4b-distilled-lm",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "POST /v1/vision"
+      ],
+      "huggingface": {
+        "repo": "Qwen/Qwen3.5-4B",
+        "repos": [
+          "Qwen/Qwen3.5-4B"
+        ],
+        "url": "https://huggingface.co/Qwen/Qwen3.5-4B"
+      },
+      "id": "qwen3.5-4b-opus-distilled-npu",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*qwen3.5-4b-opus-distilled-npu*",
+          "*qwen3.5-4b-distilled-lm*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "Qwen3.5-4B Opus-Distilled v2 (ViT + hybrid GDN LM, NPU)",
+      "npu_quants": [
+        "q8"
+      ],
+      "npu_spec": {
+        "kernel_dir_quant": "quant_gemm",
+        "runtime": "npu_vision_service kQwen35 (hidden=2560, layers=32); base Qwen/Qwen3.5-4B, vision tower unchanged, LM distilled v2",
+        "status": "runtime_verified"
+      },
+      "params": "4B hybrid",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key",
+          "huggingface.repos normalized to [repo]"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16 (safetensors on disk)",
+          "q8_bfp16 (NPU load-time quant)"
+        ],
+        "recommended": "q8_bfp16",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "runtime_verified",
+      "task": "chat_vision"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "q8_bfp16"
+      ],
+      "default_subdir": "qwen3-vl-2b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "POST /v1/vision"
+      ],
+      "huggingface": {
+        "repo": "Qwen/Qwen3-VL-2B-Instruct",
+        "repos": [
+          "Qwen/Qwen3-VL-2B-Instruct"
+        ],
+        "url": "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct"
+      },
+      "id": "qwen3-vl-2b-npu",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*qwen3-vl-2b-npu*",
+          "*qwen3-vl-2b*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "Qwen3-VL-2B (ViT+DeepStack + Qwen3 NPU)",
+      "npu_quants": [
+        "q8"
+      ],
+      "npu_spec": {
+        "kernel_dir_quant": "quant_gemm",
+        "note": "448px ViT + DeepStack + M-RoPE; LM kQ8Bfp16 at load. See src/cli/serve/npu_vision_service.cpp BuildSpecs().",
+        "runtime": "npu_vision_service kQwen3Vl (graph qwen3vl_2b, cfg.mode=kQ8Bfp16)",
+        "status": "runtime_verified"
+      },
+      "params": "ViT + 2B LM",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key",
+          "huggingface.repos normalized to [repo]"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16 (safetensors on disk)",
+          "q8_bfp16 (NPU load-time quant)"
+        ],
+        "recommended": "q8_bfp16",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "runtime_verified",
+      "task": "chat_vision"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "q8_bfp16"
+      ],
+      "default_subdir": "internvl2_5-1b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "POST /v1/vision"
+      ],
+      "huggingface": {
+        "repo": "OpenGVLab/InternVL2_5-1B",
+        "repos": [
+          "OpenGVLab/InternVL2_5-1B"
+        ],
+        "url": "https://huggingface.co/OpenGVLab/InternVL2_5-1B"
+      },
+      "id": "internvl2.5-1b-npu",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*internvl2.5-1b-npu*",
+          "*internvl2_5-1b*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "InternVL2.5-1B (InternViT + Qwen2.5 NPU)",
+      "npu_quants": [
+        "q8"
+      ],
+      "npu_spec": {
+        "kernel_dir_quant": "quant_gemm",
+        "note": "448px ViT + Qwen2.5-0.5B; LM kQ8Bfp16 at load (qkv_bias=true). See src/cli/serve/npu_vision_service.cpp BuildSpecs().",
+        "runtime": "npu_vision_service kInternVl (graph internvl_1b, cfg.mode=kQ8Bfp16)",
+        "status": "runtime_verified"
+      },
+      "params": "0.3B ViT + 0.5B LM",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key",
+          "huggingface.repos normalized to [repo]"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16 (safetensors on disk)",
+          "q8_bfp16 (NPU load-time quant)"
+        ],
+        "recommended": "q8_bfp16",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "recommended_npu_quant": "q8",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "runtime_verified",
+      "task": "chat_vision"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "q4_q4nx"
+      ],
+      "default_subdir": "got-ocr2-hf",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "POST /v1/ocr"
+      ],
+      "huggingface": {
+        "repo": "stepfun-ai/GOT-OCR2_0",
+        "repos": [
+          "stepfun-ai/GOT-OCR2_0"
+        ],
+        "url": "https://huggingface.co/stepfun-ai/GOT-OCR2_0"
+      },
+      "id": "got-ocr2-npu",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*got-ocr2-npu*",
+          "*got-ocr2-hf*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "GOT-OCR2 (1024px SAM + Qwen2 NPU)",
+      "npu_quants": [
+        "q4"
+      ],
+      "npu_spec": {
+        "kernel_dir_quant": "quant_gemm",
+        "note": "1024px SAM ViTDet + Qwen2 decoder; LM kQ4Q4nx at load. See src/cli/serve/npu_vision_service.cpp BuildSpecs().",
+        "runtime": "npu_vision_service kGotOcr (graph got_1024, cfg.mode=kQ4Q4nx)",
+        "status": "runtime_verified"
+      },
+      "params": "SAM ViT + 0.5B LM",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key",
+          "huggingface.repos normalized to [repo]"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16 (safetensors on disk)",
+          "q4_q4nx (NPU load-time quant)"
+        ],
+        "recommended": "q4_q4nx",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "recommended_npu_quant": "q4",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "runtime_verified",
+      "task": "ocr"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "FP32"
+      ],
+      "default_subdir": "ppocrv5_server_det",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "POST /v1/ocr"
+      ],
+      "huggingface": {
+        "repo": "PaddlePaddle/PP-OCRv5_server_det",
+        "repos": [
+          "PaddlePaddle/PP-OCRv5_server_det"
+        ],
+        "url": "https://huggingface.co/PaddlePaddle/PP-OCRv5_server_det"
+      },
+      "id": "ppocrv5-npu",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*ppocrv5-npu*",
+          "*ppocrv5_server_det*",
+          "*ppocrv5_server_rec*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "PP-OCRv5 (Det + Rec, NPU+CPU)",
+      "npu_quants": [],
+      "npu_spec": {
+        "note": "Paddle graph runner; no Q8/Q4 weight quant (host FP32 conv/matmul). See src/cli/serve/npu_vision_service.cpp BuildSpecs() + src/core/compute/npu/engine/npu_ppocr.cpp.",
+        "runtime": "npu_ppocr / npu_paddle_graph (host conv/matmul, NPU attn)",
+        "status": "runtime_verified"
+      },
+      "params": "det + rec",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key",
+          "huggingface.repos normalized to [repo]"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "FP32 (Paddle graph on disk)",
+          "NPU graph attn >=600 tokens"
+        ],
+        "recommended": "FP32 + NPU graph",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "runtime_verified",
+      "task": "ocr"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "FP32/BF16"
+      ],
+      "default_subdir": "siglip-base",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "POST /v1/embeddings"
+      ],
+      "huggingface": {
+        "repo": "google/siglip-base-patch16-224",
+        "repos": [
+          "google/siglip-base-patch16-224"
+        ],
+        "url": "https://huggingface.co/google/siglip-base-patch16-224"
+      },
+      "id": "siglip-base-npu",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*siglip-base-npu*",
+          "*siglip_base_real*",
+          "*siglip-base*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "SigLIP-Base-224 (NPU Image Embedding)",
+      "npu_quants": [],
+      "npu_spec": {
+        "note": "768-dim output, /v1/embeddings. See src/cli/serve/npu_vision_service.cpp BuildSpecs().",
+        "runtime": "npu_paddle_graph SigLIP (graph siglip_base_real, 224px)",
+        "status": "runtime_verified"
+      },
+      "params": "Vision tower (768-dim)",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key",
+          "huggingface.repos normalized to [repo]"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "FP32/BF16 (safetensors on disk + Paddle graph)",
+          "NPU flash attn"
+        ],
+        "recommended": "NPU flash attn",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "runtime_verified",
+      "task": "embedding"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "FP32/BF16"
+      ],
+      "default_subdir": "siglip-so400m",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "POST /v1/embeddings"
+      ],
+      "huggingface": {
+        "repo": "google/siglip-so400m-patch14-384",
+        "repos": [
+          "google/siglip-so400m-patch14-384"
+        ],
+        "url": "https://huggingface.co/google/siglip-so400m-patch14-384"
+      },
+      "id": "siglip-so400m-npu",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*siglip-so400m-npu*",
+          "*siglip_so400m_real*",
+          "*siglip-so400m*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "SigLIP-SO400M-384 (NPU Image Embedding)",
+      "npu_quants": [],
+      "npu_spec": {
+        "note": "1152-dim output, /v1/embeddings. See src/cli/serve/npu_vision_service.cpp BuildSpecs().",
+        "runtime": "npu_paddle_graph SigLIP (graph siglip_so400m_real, 384px)",
+        "status": "runtime_verified"
+      },
+      "params": "Vision tower (1152-dim)",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key",
+          "huggingface.repos normalized to [repo]"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "FP32/BF16 (safetensors on disk + Paddle graph)",
+          "NPU flash attn"
+        ],
+        "recommended": "NPU flash attn",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "runtime_verified",
+      "task": "embedding"
+    },
+    {
+      "backends": [
+        "npu"
+      ],
+      "certified_quants": [
+        "q8_bfp16",
+        "q4_q4nx"
+      ],
+      "default_subdir": "moss-image-sft",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "format": "safetensors",
+      "http_routes": [
+        "POST /v1/images/generations",
+        "POST /v1/images/jobs"
+      ],
+      "huggingface": {
+        "repo": "OpenMOSS/MOSS-Image-SFT",
+        "repos": [
+          "OpenMOSS/MOSS-Image-SFT"
+        ],
+        "url": "https://huggingface.co/OpenMOSS/MOSS-Image-SFT"
+      },
+      "id": "moss-image-sft-npu",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*moss-image-sft-npu*",
+          "*moss-image-sft*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "MOSS-Image-SFT (XDNA2 NPU, in-process)",
+      "npu_quants": [
+        "q8",
+        "q4"
+      ],
+      "npu_spec": {
+        "kernel_dir_quant": "quant_gemm",
+        "note": "Default kQ4Q4nx; MBUFO_MOSS_QUANT=q8 switches TE+DiT to kQ8Bfp16. 42-layer DiT + Qwen3.5 TE + FLUX.2 VAE (32ch). See src/cli/serve/npu_image_backend.cpp MossNpuBackend::Create().",
+        "runtime": "npu_quant_models (MossNpuBackend)",
+        "status": "runtime_verified"
+      },
+      "params": "42L DiT + Qwen3.5 TE",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "explicit mmproj=false because MBufo mapping omitted the key",
+          "huggingface.repos normalized to [repo]"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "BF16 (safetensors on disk)",
+          "q4_q4nx (NPU load-time quant, default)",
+          "q8_bfp16 (MBUFO_MOSS_QUANT=q8)"
+        ],
+        "recommended": "q4_q4nx",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "npu",
+      "recommended_npu_quant": "q4",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "runtime_verified",
+      "task": "image_generation"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [],
+      "default_context": 131072,
+      "default_subdir": "hy4-flash",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "MBufo capability metadata only; no strixd-recipes measurement recorded.",
+        "status": "unmeasured"
+      },
+      "features": [
+        "chat",
+        "tools",
+        "thinking",
+        "preserved_thinking_with_tools",
+        "vision"
+      ],
+      "format": "gguf",
+      "huggingface": {
+        "repo": "AngelSlim/Hy4-flash-GGUF",
+        "repos": [
+          "AngelSlim/Hy4-flash-GGUF",
+          "tencent/Hy4-flash",
+          "AngelSlim/Hy4.1-flash-GGUF"
+        ],
+        "url": "https://huggingface.co/AngelSlim/Hy4-flash-GGUF"
+      },
+      "id": "hy4-flash",
+      "kv_cache": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Hy4-flash*",
+          "*Hy4.1-flash*",
+          "*hy4-flash*"
+        ],
+        "gguf_arch": [
+          "hy4flash",
+          "hy_v4_flash"
+        ]
+      },
+      "max_context": 1048576,
+      "mmproj": true,
+      "name": "Hy4-Flash",
+      "notes": "Repaired incomplete MBufo entry: supported_backends/recommended_backend from GPU catalog table, speculative from capabilities.mtp/dfly2, mmproj from +mmproj table, status explicit unknown, routed_experts/recommended defaults.",
+      "npu_quants": [],
+      "params": "220B-A12B LatentMoE + Engram",
+      "provenance": {
+        "adaptations": [
+          "normalized to strixd.model-card.v1 (explicit lists/bools/status/recipe_ids/evidence; absent fields made explicit)",
+          "filled missing supported_backends/recommended_backend/status/certified_quants/routed_experts/recommended/mmproj/speculative; normalized capabilities into features/context/speculative; sampling_defaults preserved",
+          "folded quant_formats.kv_modes into top-level kv_cache"
+        ],
+        "license": "MIT",
+        "source": "mbufo/model_mapping.json",
+        "source_commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q4_K_M_MTP_Q8_0",
+          "Q4_K_M",
+          "Q3_K",
+          "IQ2_AH",
+          "Q8_0",
+          "BF16"
+        ],
+        "recommended": null,
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [],
+      "recommended_backend": "gpu_hip",
+      "sampling_defaults": {
+        "temperature": 0.9,
+        "top_k": -1,
+        "top_p": 1.0
+      },
+      "schema": "strixd.model-card.v1",
+      "speculative": [
+        "mtp",
+        "dfly2"
+      ],
+      "status": "unknown",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [],
+      "default_subdir": "gufo-default-chat",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "Added from verified strixd-recipes recipe/HF metadata; no benchmark evidence recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "huggingface": {
+        "repo": "gufo-org/default-chat",
+        "repos": [
+          "gufo-org/default-chat"
+        ],
+        "url": "https://huggingface.co/gufo-org/default-chat"
+      },
+      "id": "gufo-default-chat",
+      "kv_cache": [],
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*default-chat*",
+          "*Gufo*default*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "Gufo Ryzen AI Default Chat",
+      "notes": "Gufo Ryzen AI default chat recipe source. Hugging Face API returned HTTP 401 Unauthorized on 2026-12-27, so architecture/quant metadata is not verified here.",
+      "npu_quants": [],
+      "provenance": {
+        "adaptations": [
+          "added for strixd-recipes recipe coverage"
+        ],
+        "license": "not-specified",
+        "source": "strixd-recipes"
+      },
+      "quant_formats": {
+        "dense_attention": [],
+        "recommended": null,
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [
+        "gufo/default-chat"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "unknown",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [],
+      "default_subdir": "osmos15b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "Added from verified strixd-recipes recipe/HF metadata; no benchmark evidence recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "huggingface": {
+        "repo": "mrsirg97-rgb/osmos15b",
+        "repos": [
+          "mrsirg97-rgb/osmos15b"
+        ],
+        "url": "https://huggingface.co/mrsirg97-rgb/osmos15b"
+      },
+      "id": "osmos15b",
+      "kv_cache": [],
+      "license": {
+        "gated": false,
+        "name": "apache-2.0",
+        "requires_acceptance": false,
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/mrsirg97-rgb/osmos15b"
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*osmos15b*",
+          "*Osmos15B*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "osmos15b",
+      "notes": "Added for strixd-recipes libosmos/osmos15b-q8_0; versioned HF repo metadata verified 2026-12-27.",
+      "npu_quants": [],
+      "provenance": {
+        "adaptations": [
+          "added for strixd-recipes recipe coverage"
+        ],
+        "license": "not-specified",
+        "source": "strixd-recipes"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0"
+        ],
+        "recommended": "Q8_0",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [
+        "libosmos/osmos15b-q8_0"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "unknown",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [],
+      "default_subdir": "osmos35b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "Added from verified strixd-recipes recipe/HF metadata; no benchmark evidence recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "huggingface": {
+        "repo": "mrsirg97-rgb/osmos35b-GGUF",
+        "repos": [
+          "mrsirg97-rgb/osmos35b-GGUF"
+        ],
+        "url": "https://huggingface.co/mrsirg97-rgb/osmos35b-GGUF"
+      },
+      "id": "osmos35b",
+      "kv_cache": [],
+      "license": {
+        "gated": false,
+        "name": "apache-2.0",
+        "requires_acceptance": false,
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/mrsirg97-rgb/osmos35b-GGUF"
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*osmos35b*",
+          "*Osmos35B*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": false,
+      "name": "osmos35b Q2_0 QAT",
+      "notes": "Added for strixd-recipes libosmos/osmos35b-qat{,-bf16}; HF repo metadata verified 2026-12-27.",
+      "npu_quants": [],
+      "provenance": {
+        "adaptations": [
+          "added for strixd-recipes recipe coverage"
+        ],
+        "license": "not-specified",
+        "source": "strixd-recipes"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0",
+          "BF16"
+        ],
+        "recommended": "Q8_0",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [
+        "libosmos/osmos35b-qat",
+        "libosmos/osmos35b-qat-bf16"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "unknown",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [],
+      "default_subdir": "qwen2.5-14b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "Added from verified strixd-recipes recipe/HF metadata; no benchmark evidence recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "huggingface": {
+        "repo": "Qwen/Qwen2.5-14B-Instruct-GGUF",
+        "repos": [
+          "Qwen/Qwen2.5-14B-Instruct-GGUF"
+        ],
+        "url": "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF"
+      },
+      "id": "qwen2.5-14b",
+      "kv_cache": [],
+      "license": {
+        "gated": false,
+        "name": "apache-2.0",
+        "requires_acceptance": false,
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF"
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*qwen2.5-14b*",
+          "*Qwen2.5-14B*"
+        ],
+        "gguf_arch": [
+          "qwen2"
+        ]
+      },
+      "mmproj": false,
+      "name": "Qwen2.5-14B-Instruct",
+      "notes": "Added for strixd-recipes llama-cpp Qwen2.5-14B recipes; repo metadata verified 2026-12-27; no engine-specific quant profile captured (unprofiled).",
+      "npu_quants": [],
+      "provenance": {
+        "adaptations": [
+          "added for strixd-recipes recipe coverage"
+        ],
+        "license": "not-specified",
+        "source": "strixd-recipes"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q8_0"
+        ],
+        "recommended": "Q8_0",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [
+        "llama-cpp/qwen-gguf-baseline",
+        "llama-cpp/qwen2.5-14b-q8-0"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "unknown",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [],
+      "default_subdir": "qwen2.5-32b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "Added from verified strixd-recipes recipe/HF metadata; no benchmark evidence recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "huggingface": {
+        "repo": "Qwen/Qwen2.5-32B-Instruct-GGUF",
+        "repos": [
+          "Qwen/Qwen2.5-32B-Instruct-GGUF"
+        ],
+        "url": "https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-GGUF"
+      },
+      "id": "qwen2.5-32b",
+      "kv_cache": [],
+      "license": {
+        "gated": false,
+        "name": "apache-2.0",
+        "requires_acceptance": false,
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-GGUF"
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*qwen2.5-32b*",
+          "*Qwen2.5-32B*"
+        ],
+        "gguf_arch": [
+          "qwen2"
+        ]
+      },
+      "mmproj": false,
+      "name": "Qwen2.5-32B-Instruct",
+      "notes": "Added for strixd-recipes llama-cpp/qwen2.5-32b-q4-k-m; repo metadata verified 2026-12-27; no engine-specific quant profile captured (unprofiled).",
+      "npu_quants": [],
+      "provenance": {
+        "adaptations": [
+          "added for strixd-recipes recipe coverage"
+        ],
+        "license": "not-specified",
+        "source": "strixd-recipes"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q4_K"
+        ],
+        "recommended": "Q4_K_M",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [
+        "llama-cpp/qwen2.5-32b-q4-k-m"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "unknown",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [],
+      "default_subdir": "qwen3-32b",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "Added from verified strixd-recipes recipe/HF metadata; no benchmark evidence recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "huggingface": {
+        "repo": "Qwen/Qwen3-32B-GGUF",
+        "repos": [
+          "Qwen/Qwen3-32B-GGUF"
+        ],
+        "url": "https://huggingface.co/Qwen/Qwen3-32B-GGUF"
+      },
+      "id": "qwen3-32b",
+      "kv_cache": [],
+      "license": {
+        "gated": false,
+        "name": "apache-2.0",
+        "requires_acceptance": false,
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Qwen/Qwen3-32B-GGUF"
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Qwen3-32B*",
+          "*qwen3-32b*"
+        ],
+        "gguf_arch": [
+          "qwen3"
+        ]
+      },
+      "mmproj": false,
+      "name": "Qwen3-32B",
+      "notes": "Added for strixd-recipes llama-cpp/qwen3-32b-q4-k-m; repo metadata verified 2026-12-27; no engine-specific quant profile captured (unprofiled).",
+      "npu_quants": [],
+      "provenance": {
+        "adaptations": [
+          "added for strixd-recipes recipe coverage"
+        ],
+        "license": "not-specified",
+        "source": "strixd-recipes"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "Q4_K"
+        ],
+        "recommended": "Q4_K_M",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [
+        "llama-cpp/qwen3-32b-q4-k-m"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "unknown",
+      "task": "chat"
+    },
+    {
+      "backends": [
+        "gpu_hip"
+      ],
+      "certified_quants": [],
+      "default_subdir": "ling-3.2-air",
+      "draft": false,
+      "evidence": {
+        "docs": [],
+        "notes": "Added from verified strixd-recipes recipe/HF metadata; no benchmark evidence recorded.",
+        "status": "unmeasured"
+      },
+      "format": "gguf",
+      "huggingface": {
+        "repo": "peasantsmith/Ling-3.2-air-Maya-GGUF",
+        "repos": [
+          "peasantsmith/Ling-3.2-air-Maya-GGUF"
+        ],
+        "url": "https://huggingface.co/peasantsmith/Ling-3.2-air-Maya-GGUF"
+      },
+      "id": "ling-3.2-air",
+      "kv_cache": [],
+      "license": {
+        "gated": false,
+        "name": "mit",
+        "requires_acceptance": false,
+        "spdx": "MIT",
+        "url": "https://huggingface.co/peasantsmith/Ling-3.2-air-Maya-GGUF"
+      },
+      "match": {
+        "config_arch": [],
+        "filename_patterns": [
+          "*Ling-3.2-air*",
+          "*ling-3.2-air*"
+        ],
+        "gguf_arch": []
+      },
+      "mmproj": {
+        "bytes": 869332480,
+        "file": "Ling-3.2-air-mmproj-BF16.gguf",
+        "sha256": "4a6c6063070714617b62093baba9dfb040e4bee1f9019be6c81b6a16880117bb",
+        "source": "peasantsmith/Ling-3.2-air-Maya-GGUF"
+      },
+      "name": "Ling-3.2-air Maya-S",
+      "notes": "Added for strixd-recipes project-maya/ling-3.2-air-maya-s; recipe includes the verified mmproj companion; repo license MIT verified 2026-12-27; no engine-specific quant profile captured (unprofiled).",
+      "npu_quants": [],
+      "provenance": {
+        "adaptations": [
+          "added for strixd-recipes recipe coverage",
+          "mmproj companion metadata populated from recipe bound artifact + verified Hugging Face API repo metadata (peasantsmith/Ling-3.2-air-Maya-GGUF)"
+        ],
+        "license": "not-specified",
+        "source": "strixd-recipes"
+      },
+      "quant_formats": {
+        "dense_attention": [
+          "IQ2_XXS"
+        ],
+        "recommended": "IQ2_XXS",
+        "routed_experts": []
+      },
+      "quant_profile": "unprofiled",
+      "recipe_ids": [
+        "project-maya/ling-3.2-air-maya-s"
+      ],
+      "recommended_backend": "gpu_hip",
+      "schema": "strixd.model-card.v1",
+      "speculative": [],
+      "status": "unknown",
+      "task": "chat"
+    }
+  ],
+  "counts": {
+    "cards": 57,
+    "cards_with_recipes": 16,
+    "mbufo_derived_cards": 50,
+    "strixd_extra_cards": 7
+  },
+  "schema": "strixd.model-card-catalog.v1",
+  "source": {
+    "commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b",
+    "license": "MIT (MBufo-derived cards); see THIRD_PARTY_NOTICES.md",
+    "reference": "MBufo model_mapping.json (adapted) + strixd-recipes recipe sources"
+  }
+}
