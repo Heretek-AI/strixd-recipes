@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "strixd.artifact-manifest.v1",
+  "title": "strixd.artifact-manifest.v1 Revision-Pinned Multi-File Model Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "repository",
+    "revision",
+    "license",
+    "files",
+    "file_count",
+    "total_file_bytes",
+    "unsupported"
+  ],
+  "properties": {
+    "schema": { "const": "strixd.artifact-manifest.v1" },
+    "repository": { "type": "string", "pattern": "^[^/\\s]+/[^/\\s]+$" },
+    "revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "spdx": { "type": "string" },
+        "url": { "type": "string" },
+        "file": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "gated": { "anyOf": [{ "type": "boolean" }, { "const": "unknown" }] },
+        "requires_acceptance": { "anyOf": [{ "type": "boolean" }, { "const": "unknown" }] },
+        "note": { "type": "string" }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "size", "sha256"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(/|$))[^\\\\]+$"
+          },
+          "size": { "type": "integer", "minimum": 0 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "lfs": { "type": "boolean" },
+          "upstream_blob": { "type": "string" }
+        }
+      }
+    },
+    "file_count": { "type": "integer", "minimum": 1 },
+    "total_file_bytes": { "type": "integer", "minimum": 0 },
+    "unsupported": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "notes": { "type": "string" }
+  }
+}

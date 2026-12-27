@@ -1,0 +1,748 @@
+{
+  "recipes": [
+    {
+      "card": "deepseek-v4-flash",
+      "id": "crucible-strix-halo/deepseek-v4.1-flash-exl3",
+      "sources": [
+        {
+          "gated": false,
+          "kind": "hf",
+          "license": "mit",
+          "license_file": "LICENSE",
+          "license_file_sha256": "f2c6c602815669d292889e5be8c802f2ed950653b77999b1584e8e6aed25d040",
+          "license_url": "https://huggingface.co/tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw",
+          "manifest": "catalog/manifests/crucible-strix-halo--deepseek-v4.1-flash-exl3.json",
+          "manifest_sha256": "fba691935b8cbebf9fd8f64197895e10d79b4c07a4e891a6f266daecfac75e36",
+          "observed_revision": "4c50e518102133f3b071141087be2ba2f303ed09",
+          "path": null,
+          "repo": "tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw",
+          "requires_acceptance": false,
+          "uri": "hf://tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "d2f2b00b1913d0c508acee1c04051c648ce9dcf4e0328702fc5f0ed4d14dc7bf",
+          "gated": false,
+          "kind": "hf",
+          "license": "mit",
+          "license_file": "LICENSE",
+          "license_file_sha256": "f2c6c602815669d292889e5be8c802f2ed950653b77999b1584e8e6aed25d040",
+          "license_url": "https://huggingface.co/tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw",
+          "observed_revision": "4c50e518102133f3b071141087be2ba2f303ed09",
+          "path": "engram-00001-of-00002.safetensors",
+          "remote_lfs_sha256": "d2f2b00b1913d0c508acee1c04051c648ce9dcf4e0328702fc5f0ed4d14dc7bf",
+          "repo": "tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw",
+          "requires_acceptance": false,
+          "uri": "hf://tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw/engram-00001-of-00002.safetensors",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "56f2a0e34e77d02ced3a9a25569283b1836dd0480faeb5c26811d9fdb70e9ead",
+          "gated": false,
+          "kind": "hf",
+          "license": "mit",
+          "license_file": "LICENSE",
+          "license_file_sha256": "f2c6c602815669d292889e5be8c802f2ed950653b77999b1584e8e6aed25d040",
+          "license_url": "https://huggingface.co/tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw",
+          "observed_revision": "4c50e518102133f3b071141087be2ba2f303ed09",
+          "path": "engram-00002-of-00002.safetensors",
+          "remote_lfs_sha256": "56f2a0e34e77d02ced3a9a25569283b1836dd0480faeb5c26811d9fdb70e9ead",
+          "repo": "tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw",
+          "requires_acceptance": false,
+          "uri": "hf://tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw/engram-00002-of-00002.safetensors",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "qwen3.8-flash-next",
+      "id": "crucible-strix-halo/flash-next-exl3-4.05bpw",
+      "sources": [
+        {
+          "gated": false,
+          "kind": "hf",
+          "license": "other",
+          "license_file": "LICENSE",
+          "license_file_sha256": "a0dc422560841fd68e06d974907f8b4c709bca44a67daad2b528437bdf676c08",
+          "license_name": "qwen-community-1.0",
+          "license_url": "https://huggingface.co/turboderp/Qwen3.8-Flash-Next-exl3",
+          "manifest": "catalog/manifests/crucible-strix-halo--flash-next-exl3-4.05bpw.json",
+          "manifest_sha256": "d99ca3da9af3473302e4255ec263421a3826f292aa9300b99f84625e816bbb94",
+          "observed_revision": "55a732e0c4c3d4614bc42b68493bb930d9b02c0a",
+          "path": null,
+          "repo": "turboderp/Qwen3.8-Flash-Next-exl3",
+          "requires_acceptance": false,
+          "revision_ref": "4.05bpw_h6_ng6",
+          "uri": "hf://turboderp/Qwen3.8-Flash-Next-exl3",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "qwen4-35b-a3b",
+      "id": "crucible-strix-halo/qwen4-exl3",
+      "sources": [
+        {
+          "access_error": "Hugging Face API error on 2026-12-27: HTTP Error 401: Unauthorized",
+          "gated": "unknown",
+          "kind": "hf",
+          "license": "unknown",
+          "note": "Repo metadata inaccessible without authentication; license/gated/revision not verified.",
+          "observed_revision": null,
+          "path": null,
+          "repo": "jaedync/qwen4-exl3",
+          "requires_acceptance": "unknown",
+          "uri": "hf://jaedync/qwen4-exl3",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "gated": false,
+          "kind": "generated",
+          "license": "not-applicable",
+          "note": "Generated local Tier Store artifact (KV pool / nvme offload); no upstream model weights.",
+          "requires_acceptance": false,
+          "uri": "local://crucible-kv/qwen4-exl3",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "qwen4-35b-a3b",
+      "id": "crucible-strix-halo/qwen4-exl3-5.05bpw",
+      "sources": [
+        {
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+          "license_url": "https://huggingface.co/ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw",
+          "manifest": "catalog/manifests/crucible-strix-halo--qwen4-exl3-5.05bpw.json",
+          "manifest_sha256": "910bade3be20ebed210958695db907fa02fd1ac65594ae20fdda72427e2d0607",
+          "observed_revision": "713a5ea2d242bcf4aa33e612f6c4de72129c4ab2",
+          "path": null,
+          "repo": "ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw",
+          "requires_acceptance": false,
+          "uri": "hf://ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "786bbbd8211bea685b840d3b617390966159608682841322ed17c278550a3ce5",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+          "license_url": "https://huggingface.co/ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw",
+          "observed_revision": "713a5ea2d242bcf4aa33e612f6c4de72129c4ab2",
+          "path": "ngram_embedding.safetensors",
+          "remote_lfs_sha256": "786bbbd8211bea685b840d3b617390966159608682841322ed17c278550a3ce5",
+          "repo": "ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw",
+          "requires_acceptance": false,
+          "uri": "hf://ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw/ngram_embedding.safetensors",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "gufo-default-chat",
+      "id": "gufo/default-chat",
+      "sources": [
+        {
+          "access_error": "Hugging Face API error on 2026-12-27: HTTP Error 401: Unauthorized",
+          "gated": "unknown",
+          "kind": "hf",
+          "license": "unknown",
+          "note": "Repo metadata inaccessible without authentication; license/gated/revision not verified.",
+          "observed_revision": null,
+          "path": null,
+          "repo": "gufo-org/default-chat",
+          "requires_acceptance": "unknown",
+          "uri": "hf://gufo-org/default-chat",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "embeddinggemma-2",
+      "id": "gufo/embeddinggemma-2",
+      "sources": [
+        {
+          "gated": "unknown",
+          "kind": "local",
+          "license": "unknown",
+          "note": "Operator-supplied local path; local bytes license not verified. Expected upstream repo is inferred from the linked model card.",
+          "requires_acceptance": "unknown",
+          "upstream_license": "apache-2.0",
+          "upstream_license_url": "https://huggingface.co/google/embeddinggemma-2",
+          "upstream_repo": "google/embeddinggemma-2",
+          "uri": "local://embeddinggemma-2",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "qwen3-reranker-0.6b",
+      "id": "gufo/qwen3-reranker-0.6b",
+      "sources": [
+        {
+          "gated": "unknown",
+          "kind": "local",
+          "license": "unknown",
+          "note": "Operator-supplied local path; local bytes license not verified. Expected upstream repo is inferred from the linked model card.",
+          "requires_acceptance": "unknown",
+          "upstream_license": "apache-2.0",
+          "upstream_license_url": "https://huggingface.co/mradermacher/Qwen3-Reranker-0.6B-GGUF",
+          "upstream_repo": "mradermacher/Qwen3-Reranker-0.6B-GGUF",
+          "uri": "local://qwen3-reranker-0.6b",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "qwen3.8-27b",
+      "id": "gufo/qwen3.8-27b",
+      "sources": [
+        {
+          "bound_artifact_sha256": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF",
+          "observed_revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+          "path": "Qwen3.8-27B-UD-Q4_K_XL.gguf",
+          "remote_lfs_sha256": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211",
+          "repo": "unsloth/Qwen3.8-27B-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "qwen4-35b-a3b",
+      "id": "gufo/qwen4-35b-a3b-dflash2",
+      "sources": [
+        {
+          "bound_artifact_sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+          "license_url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+          "observed_revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+          "path": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+          "remote_lfs_sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+          "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+          "license_url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+          "observed_revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+          "path": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+          "remote_lfs_sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "a03cca1d7211e663fd032689fe8c128c7d7e8cb47f19632747875fa75cee0cac",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "233865af62bb52d7674c43c1478f1744c9022aee9561085296fdfbc7d1b384ea",
+          "license_url": "https://huggingface.co/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF",
+          "observed_revision": "66d7eb473e4a26ce6331e7cf78a2551b439e341a",
+          "path": "Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf",
+          "remote_lfs_sha256": "a03cca1d7211e663fd032689fe8c128c7d7e8cb47f19632747875fa75cee0cac",
+          "repo": "gufo-org/Qwen4-35B-A3B-DFlash2-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "muse-glimmer-30b",
+      "id": "libosmos/muse-glimmer-1.5",
+      "sources": [
+        {
+          "access_error": "Hugging Face API error on 2026-12-27: HTTP Error 401: Unauthorized",
+          "gated": "unknown",
+          "kind": "hf",
+          "license": "unknown",
+          "note": "Repo metadata inaccessible without authentication; license/gated/revision not verified.",
+          "observed_revision": null,
+          "path": "muse-glimmer-1.5",
+          "repo": "mrsirg97-rgb/osmos-packs",
+          "requires_acceptance": "unknown",
+          "uri": "hf://mrsirg97-rgb/osmos-packs/muse-glimmer-1.5",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "nemochonk-nano-95b-a7b",
+      "id": "libosmos/nemochonk-nano-liberated-q1",
+      "sources": [
+        {
+          "gated": "unknown",
+          "kind": "local",
+          "license": "unknown",
+          "note": "Operator-supplied local path; local bytes license not verified. Expected upstream repo is inferred from the linked model card.",
+          "requires_acceptance": "unknown",
+          "upstream_license": "other",
+          "upstream_license_name": "mistral-5-ecosystem-open-weight-license",
+          "upstream_license_url": "https://huggingface.co/unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+          "upstream_repo": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+          "uri": "local://nemochonk-nano-liberated-q1",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "osmos15b",
+      "id": "libosmos/osmos15b-q8_0",
+      "sources": [
+        {
+          "bound_artifact_sha256": "2ada0f2e207871d737ecf60dd6a26e5a5c341c14da48183b4f41092daf96eb3b",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "license_url": "https://huggingface.co/mrsirg97-rgb/osmos15b",
+          "observed_revision": "f5ab132a768b1a6efe854c76dba19e40bd1f1c14",
+          "path": "osmos15b-Q8_0.gguf",
+          "remote_lfs_sha256": "2ada0f2e207871d737ecf60dd6a26e5a5c341c14da48183b4f41092daf96eb3b",
+          "repo": "mrsirg97-rgb/osmos15b",
+          "requires_acceptance": false,
+          "uri": "hf://mrsirg97-rgb/osmos15b/osmos15b-Q8_0.gguf",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "osmos35b",
+      "id": "libosmos/osmos35b-qat",
+      "sources": [
+        {
+          "bound_artifact_sha256": "2e2d96f4d6cd6ecd0e9a222da7f87444c830c02d029f2bc7f9066e14ea45f918",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+          "license_url": "https://huggingface.co/mrsirg97-rgb/osmos35b-GGUF",
+          "observed_revision": "c243c954fd22842cd63ce2ee8a3eb51773fc77e5",
+          "path": "osmos35b-Q2_0-QAT-Q8_0.gguf",
+          "remote_lfs_sha256": "2e2d96f4d6cd6ecd0e9a222da7f87444c830c02d029f2bc7f9066e14ea45f918",
+          "repo": "mrsirg97-rgb/osmos35b-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://mrsirg97-rgb/osmos35b-GGUF/osmos35b-Q2_0-QAT-Q8_0.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "a58ad32bc6398722fb79ea3a67f3cce6ac43888cec3842aefd0e10d52016a68f",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+          "license_url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+          "observed_revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+          "path": "engram/Qwen4-35B-A3B-engram-BF16.gguf_file",
+          "remote_lfs_sha256": "a58ad32bc6398722fb79ea3a67f3cce6ac43888cec3842aefd0e10d52016a68f",
+          "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://unsloth/Qwen4-35B-A3B-GGUF/engram/Qwen4-35B-A3B-engram-BF16.gguf_file",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "osmos35b",
+      "id": "libosmos/osmos35b-qat-bf16",
+      "sources": [
+        {
+          "bound_artifact_sha256": "d4ebcb93503a31553413d08b190513711cbab4f4489f6d08a21ee7c3c32d8115",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+          "license_url": "https://huggingface.co/mrsirg97-rgb/osmos35b-GGUF",
+          "observed_revision": "c243c954fd22842cd63ce2ee8a3eb51773fc77e5",
+          "path": "osmos35b-Q2_0-QAT-BF16.gguf",
+          "remote_lfs_sha256": "d4ebcb93503a31553413d08b190513711cbab4f4489f6d08a21ee7c3c32d8115",
+          "repo": "mrsirg97-rgb/osmos35b-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://mrsirg97-rgb/osmos35b-GGUF/osmos35b-Q2_0-QAT-BF16.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "a58ad32bc6398722fb79ea3a67f3cce6ac43888cec3842aefd0e10d52016a68f",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+          "license_url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+          "observed_revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+          "path": "engram/Qwen4-35B-A3B-engram-BF16.gguf_file",
+          "remote_lfs_sha256": "a58ad32bc6398722fb79ea3a67f3cce6ac43888cec3842aefd0e10d52016a68f",
+          "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://unsloth/Qwen4-35B-A3B-GGUF/engram/Qwen4-35B-A3B-engram-BF16.gguf_file",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "qwen2.5-14b",
+      "id": "llama-cpp/qwen-gguf-baseline",
+      "sources": [
+        {
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "license_url": "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF",
+          "manifest": "catalog/manifests/llama-cpp--qwen-gguf-baseline.json",
+          "manifest_sha256": "21694507ab5d29f32068b3810f7ff52daaa74c640ae2be52d2832a363a8ff8b4",
+          "observed_revision": "b466e1f8c07172155743e8e1307507d8a4f91fbd",
+          "path": null,
+          "repo": "Qwen/Qwen2.5-14B-Instruct-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://Qwen/Qwen2.5-14B-Instruct-GGUF",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "qwen2.5-14b",
+      "id": "llama-cpp/qwen2.5-14b-q8-0",
+      "sources": [
+        {
+          "bound_artifact_sha256": "e09f3aef8f7fee2840d958a993b932133790aacb494af0e7b0014eba5240d9f5",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "license_url": "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF",
+          "observed_revision": "b466e1f8c07172155743e8e1307507d8a4f91fbd",
+          "path": "qwen2.5-14b-instruct-q8_0-00001-of-00004.gguf",
+          "remote_lfs_sha256": "e09f3aef8f7fee2840d958a993b932133790aacb494af0e7b0014eba5240d9f5",
+          "repo": "Qwen/Qwen2.5-14B-Instruct-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://Qwen/Qwen2.5-14B-Instruct-GGUF/qwen2.5-14b-instruct-q8_0-00001-of-00004.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "fa8ae95d203b6ebcf2e3e8afaa9f400577e706cf3561e47d9eebb317d5642acb",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "license_url": "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF",
+          "observed_revision": "b466e1f8c07172155743e8e1307507d8a4f91fbd",
+          "path": "qwen2.5-14b-instruct-q8_0-00002-of-00004.gguf",
+          "remote_lfs_sha256": "fa8ae95d203b6ebcf2e3e8afaa9f400577e706cf3561e47d9eebb317d5642acb",
+          "repo": "Qwen/Qwen2.5-14B-Instruct-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://Qwen/Qwen2.5-14B-Instruct-GGUF/qwen2.5-14b-instruct-q8_0-00002-of-00004.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "b64f5050b3e33293d3ad4d2843a38f8eb418bed16545316f3010c08fcdb0b0c4",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "license_url": "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF",
+          "observed_revision": "b466e1f8c07172155743e8e1307507d8a4f91fbd",
+          "path": "qwen2.5-14b-instruct-q8_0-00003-of-00004.gguf",
+          "remote_lfs_sha256": "b64f5050b3e33293d3ad4d2843a38f8eb418bed16545316f3010c08fcdb0b0c4",
+          "repo": "Qwen/Qwen2.5-14B-Instruct-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://Qwen/Qwen2.5-14B-Instruct-GGUF/qwen2.5-14b-instruct-q8_0-00003-of-00004.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "12e4ce99c972b709a27e7587406393578f6085791bef693dd5834bceb46bbdd6",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "license_url": "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF",
+          "observed_revision": "b466e1f8c07172155743e8e1307507d8a4f91fbd",
+          "path": "qwen2.5-14b-instruct-q8_0-00004-of-00004.gguf",
+          "remote_lfs_sha256": "12e4ce99c972b709a27e7587406393578f6085791bef693dd5834bceb46bbdd6",
+          "repo": "Qwen/Qwen2.5-14B-Instruct-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://Qwen/Qwen2.5-14B-Instruct-GGUF/qwen2.5-14b-instruct-q8_0-00004-of-00004.gguf",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "qwen2.5-32b",
+      "id": "llama-cpp/qwen2.5-32b-q4-k-m",
+      "sources": [
+        {
+          "bound_artifact_sha256": "403434e5c845452c013661d586b97d5a53cf207462d180a07c301eafa9390d05",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "license_url": "https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-GGUF",
+          "observed_revision": "a15e3cc10f8bbb2c0af6f8f1f34a32e3b060c09d",
+          "path": "qwen2.5-32b-instruct-q4_k_m-00001-of-00005.gguf",
+          "remote_lfs_sha256": "403434e5c845452c013661d586b97d5a53cf207462d180a07c301eafa9390d05",
+          "repo": "Qwen/Qwen2.5-32B-Instruct-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://Qwen/Qwen2.5-32B-Instruct-GGUF/qwen2.5-32b-instruct-q4_k_m-00001-of-00005.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "7371e5c5d717a8c20f526dbfce5d3f201dc3f02140d1c836314cd0756e02e8d7",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "license_url": "https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-GGUF",
+          "observed_revision": "a15e3cc10f8bbb2c0af6f8f1f34a32e3b060c09d",
+          "path": "qwen2.5-32b-instruct-q4_k_m-00002-of-00005.gguf",
+          "remote_lfs_sha256": "7371e5c5d717a8c20f526dbfce5d3f201dc3f02140d1c836314cd0756e02e8d7",
+          "repo": "Qwen/Qwen2.5-32B-Instruct-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://Qwen/Qwen2.5-32B-Instruct-GGUF/qwen2.5-32b-instruct-q4_k_m-00002-of-00005.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "f023ccc294c3bd3b2eac5b2dd40dea3aa4ca1d06c7460ead67c36386cd62e8fc",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "license_url": "https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-GGUF",
+          "observed_revision": "a15e3cc10f8bbb2c0af6f8f1f34a32e3b060c09d",
+          "path": "qwen2.5-32b-instruct-q4_k_m-00003-of-00005.gguf",
+          "remote_lfs_sha256": "f023ccc294c3bd3b2eac5b2dd40dea3aa4ca1d06c7460ead67c36386cd62e8fc",
+          "repo": "Qwen/Qwen2.5-32B-Instruct-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://Qwen/Qwen2.5-32B-Instruct-GGUF/qwen2.5-32b-instruct-q4_k_m-00003-of-00005.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "05fe76d941454390cd7aa0de3b342f83a1d1226a959479af85bbfae7cd93e771",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "license_url": "https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-GGUF",
+          "observed_revision": "a15e3cc10f8bbb2c0af6f8f1f34a32e3b060c09d",
+          "path": "qwen2.5-32b-instruct-q4_k_m-00004-of-00005.gguf",
+          "remote_lfs_sha256": "05fe76d941454390cd7aa0de3b342f83a1d1226a959479af85bbfae7cd93e771",
+          "repo": "Qwen/Qwen2.5-32B-Instruct-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://Qwen/Qwen2.5-32B-Instruct-GGUF/qwen2.5-32b-instruct-q4_k_m-00004-of-00005.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "8c2e8ecc686129c37821bd9f3b3e251e6ae80deadd3d3348f7e3e84492a63c24",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "license_url": "https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-GGUF",
+          "observed_revision": "a15e3cc10f8bbb2c0af6f8f1f34a32e3b060c09d",
+          "path": "qwen2.5-32b-instruct-q4_k_m-00005-of-00005.gguf",
+          "remote_lfs_sha256": "8c2e8ecc686129c37821bd9f3b3e251e6ae80deadd3d3348f7e3e84492a63c24",
+          "repo": "Qwen/Qwen2.5-32B-Instruct-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://Qwen/Qwen2.5-32B-Instruct-GGUF/qwen2.5-32b-instruct-q4_k_m-00005-of-00005.gguf",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "qwen3-32b",
+      "id": "llama-cpp/qwen3-32b-q4-k-m",
+      "sources": [
+        {
+          "bound_artifact_sha256": "efd971561896866f0e910cce52761ca77b1b138090c7f15fe284676d57d1f689",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "5de36594c10839788a8c589443a8ef9d8b8d17c65a1b5807206ae037fc36c6bd",
+          "license_url": "https://huggingface.co/Qwen/Qwen3-32B-GGUF",
+          "observed_revision": "938a7432affaec9157f883a87164e2646ae17555",
+          "path": "Qwen3-32B-Q4_K_M.gguf",
+          "remote_lfs_sha256": "efd971561896866f0e910cce52761ca77b1b138090c7f15fe284676d57d1f689",
+          "repo": "Qwen/Qwen3-32B-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://Qwen/Qwen3-32B-GGUF/Qwen3-32B-Q4_K_M.gguf",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "inkling-2-mini",
+      "id": "project-maya/inkling-2-mini-maya-l",
+      "sources": [
+        {
+          "bound_artifact_sha256": "1945d7b212601f429ef9dc4f6b8208062f3b9f22a1ebbdc1665373f412ebf54a",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_url": "https://huggingface.co/peasantsmith/Inkling-2-Mini-Maya-GGUF",
+          "observed_revision": "0943d7b43631a60fe5a6e6024155dfc545fc3730",
+          "path": "Maya-L/Inkling-2-Mini-Maya-L-NVFP4.gguf",
+          "remote_lfs_sha256": "1945d7b212601f429ef9dc4f6b8208062f3b9f22a1ebbdc1665373f412ebf54a",
+          "repo": "peasantsmith/Inkling-2-Mini-Maya-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://peasantsmith/Inkling-2-Mini-Maya-GGUF/Maya-L/Inkling-2-Mini-Maya-L-NVFP4.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "2ec78510da837e8fc3be54a14757a0c5fbd2d8d9e85a0d92853fafdf674f3773",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_url": "https://huggingface.co/peasantsmith/Inkling-2-Mini-Maya-GGUF",
+          "observed_revision": "0943d7b43631a60fe5a6e6024155dfc545fc3730",
+          "path": "drafter/dspark-Inkling-2-Mini-Q8_0.gguf",
+          "remote_lfs_sha256": "2ec78510da837e8fc3be54a14757a0c5fbd2d8d9e85a0d92853fafdf674f3773",
+          "repo": "peasantsmith/Inkling-2-Mini-Maya-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://peasantsmith/Inkling-2-Mini-Maya-GGUF/drafter/dspark-Inkling-2-Mini-Q8_0.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "2c165c78790e78a3f45a2d1e9e931083e52ee69d45ff2a0dc9c281fdf1a666e7",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_url": "https://huggingface.co/peasantsmith/Inkling-2-Mini-Maya-GGUF",
+          "observed_revision": "0943d7b43631a60fe5a6e6024155dfc545fc3730",
+          "path": "vision/mmproj-Inkling-2-Mini-BF16.gguf",
+          "remote_lfs_sha256": "2c165c78790e78a3f45a2d1e9e931083e52ee69d45ff2a0dc9c281fdf1a666e7",
+          "repo": "peasantsmith/Inkling-2-Mini-Maya-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://peasantsmith/Inkling-2-Mini-Maya-GGUF/vision/mmproj-Inkling-2-Mini-BF16.gguf",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "ling-3.2-air",
+      "id": "project-maya/ling-3.2-air-maya-s",
+      "sources": [
+        {
+          "bound_artifact_sha256": "9fed99fc3beff053b96f8ef1cc40bb1b1cf926e201a121803d38f7927f60dd74",
+          "gated": false,
+          "kind": "hf",
+          "license": "mit",
+          "license_url": "https://huggingface.co/peasantsmith/Ling-3.2-air-Maya-GGUF",
+          "observed_revision": "55c2cdbbe76c02aaf2cb88d7a8e247a9c94a6e3f",
+          "path": "Ling-3.2-air-Maya-S-IQ2_XXS.gguf",
+          "remote_lfs_sha256": "9fed99fc3beff053b96f8ef1cc40bb1b1cf926e201a121803d38f7927f60dd74",
+          "repo": "peasantsmith/Ling-3.2-air-Maya-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://peasantsmith/Ling-3.2-air-Maya-GGUF/Ling-3.2-air-Maya-S-IQ2_XXS.gguf",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "bound_artifact_sha256": "4a6c6063070714617b62093baba9dfb040e4bee1f9019be6c81b6a16880117bb",
+          "gated": false,
+          "kind": "hf",
+          "license": "mit",
+          "license_url": "https://huggingface.co/peasantsmith/Ling-3.2-air-Maya-GGUF",
+          "observed_revision": "55c2cdbbe76c02aaf2cb88d7a8e247a9c94a6e3f",
+          "path": "vision/Ling-3.2-air-mmproj-BF16.gguf",
+          "remote_lfs_sha256": "4a6c6063070714617b62093baba9dfb040e4bee1f9019be6c81b6a16880117bb",
+          "repo": "peasantsmith/Ling-3.2-air-Maya-GGUF",
+          "requires_acceptance": false,
+          "uri": "hf://peasantsmith/Ling-3.2-air-Maya-GGUF/vision/Ling-3.2-air-mmproj-BF16.gguf",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "qwen4-35b-a3b",
+      "id": "project-maya/qwen4-35b-a3b",
+      "sources": [
+        {
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_file": "LICENSE",
+          "license_file_sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+          "license_url": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+          "manifest": "catalog/manifests/project-maya--qwen4-35b-a3b.json",
+          "manifest_sha256": "98730e0e36932821d8937a11a0be969f1ff73e0db1dfba7bc081025419f2d7ca",
+          "observed_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+          "path": null,
+          "repo": "Qwen/Qwen4-35B-A3B",
+          "requires_acceptance": false,
+          "uri": "hf://Qwen/Qwen4-35B-A3B",
+          "verified_on": "2026-12-27"
+        },
+        {
+          "gated": false,
+          "kind": "generated",
+          "license": "not-applicable",
+          "note": "Generated local Tier Store artifact (KV pool / nvme offload); no upstream model weights.",
+          "requires_acceptance": false,
+          "uri": "local://maya-tier/qwen4-35b-a3b",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "card": "qwen4-35b-a3b",
+      "id": "project-maya/qwen4-fitq-4.0bpw",
+      "sources": [
+        {
+          "bound_artifact_sha256": "ef91c387f3003f36cdcaab18b8b9fbcbb5e8ffcf02da825b2d0b9f2c6a135955",
+          "gated": false,
+          "kind": "hf",
+          "license": "apache-2.0",
+          "license_url": "https://huggingface.co/peasantsmith/Qwen4-35B-A3B-FITQ",
+          "observed_revision": "29ddf3cab7e63a905d47d64c5e72ac31d9f0b845",
+          "path": "Qwen4-35B-A3B-FITQ-4.0bpw/model.fitq",
+          "remote_lfs_sha256": "ef91c387f3003f36cdcaab18b8b9fbcbb5e8ffcf02da825b2d0b9f2c6a135955",
+          "repo": "peasantsmith/Qwen4-35B-A3B-FITQ",
+          "requires_acceptance": false,
+          "uri": "hf://peasantsmith/Qwen4-35B-A3B-FITQ/Qwen4-35B-A3B-FITQ-4.0bpw/model.fitq",
+          "verified_on": "2026-12-27"
+        }
+      ]
+    }
+  ],
+  "schema": "strixd.recipe-provenance.v1",
+  "verified_on": "2026-12-27"
+}

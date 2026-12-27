@@ -1,0 +1,193 @@
+{
+  "file_count": 24,
+  "files": [
+    {
+      "lfs": false,
+      "path": ".gitattributes",
+      "sha256": "0620043f1e2126fdadb0a1c13ba0846a591c1130b1b3264d47239f6410436b1e",
+      "size": 2525,
+      "upstream_blob": "1f07b735a4595b5f385c9fb73a85f7f21edddb96"
+    },
+    {
+      "lfs": false,
+      "path": "LICENSE",
+      "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+      "size": 11544,
+      "upstream_blob": "f938136e3adacfd92be087f6e113b5d6d97f678f"
+    },
+    {
+      "lfs": false,
+      "path": "README-tokenizer.md",
+      "sha256": "2470b1f6cfb53ba6315270c97cf290e8cd5458a491cc5cd5a47c64709428df75",
+      "size": 7431,
+      "upstream_blob": "109b640233124ac245ae381c287fe2cbb6dbda92"
+    },
+    {
+      "lfs": false,
+      "path": "README.md",
+      "sha256": "24197f4e01acb01a589e5c91a8c1167e539d88585070cd454a41773ca2419d49",
+      "size": 4593,
+      "upstream_blob": "a50b3b5bb57212968c55d6ee681f452a82cea19b"
+    },
+    {
+      "lfs": false,
+      "path": "config.json",
+      "sha256": "7ddba942443ac2f52a68baf48f9fa7dd52e8d296bc132e62d8d54615fbb45d62",
+      "size": 4835,
+      "upstream_blob": "5f1da19cc717295d7488ba884d05610468159bc4"
+    },
+    {
+      "lfs": false,
+      "path": "configuration.json",
+      "sha256": "8fa209ef18ac53dea0c47cf8d6f4e92c907565a4971bee413c1772e314a251fa",
+      "size": 29,
+      "upstream_blob": "d2e70990713c4a50ee19edb60b99d85c658bea95"
+    },
+    {
+      "lfs": false,
+      "path": "encoding_qwen4.py",
+      "sha256": "65b904c1196040fce39387469b9c94a80d005a031eef441fdcdc282f2ee50ad7",
+      "size": 32745,
+      "upstream_blob": "ab094b2bfaa3c499007664ae8722eeaac3740ed6"
+    },
+    {
+      "lfs": false,
+      "path": "generation_config.json",
+      "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc",
+      "size": 201,
+      "upstream_blob": "8fd7f7dbbded6006f8dd45e83fca0bafe48f4a04"
+    },
+    {
+      "lfs": true,
+      "path": "model-00001-of-00004.safetensors",
+      "sha256": "d7366d2af6e31621941fa449e87e622de05c9b1b32877f5693e893f016dad2f1",
+      "size": 8358968495,
+      "upstream_blob": "43ee7330894702e11e8a60919f194b3cab28d5c3"
+    },
+    {
+      "lfs": true,
+      "path": "model-00002-of-00004.safetensors",
+      "sha256": "b8238e85e39ee8c64e043a41a11665597dcd63629e787c14e1860c9a36f89002",
+      "size": 8420003447,
+      "upstream_blob": "47c19c12a4cedb609b1f656646ba300c3a353394"
+    },
+    {
+      "lfs": true,
+      "path": "model-00003-of-00004.safetensors",
+      "sha256": "698de4376a0a774010393a53645f0282620a44edbc369cc492f0dc16b13e432e",
+      "size": 8594767492,
+      "upstream_blob": "b936c517653d7c7ed4f9ab52a1e6e805f4de94f7"
+    },
+    {
+      "lfs": true,
+      "path": "model-00004-of-00004.safetensors",
+      "sha256": "b9ef9e8102dbccb055ab2005a3a664b8f2ba1defdbb3127598679785021fcbc0",
+      "size": 5308521,
+      "upstream_blob": "f8004b7bddaed236e1fca2da145ea06c158944d6"
+    },
+    {
+      "lfs": true,
+      "path": "model.safetensors.index.json",
+      "sha256": "0fc199e1941316974e40e4bddb086ff3473badfe1adcdf435a4e24d68507208e",
+      "size": 13295318,
+      "upstream_blob": "5fd40075c9822594ef3ba7f268e96170917172f0"
+    },
+    {
+      "lfs": true,
+      "path": "ngram_embedding.safetensors",
+      "sha256": "786bbbd8211bea685b840d3b617390966159608682841322ed17c278550a3ce5",
+      "size": 20800491560,
+      "upstream_blob": "61423ec46cf82aba1755fa8a230de67cd5a07cea"
+    },
+    {
+      "lfs": false,
+      "path": "preprocessor_config.json",
+      "sha256": "87f21cf5bc2c54d3932ae6f9c1a7a7bae4fa08f622a78b92242ff291f1aaad3b",
+      "size": 476,
+      "upstream_blob": "5193406987c561d139035b002868f738fa857545"
+    },
+    {
+      "lfs": false,
+      "path": "processing_qwen4.py",
+      "sha256": "8dc71255f89c3011b1b5ff58fc273b924c758a7cc08b80655a319d41b582bef8",
+      "size": 31336,
+      "upstream_blob": "19d817396734e30033ec18022359490cedc1b7bb"
+    },
+    {
+      "lfs": false,
+      "path": "processor_config.json",
+      "sha256": "7d9a7834fe6f1b1510142f99002d51cef1654761976925642f08997b4dc276af",
+      "size": 132,
+      "upstream_blob": "dc4d03544015ebe91c93fe9c47d093045e9e6fa5"
+    },
+    {
+      "lfs": true,
+      "path": "quantization_config.json",
+      "sha256": "59b0e15431f3eda8b78d42e3a84ab5140da075e6ee4ee5fcc9dffe2334e91031",
+      "size": 40520607,
+      "upstream_blob": "ac7a655d3b07b3d9c7498eb357cdbcf8014e9407"
+    },
+    {
+      "lfs": false,
+      "path": "qwen4_detector.py",
+      "sha256": "c2d6667ed07497bda43030ad7e5b971d5248dd36a1e95f85fa2d80c8f42c3e05",
+      "size": 7781,
+      "upstream_blob": "d8513248d12ac2913c5acd0a9f47e6dd1de9b3fe"
+    },
+    {
+      "lfs": true,
+      "path": "tiktoken.model",
+      "sha256": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315",
+      "size": 4827458,
+      "upstream_blob": "6a395406223c9ce71ea8c1866f5af005cc1da53c"
+    },
+    {
+      "lfs": false,
+      "path": "tokenization_qwen4.py",
+      "sha256": "ce4252e2cbc736892abbb28b20270c3aa72246c42699367d926de1128e6eaa18",
+      "size": 14766,
+      "upstream_blob": "b2dbd06411f0e0de33f78b4f2e3bd649dc60f638"
+    },
+    {
+      "lfs": true,
+      "path": "tokenizer.json",
+      "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e",
+      "size": 13305274,
+      "upstream_blob": "8821d31d718833ee360d57813b5663bf3b73a2f5"
+    },
+    {
+      "lfs": false,
+      "path": "tokenizer_config.json",
+      "sha256": "905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15",
+      "size": 7334,
+      "upstream_blob": "2b41c8b4e2d42db09607c728785cb5e2bb47b60a"
+    },
+    {
+      "lfs": false,
+      "path": "video_preprocessor_config.json",
+      "sha256": "c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41b7ddabe399c1628a85a",
+      "size": 471,
+      "upstream_blob": "99c30fc9460d75518770fbbb0f3804d77f671896"
+    }
+  ],
+  "license": {
+    "file": "LICENSE",
+    "gated": false,
+    "name": "apache-2.0",
+    "requires_acceptance": false,
+    "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+    "spdx": "Apache-2.0",
+    "url": "https://huggingface.co/ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw"
+  },
+  "notes": "Generated from Hugging Face Hub API at the pinned revision on 2026-12-27; full repository tree inventory.",
+  "repository": "ProCreations/Qwen4-35B-A3B-EXL3-5.05bpw",
+  "revision": "713a5ea2d242bcf4aa33e612f6c4de72129c4ab2",
+  "schema": "strixd.artifact-manifest.v1",
+  "total_file_bytes": 46251614371,
+  "unsupported": [
+    "symbolic links",
+    "pickle/checkpoint payloads (.bin/.pt/.pth/.ckpt)",
+    "extra or missing files",
+    "unpinned revisions"
+  ]
+}

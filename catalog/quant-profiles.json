@@ -1,0 +1,959 @@
+{
+  "formats": [
+    {
+      "block_bytes": 4,
+      "block_elements": 1,
+      "bpw": 32.0,
+      "category": "float",
+      "ggml_type": 0,
+      "name": "F32"
+    },
+    {
+      "block_bytes": 2,
+      "block_elements": 1,
+      "bpw": 16.0,
+      "category": "float",
+      "ggml_type": 1,
+      "name": "F16"
+    },
+    {
+      "block_bytes": 18,
+      "block_elements": 32,
+      "bpw": 4.5,
+      "category": "legacy_quant",
+      "ggml_type": 2,
+      "name": "Q4_0"
+    },
+    {
+      "block_bytes": 20,
+      "block_elements": 32,
+      "bpw": 5.0,
+      "category": "legacy_quant",
+      "ggml_type": 3,
+      "name": "Q4_1"
+    },
+    {
+      "block_bytes": 22,
+      "block_elements": 32,
+      "bpw": 5.5,
+      "category": "legacy_quant",
+      "ggml_type": 6,
+      "name": "Q5_0"
+    },
+    {
+      "block_bytes": 24,
+      "block_elements": 32,
+      "bpw": 6.0,
+      "category": "legacy_quant",
+      "ggml_type": 7,
+      "name": "Q5_1"
+    },
+    {
+      "block_bytes": 34,
+      "block_elements": 32,
+      "bpw": 8.5,
+      "category": "legacy_quant",
+      "ggml_type": 8,
+      "name": "Q8_0"
+    },
+    {
+      "block_bytes": 36,
+      "block_elements": 32,
+      "bpw": 9.0,
+      "category": "legacy_quant",
+      "ggml_type": 9,
+      "name": "Q8_1"
+    },
+    {
+      "block_bytes": 84,
+      "block_elements": 256,
+      "bpw": 2.625,
+      "category": "k_quant",
+      "ggml_type": 10,
+      "name": "Q2_K"
+    },
+    {
+      "block_bytes": 110,
+      "block_elements": 256,
+      "bpw": 3.4375,
+      "category": "k_quant",
+      "ggml_type": 11,
+      "name": "Q3_K"
+    },
+    {
+      "block_bytes": 144,
+      "block_elements": 256,
+      "bpw": 4.5,
+      "category": "k_quant",
+      "ggml_type": 12,
+      "name": "Q4_K"
+    },
+    {
+      "block_bytes": 176,
+      "block_elements": 256,
+      "bpw": 5.5,
+      "category": "k_quant",
+      "ggml_type": 13,
+      "name": "Q5_K"
+    },
+    {
+      "block_bytes": 210,
+      "block_elements": 256,
+      "bpw": 6.5625,
+      "category": "k_quant",
+      "ggml_type": 14,
+      "name": "Q6_K"
+    },
+    {
+      "block_bytes": 292,
+      "block_elements": 256,
+      "bpw": 9.125,
+      "category": "k_quant",
+      "ggml_type": 15,
+      "name": "Q8_K"
+    },
+    {
+      "block_bytes": 66,
+      "block_elements": 256,
+      "bpw": 2.0625,
+      "category": "i_quant",
+      "ggml_type": 16,
+      "name": "IQ2_XXS"
+    },
+    {
+      "block_bytes": 74,
+      "block_elements": 256,
+      "bpw": 2.3125,
+      "category": "i_quant",
+      "ggml_type": 17,
+      "name": "IQ2_XS"
+    },
+    {
+      "block_bytes": 98,
+      "block_elements": 256,
+      "bpw": 3.0625,
+      "category": "i_quant",
+      "ggml_type": 18,
+      "name": "IQ3_XXS"
+    },
+    {
+      "block_bytes": 50,
+      "block_elements": 256,
+      "bpw": 1.5625,
+      "category": "i_quant",
+      "ggml_type": 19,
+      "name": "IQ1_S"
+    },
+    {
+      "block_bytes": 18,
+      "block_elements": 32,
+      "bpw": 4.5,
+      "category": "i_quant",
+      "ggml_type": 20,
+      "name": "IQ4_NL"
+    },
+    {
+      "block_bytes": 110,
+      "block_elements": 256,
+      "bpw": 3.4375,
+      "category": "i_quant",
+      "ggml_type": 21,
+      "name": "IQ3_S"
+    },
+    {
+      "block_bytes": 82,
+      "block_elements": 256,
+      "bpw": 2.5625,
+      "category": "i_quant",
+      "ggml_type": 22,
+      "name": "IQ2_S"
+    },
+    {
+      "block_bytes": 136,
+      "block_elements": 256,
+      "bpw": 4.25,
+      "category": "i_quant",
+      "ggml_type": 23,
+      "name": "IQ4_XS"
+    },
+    {
+      "block_bytes": 1,
+      "block_elements": 1,
+      "bpw": 8.0,
+      "category": "integer",
+      "ggml_type": 24,
+      "name": "I8"
+    },
+    {
+      "block_bytes": 2,
+      "block_elements": 1,
+      "bpw": 16.0,
+      "category": "integer",
+      "ggml_type": 25,
+      "name": "I16"
+    },
+    {
+      "block_bytes": 4,
+      "block_elements": 1,
+      "bpw": 32.0,
+      "category": "integer",
+      "ggml_type": 26,
+      "name": "I32"
+    },
+    {
+      "block_bytes": 8,
+      "block_elements": 1,
+      "bpw": 64.0,
+      "category": "integer",
+      "ggml_type": 27,
+      "name": "I64"
+    },
+    {
+      "block_bytes": 8,
+      "block_elements": 1,
+      "bpw": 64.0,
+      "category": "float",
+      "ggml_type": 28,
+      "name": "F64"
+    },
+    {
+      "block_bytes": 56,
+      "block_elements": 256,
+      "bpw": 1.75,
+      "category": "i_quant",
+      "ggml_type": 29,
+      "name": "IQ1_M"
+    },
+    {
+      "block_bytes": 2,
+      "block_elements": 1,
+      "bpw": 16.0,
+      "category": "float",
+      "ggml_type": 30,
+      "name": "BF16"
+    },
+    {
+      "block_bytes": 54,
+      "block_elements": 256,
+      "bpw": 1.6875,
+      "category": "ternary",
+      "ggml_type": 34,
+      "name": "TQ1_0"
+    },
+    {
+      "block_bytes": 66,
+      "block_elements": 256,
+      "bpw": 2.0625,
+      "category": "ternary",
+      "ggml_type": 35,
+      "name": "TQ2_0"
+    },
+    {
+      "block_bytes": 17,
+      "block_elements": 32,
+      "bpw": 4.25,
+      "category": "microscaling",
+      "ggml_type": 39,
+      "name": "MXFP4"
+    },
+    {
+      "block_bytes": 36,
+      "block_elements": 64,
+      "bpw": 4.5,
+      "category": "microscaling",
+      "ggml_type": 40,
+      "name": "NVFP4"
+    },
+    {
+      "block_bytes": 1,
+      "block_elements": 1,
+      "bpw": 8.0,
+      "category": "float",
+      "ggml_type": 43,
+      "name": "F8_E4M3"
+    },
+    {
+      "block_bytes": 18,
+      "block_elements": 32,
+      "bpw": 4.5,
+      "category": "rocm_fp",
+      "ggml_type": 100,
+      "name": "ROCmFP4"
+    },
+    {
+      "block_bytes": 17,
+      "block_elements": 32,
+      "bpw": 4.25,
+      "category": "rocm_fp",
+      "ggml_type": 101,
+      "name": "ROCmFP4_FAST"
+    },
+    {
+      "block_bytes": 14,
+      "block_elements": 32,
+      "bpw": 3.5,
+      "category": "rocm_fp",
+      "ggml_type": 104,
+      "name": "ROCmFPX"
+    }
+  ],
+  "profiles": [
+    {
+      "constraints": [],
+      "dense": {
+        "converted": [
+          {
+            "from": "Q4_K",
+            "memory_growth_factor": 1.888889,
+            "note": "Q4_K dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q5_K",
+            "memory_growth_factor": 1.545455,
+            "note": "Q5_K dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q4_0",
+            "memory_growth_factor": 1.888889,
+            "note": "Q4_0 dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q4_1",
+            "memory_growth_factor": 1.7,
+            "note": "Q4_1 dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q5_0",
+            "memory_growth_factor": 1.545455,
+            "note": "Q5_0 dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q5_1",
+            "memory_growth_factor": 1.416667,
+            "note": "Q5_1 dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q2_K",
+            "memory_growth_factor": 3.238095,
+            "note": "Q2_K dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q3_K",
+            "memory_growth_factor": 2.472727,
+            "note": "Q3_K dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "IQ4_XS",
+            "memory_growth_factor": 2.0,
+            "note": "IQ4_XS dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "IQ4_NL",
+            "memory_growth_factor": 1.888889,
+            "note": "IQ4_NL dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          }
+        ],
+        "native": [
+          "Q8_0",
+          "BF16",
+          "F16",
+          "F32",
+          "Q6_K",
+          "ROCmFP4",
+          "ROCmFP4_FAST",
+          "MXFP4"
+        ],
+        "note": "Q6_K is native; Q4_K/Q5_K/Q4_0/Q4_1/Q5_0/Q5_1/Q2_K/Q3_K/IQ4_XS/IQ4_NL are converted to Q8_0 at upload (docs/QUANT_FORMATS.md)."
+      },
+      "experts": {
+        "converted": [],
+        "native": [
+          "Q4_K",
+          "Q5_K",
+          "Q5_1",
+          "Q8_0",
+          "ROCmFP4_FAST",
+          "MXFP4",
+          "Q4_0",
+          "Q2_K",
+          "Q3_K",
+          "Q6_K"
+        ],
+        "note": "Experts stay packed; Q4_K/Q5_K/Q5_1/Q8_0/ROCmFP4_FAST/MXFP4/Q4_0/Q2_K/Q3_K/Q6_K are accepted."
+      },
+      "id": "flash_next",
+      "name": "Flash-Next (qwen38_flash_next)",
+      "notes": [
+        "Converted dense tensors use more memory than their source format (e.g. Q4_K -> Q8_0).",
+        "Engine row: Flash-Next (docs/QUANT_FORMATS.md @235c2736)."
+      ],
+      "source_note": "MBufo docs/QUANT_FORMATS.md row 'Flash-Next' @235c2736",
+      "status": "documented"
+    },
+    {
+      "constraints": [],
+      "dense": {
+        "converted": [
+          {
+            "from": "Q4_K",
+            "memory_growth_factor": 1.888889,
+            "note": "Q4_K dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q5_K",
+            "memory_growth_factor": 1.545455,
+            "note": "Q5_K dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q4_0",
+            "memory_growth_factor": 1.888889,
+            "note": "Q4_0 dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q4_1",
+            "memory_growth_factor": 1.7,
+            "note": "Q4_1 dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q5_0",
+            "memory_growth_factor": 1.545455,
+            "note": "Q5_0 dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q5_1",
+            "memory_growth_factor": 1.416667,
+            "note": "Q5_1 dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q2_K",
+            "memory_growth_factor": 3.238095,
+            "note": "Q2_K dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "Q3_K",
+            "memory_growth_factor": 2.472727,
+            "note": "Q3_K dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "IQ4_XS",
+            "memory_growth_factor": 2.0,
+            "note": "IQ4_XS dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          },
+          {
+            "from": "IQ4_NL",
+            "memory_growth_factor": 1.888889,
+            "note": "IQ4_NL dense tensors are converted to Q8_0 at upload; converted dense tensors use more memory than the source format",
+            "scope": "dense",
+            "to": "Q8_0",
+            "trigger": "upload"
+          }
+        ],
+        "native": [
+          "Q8_0",
+          "BF16",
+          "F16",
+          "F32",
+          "Q6_K",
+          "ROCmFP4",
+          "ROCmFP4_FAST",
+          "MXFP4"
+        ],
+        "note": "As Flash-Next (same qwen38_flash_next engine)."
+      },
+      "experts": {
+        "converted": [
+          {
+            "from": "IQ4_XS",
+            "memory_growth_factor": 1.058824,
+            "note": "Q4_0 native; IQ4_XS experts are loaded as Q4_0 at load",
+            "scope": "experts",
+            "to": "Q4_0",
+            "trigger": "load"
+          }
+        ],
+        "native": [
+          "Q4_K",
+          "Q5_K",
+          "Q5_1",
+          "Q8_0",
+          "ROCmFP4_FAST",
+          "MXFP4",
+          "Q4_0",
+          "Q2_K",
+          "Q3_K",
+          "Q6_K"
+        ],
+        "note": "As Flash-Next plus IQ4_XS experts loaded as Q4_0."
+      },
+      "id": "qwen4exp",
+      "name": "Qwen4-35B-A3B (qwen4exp)",
+      "notes": [
+        "Load-time conversions also split fused tensors (attn_qkv_gate, ssm_beta_alpha, hc_*_down_inject) and convert F16 ple_conv1d to F32 (not memory-expanding quant conversions).",
+        "Engine row: Qwen4-35B-A3B (qwen4exp) shares qwen38_flash_next (docs/QUANT_FORMATS.md)."
+      ],
+      "source_note": "MBufo docs/QUANT_FORMATS.md row Qwen4-35B-A3B (qwen4exp) + docs/models/qwen4-35b-a3b/README.md @235c2736",
+      "status": "documented"
+    },
+    {
+      "constraints": [],
+      "dense": {
+        "converted": [],
+        "native": [
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q3_K",
+          "IQ4_NL",
+          "IQ4_XS",
+          "IQ3_S",
+          "ROCmFP4",
+          "ROCmFP4_FAST",
+          "F32",
+          "BF16",
+          "Q8_K"
+        ],
+        "note": "Own in-kernel decoders; projections also take Q8_K. SupportsTensorType does not list F16."
+      },
+      "experts": {
+        "converted": [
+          {
+            "from": "Q6_K",
+            "memory_growth_factor": 1.295238,
+            "note": "Q6_K expert down tensors are converted to Q8_0 at load",
+            "scope": "experts",
+            "to": "Q8_0",
+            "trigger": "load"
+          }
+        ],
+        "native": [
+          "Q4_0",
+          "Q4_1",
+          "Q5_0",
+          "Q5_1",
+          "Q8_0",
+          "Q2_K",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "IQ2_XXS",
+          "MXFP4",
+          "ROCmFP4",
+          "ROCmFP4_FAST"
+        ],
+        "note": "Shared row-dot formats."
+      },
+      "id": "qwen_27b_qwen35moe",
+      "name": "Qwen 27B / qwen35moe",
+      "notes": [
+        "Dense SupportsTensorType does not list F16 (docs/QUANT_FORMATS.md).",
+        "Engine row: Qwen 27B / qwen35moe (docs/QUANT_FORMATS.md @235c2736)."
+      ],
+      "source_note": "MBufo docs/QUANT_FORMATS.md row 'Qwen 27B / qwen35moe' @235c2736",
+      "status": "documented"
+    },
+    {
+      "constraints": [
+        {
+          "applies_to": [
+            "Q4_K",
+            "Q5_K"
+          ],
+          "kind": "row_width_incompatible",
+          "note": "gpt-oss rows are 2880 wide: 2880 / 256 is not an integer, so K-quants cannot encode its experts at all; a Q4_K_M gpt-oss keeps MXFP4 experts",
+          "value": 2880
+        },
+        {
+          "applies_to": [
+            "Q4_K",
+            "Q5_K"
+          ],
+          "kind": "row_width_multiple_of",
+          "note": "Q4_K / Q5_K experts are only accepted where the row width is a multiple of 256",
+          "value": 256
+        }
+      ],
+      "dense": {
+        "converted": [
+          {
+            "from": "Q4_K",
+            "memory_growth_factor": null,
+            "note": "attention Q4_K/... accepted via load-time conversion; target format not named in docs/QUANT_FORMATS.md",
+            "scope": "dense",
+            "to": null,
+            "trigger": "load"
+          }
+        ],
+        "native": [
+          "Q8_0",
+          "Q5_0"
+        ],
+        "note": "output.weight is Q8_0; attention accepts Q8_0/Q5_0/Q4_K/... via load-time conversion."
+      },
+      "experts": {
+        "converted": [],
+        "native": [
+          "MXFP4",
+          "Q4_0",
+          "Q8_0",
+          "Q5_1"
+        ],
+        "note": "MXFP4 is native with fused decode; core lane-geometry MoE + routed GEMM also accept Q4_0/Q8_0/Q5_1."
+      },
+      "id": "gpt_oss",
+      "name": "gpt-oss",
+      "notes": [
+        "A Q4_K_M gpt-oss keeps MXFP4 experts; K-quants cannot encode its 2880-wide expert rows.",
+        "Engine row: gpt-oss (docs/QUANT_FORMATS.md @235c2736)."
+      ],
+      "source_note": "MBufo docs/QUANT_FORMATS.md row 'gpt-oss' @235c2736",
+      "status": "documented"
+    },
+    {
+      "constraints": [],
+      "dense": {
+        "converted": [],
+        "native": [
+          "IQ2_XXS",
+          "Q2_K",
+          "Q8_0"
+        ],
+        "note": "Published mixed IQ2_XXS / Q2_K / Q8_0 recipe only."
+      },
+      "experts": {
+        "converted": [],
+        "native": [
+          "IQ2_XXS",
+          "Q2_K",
+          "Q4_K"
+        ],
+        "note": "tensor_is_routed_expert_type accepts IQ2_XXS, Q2_K, Q4_K."
+      },
+      "id": "deepseek_v4_flash",
+      "name": "DeepSeek V4 Flash",
+      "notes": [
+        "Engine row: DeepSeek V4 Flash (docs/QUANT_FORMATS.md @235c2736)."
+      ],
+      "source_note": "MBufo docs/QUANT_FORMATS.md row 'DeepSeek V4 Flash' @235c2736",
+      "status": "documented"
+    },
+    {
+      "constraints": [],
+      "dense": {
+        "converted": [],
+        "native": [
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K"
+        ],
+        "note": "Dense formats other than Q8_0/Q4_K/Q5_K/Q6_K are converted to F16 at load."
+      },
+      "experts": {
+        "converted": [
+          {
+            "from": "NVFP4",
+            "memory_growth_factor": 1.0,
+            "note": "NVFP4 experts are converted to Q4_0 once at load",
+            "scope": "experts",
+            "to": "Q4_0",
+            "trigger": "load"
+          },
+          {
+            "from": "Q4_K",
+            "memory_growth_factor": 1.888889,
+            "note": "Q4_K experts are converted to Q8_0 at load",
+            "scope": "experts",
+            "to": "Q8_0",
+            "trigger": "load"
+          },
+          {
+            "from": "Q5_K",
+            "memory_growth_factor": 1.545455,
+            "note": "Q5_K experts are converted to Q8_0 at load",
+            "scope": "experts",
+            "to": "Q8_0",
+            "trigger": "load"
+          },
+          {
+            "from": "Q6_K",
+            "memory_growth_factor": 1.295238,
+            "note": "Q6_K experts are converted to Q8_0 at load",
+            "scope": "experts",
+            "to": "Q8_0",
+            "trigger": "load"
+          }
+        ],
+        "native": [
+          "Q4_0",
+          "Q8_0"
+        ],
+        "note": "Q4_0/Q8_0 kept; NVFP4 -> Q4_0; Q4_K/Q5_K/Q6_K -> Q8_0."
+      },
+      "id": "inkling2",
+      "name": "Inkling-2-Mini (inkling2)",
+      "notes": [
+        "Dense formats other than Q8_0/Q4_K/Q5_K/Q6_K are converted to F16 at load (docs/QUANT_FORMATS.md).",
+        "The h6-lbf16-UD-Q4_K_M Inkling-2-Mini file contains zero Q4_K blocks: 40x NVFP4 experts plus Q8_0/F32/BF16 tensors (docs/models/inkling-2-mini/README.md)."
+      ],
+      "source_note": "MBufo docs/QUANT_FORMATS.md row 'Inkling-2-Mini' + docs/models/inkling-2-mini/README.md @235c2736",
+      "status": "documented"
+    },
+    {
+      "constraints": [],
+      "dense": {
+        "converted": [
+          {
+            "from": "BF16",
+            "memory_growth_factor": 1.0,
+            "note": "BF16 dense tensors are converted to F16 at load",
+            "scope": "dense",
+            "to": "F16",
+            "trigger": "load"
+          }
+        ],
+        "native": [
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q8_0"
+        ],
+        "note": "Q4_K_M builds."
+      },
+      "experts": {
+        "converted": [
+          {
+            "from": "Q6_K",
+            "memory_growth_factor": 1.295238,
+            "note": "Q6_K expert-down is converted to Q8_0 at load",
+            "scope": "experts",
+            "to": "Q8_0",
+            "trigger": "load"
+          }
+        ],
+        "native": [
+          "Q4_K",
+          "Q5_K",
+          "Q6_K"
+        ],
+        "note": "Q6_K expert-down converted to Q8_0."
+      },
+      "id": "laguna_xs_s_21",
+      "name": "Laguna 2.1 (XS/S)",
+      "notes": [
+        "Official poolside Q4_K_M ships BF16 routed experts in blk.40-47 (non-compliant for Q4_K_M); use a verified header-compliant quant (MBufo model_mapping laguna-s-2.1 notes)."
+      ],
+      "source_note": "MBufo docs/QUANT_FORMATS.md row 'Laguna 2.1' @235c2736",
+      "status": "documented"
+    },
+    {
+      "constraints": [],
+      "dense": {
+        "converted": [],
+        "native": [
+          "F32",
+          "F16",
+          "BF16",
+          "Q4_0",
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K"
+        ],
+        "note": "Embedding gather accepts every format in the shared registry."
+      },
+      "experts": {
+        "converted": [],
+        "native": [
+          "F32",
+          "F16",
+          "BF16",
+          "Q4_0",
+          "Q8_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K"
+        ],
+        "note": "gemma4 routed experts use the same list; Q4_0 takes the fast MoE path."
+      },
+      "id": "llama_glimmer_gemma4",
+      "name": "llama / glimmer / gemma4 (dense part)",
+      "notes": [
+        "Embedding gather accepts every format in the shared registry (docs/QUANT_FORMATS.md).",
+        "Engine row: llama, glimmer, gemma4 (dense part) (docs/QUANT_FORMATS.md @235c2736)."
+      ],
+      "source_note": "MBufo docs/QUANT_FORMATS.md row 'llama, glimmer, gemma4 (dense part)' @235c2736",
+      "status": "documented"
+    },
+    {
+      "constraints": [],
+      "dense": {
+        "converted": [],
+        "native": [
+          "BF16",
+          "F16",
+          "F32",
+          "IQ2_S",
+          "IQ3_S",
+          "IQ3_XXS",
+          "Q2_K",
+          "Q4_0",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q8_0",
+          "W8A8"
+        ],
+        "note": "Card-declared dense/attention formats."
+      },
+      "experts": {
+        "converted": [],
+        "native": [],
+        "note": "No routed-expert format distinction declared on the card."
+      },
+      "id": "muse_glimmer",
+      "name": "Muse Glimmer 30B",
+      "notes": [
+        "MBufo model_mapping.json card-level quant formats; not separately enumerated in docs/QUANT_FORMATS.md."
+      ],
+      "source_note": "MBufo model_mapping.json muse-glimmer-30b quant_formats (card-level declaration; QUANT_FORMATS.md groups glimmer under llama/glimmer/gemma4)",
+      "status": "documented"
+    },
+    {
+      "constraints": [],
+      "dense": {
+        "converted": [],
+        "native": [
+          "F32",
+          "F16",
+          "BF16",
+          "Q4_K",
+          "Q5_K",
+          "Q6_K",
+          "Q8_0"
+        ],
+        "note": "F32/F16/BF16; projections also Q4_K, Q5_K, Q6_K, Q8_0."
+      },
+      "experts": {
+        "converted": [],
+        "native": [],
+        "note": "-"
+      },
+      "id": "bge_m3",
+      "name": "bge-m3 / bge-reranker-v2-m3",
+      "notes": [
+        "Engine row: bge-m3, bge-reranker-v2-m3 (docs/QUANT_FORMATS.md @235c2736)."
+      ],
+      "source_note": "MBufo docs/QUANT_FORMATS.md row 'bge-m3, bge-reranker-v2-m3' @235c2736",
+      "status": "documented"
+    },
+    {
+      "constraints": [],
+      "dense": {
+        "converted": [],
+        "native": [
+          "F32",
+          "F16",
+          "BF16",
+          "Q8_0"
+        ],
+        "note": "Kernels stay bit-identical to the ds4 reference."
+      },
+      "experts": {
+        "converted": [],
+        "native": [],
+        "note": "-"
+      },
+      "id": "qwen3_embedding_npu",
+      "name": "Qwen3-Embedding / Qwen3-Reranker (NPU lane)",
+      "notes": [
+        "Engine row: Qwen3-Embedding / Qwen3-Reranker NPU lane (docs/QUANT_FORMATS.md @235c2736)."
+      ],
+      "source_note": "MBufo docs/QUANT_FORMATS.md row 'Qwen3-Embedding / Qwen3-Reranker (NPU lane)' @235c2736",
+      "status": "documented"
+    },
+    {
+      "constraints": [],
+      "dense": {
+        "converted": [],
+        "native": [],
+        "note": "No profile captured."
+      },
+      "experts": {
+        "converted": [],
+        "native": [],
+        "note": "No profile captured."
+      },
+      "id": "unprofiled",
+      "name": "Unprofiled / non-GGUF",
+      "notes": [
+        "Quant compatibility is explicit unknown; inspect the artifact tensor inventory before relying on a format."
+      ],
+      "source_note": "Explicit unknown: no engine-specific GGUF conversion matrix captured in MBufo docs/QUANT_FORMATS.md or runtime is non-GGUF/NPU in-process",
+      "status": "unprofiled"
+    }
+  ],
+  "schema": "strixd.quant-profiles.v1",
+  "source": {
+    "commit": "235c2736e5a3eb2a1a9e14245f09733e7db81d3b",
+    "license": "MIT",
+    "reference": "MBufo docs/QUANT_FORMATS.md + model_mapping.json"
+  }
+}

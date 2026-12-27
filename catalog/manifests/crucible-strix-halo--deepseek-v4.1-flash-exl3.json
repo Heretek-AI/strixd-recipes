@@ -1,0 +1,242 @@
+{
+  "file_count": 31,
+  "files": [
+    {
+      "lfs": false,
+      "path": ".gitattributes",
+      "sha256": "dbc89ce23db8232af0d62746d2f184f800efe8a6422a219ddf49a657516cccd2",
+      "size": 1730,
+      "upstream_blob": "2bae5f97c3843eea7249093d14db2dfc4bf9baf8"
+    },
+    {
+      "lfs": false,
+      "path": "LICENSE",
+      "sha256": "f2c6c602815669d292889e5be8c802f2ed950653b77999b1584e8e6aed25d040",
+      "size": 1084,
+      "upstream_blob": "d62e3bef9f054f21b7fc616365850fbf879a99ff"
+    },
+    {
+      "lfs": false,
+      "path": "README.md",
+      "sha256": "92313011db9ea1bc13442eb93c7db089ce047aa66f9ecb10c391c7c513a60125",
+      "size": 6352,
+      "upstream_blob": "bfca439fccdbfede33d8d21e2040f2adc61da78a"
+    },
+    {
+      "lfs": false,
+      "path": "card_bench_report.json",
+      "sha256": "bf4c58209a61c980d91219655bc47bc379c24064d8ce4cb3766794551e345571",
+      "size": 1898,
+      "upstream_blob": "8fce25e0d75a175e7abbb459122837c9ca9d80b0"
+    },
+    {
+      "lfs": false,
+      "path": "chat_template.jinja",
+      "sha256": "fdcec095c496ddd4f7bf5272d906814a2f59c781a9a5075feefa6eae337b9910",
+      "size": 17077,
+      "upstream_blob": "5498381d08fde2c6fcec130b64e887be3643e99d"
+    },
+    {
+      "lfs": false,
+      "path": "config.json",
+      "sha256": "40767d5589a9f8ffe6a612bead023cd6029a5b921205a50ab3e84323a9fbb494",
+      "size": 4447,
+      "upstream_blob": "ad74017a7c757ae73abad9090e0de1643e5a1c6f"
+    },
+    {
+      "lfs": true,
+      "path": "engram-00001-of-00002.safetensors",
+      "sha256": "d2f2b00b1913d0c508acee1c04051c648ce9dcf4e0328702fc5f0ed4d14dc7bf",
+      "size": 101535150936,
+      "upstream_blob": "09f6c36d8715df9ddaee03f1f3b075973899ecf9"
+    },
+    {
+      "lfs": true,
+      "path": "engram-00002-of-00002.safetensors",
+      "sha256": "56f2a0e34e77d02ced3a9a25569283b1836dd0480faeb5c26811d9fdb70e9ead",
+      "size": 101537926640,
+      "upstream_blob": "fea5727fa383b877274c8fb9a1044e610a038dbd"
+    },
+    {
+      "lfs": false,
+      "path": "eval_report.json",
+      "sha256": "d5d3954ce6632d1c0b856a69065ce9f98e9aaafee3e022601dfeeccb36b458e5",
+      "size": 4385,
+      "upstream_blob": "b55e04ac49aad5fadb0d09d8e313a48a7c9172d6"
+    },
+    {
+      "lfs": true,
+      "path": "model-00001-of-00018.safetensors",
+      "sha256": "b7f7df57730dafbccf44d2e5f525ffe5fd219f1f8e90453a819aa07783b73fd9",
+      "size": 4863213878,
+      "upstream_blob": "15e24bb2fc7fd927721a978b4825d1b2931268af"
+    },
+    {
+      "lfs": true,
+      "path": "model-00002-of-00018.safetensors",
+      "sha256": "935b355127503ad6546f470474415ba5ada8e7e98043c95149c593d02430e586",
+      "size": 7087133715,
+      "upstream_blob": "650bef5df2403f2ce6ff5a4528ba7a809fea887a"
+    },
+    {
+      "lfs": true,
+      "path": "model-00003-of-00018.safetensors",
+      "sha256": "47c7391604188b05511b316acc084a912af7533ca9a5ac5d697dd0490206b556",
+      "size": 6795654636,
+      "upstream_blob": "1e424810f1ddc2824bc1cb93233285f8b4ea0307"
+    },
+    {
+      "lfs": true,
+      "path": "model-00004-of-00018.safetensors",
+      "sha256": "56333cd1ff0317bf9a2fef6d3caebd87a9cc04be6b18f3190fd9a49f3c463fa6",
+      "size": 6512538852,
+      "upstream_blob": "a38cf562ce1f19a5390efe4356843093c9ea4f35"
+    },
+    {
+      "lfs": true,
+      "path": "model-00005-of-00018.safetensors",
+      "sha256": "18410c4e07d233e1c6fd80b02d558791471f8f096b1d2c0cb0804dde937f276c",
+      "size": 5954671035,
+      "upstream_blob": "a252e8ab08e8bcdc7ef29875c91ef067cd88d430"
+    },
+    {
+      "lfs": true,
+      "path": "model-00006-of-00018.safetensors",
+      "sha256": "83506afc563833c3ae9852d97d37f6ddfd72e9b954d769097531fbee2efc0e38",
+      "size": 5946312158,
+      "upstream_blob": "345ac16fe28037b89430e57d81aa311edce13fee"
+    },
+    {
+      "lfs": true,
+      "path": "model-00007-of-00018.safetensors",
+      "sha256": "36cea1c804e374e4998aa921c761c877e2514f71afa16abc9f772e05b17d6dd1",
+      "size": 5946316840,
+      "upstream_blob": "d0e00f8401b635d622e096e83a3fbc7e8d7b798d"
+    },
+    {
+      "lfs": true,
+      "path": "model-00008-of-00018.safetensors",
+      "sha256": "89e509e4ec74f130ca7c62985aa3187c361aad5e593237994daf833143675253",
+      "size": 5954680416,
+      "upstream_blob": "cc98be1e234b81a4907d5f8c4a525d77de2f38bb"
+    },
+    {
+      "lfs": true,
+      "path": "model-00009-of-00018.safetensors",
+      "sha256": "4ab37d663bfbcc788e440377a9afd45eec7992bc1846205e3bcf4d3914bc746b",
+      "size": 7220783059,
+      "upstream_blob": "7cae54fbca8ffc76f5356311003fc6f4603f84ef"
+    },
+    {
+      "lfs": true,
+      "path": "model-00010-of-00018.safetensors",
+      "sha256": "044b7bff7d632d70bfbb54b19e28425fb2ae1775ebbf15d06141e702f73cc4ed",
+      "size": 7227166802,
+      "upstream_blob": "b93ceb34e93e08e8658038d5f64938dacf289052"
+    },
+    {
+      "lfs": true,
+      "path": "model-00011-of-00018.safetensors",
+      "sha256": "03ccb3483c76e10edc22d6dfba3be0818f9e61b21b00376636363e3f5f8fac9f",
+      "size": 7220783059,
+      "upstream_blob": "8610dd14e93c58ff9fc4cdc36c6e13a5a3bbae56"
+    },
+    {
+      "lfs": true,
+      "path": "model-00012-of-00018.safetensors",
+      "sha256": "b328725534e4360ce21b52a0341c15141763c94aa64074dbcf8e907a18cc0f97",
+      "size": 7225054195,
+      "upstream_blob": "52f4124d34dd7525e1ccf2caa1bbd0d4bf445fce"
+    },
+    {
+      "lfs": true,
+      "path": "model-00013-of-00018.safetensors",
+      "sha256": "46cbedbe2d0b1caf77e6ef73c7ed932ad3b92f2229ae8bf015a12cfefb311335",
+      "size": 7225054195,
+      "upstream_blob": "d999494303a2fd5165ac0683e1758d9c8f72bee9"
+    },
+    {
+      "lfs": true,
+      "path": "model-00014-of-00018.safetensors",
+      "sha256": "3bca519cf9f209b4fe9759246821264e1bb4a0e94d3ca1a35f7d900a29de85bd",
+      "size": 7225054195,
+      "upstream_blob": "40a80381da63e6ee265866d7adf3df25b4314771"
+    },
+    {
+      "lfs": true,
+      "path": "model-00015-of-00018.safetensors",
+      "sha256": "8f74d25844a8e096aebd518f908fab987f7b5eed2693306e17abfeb4076fddee",
+      "size": 7220783059,
+      "upstream_blob": "dfe00b0a8316ea24c16787a610cb7ed415ed1dc0"
+    },
+    {
+      "lfs": true,
+      "path": "model-00016-of-00018.safetensors",
+      "sha256": "ae0538176efec1d75072f4635915dff252d63a412ebc9e35b651b1cea8469e3f",
+      "size": 8357516275,
+      "upstream_blob": "cba6bce1a677db07f79204b827853acce467a6a4"
+    },
+    {
+      "lfs": true,
+      "path": "model-00017-of-00018.safetensors",
+      "sha256": "c72fc515d83c39c0345269ea2d719544dd614359a6046ede23baef91d311834b",
+      "size": 7131896770,
+      "upstream_blob": "a01a7a74c78012532256abead1f03943c144ba52"
+    },
+    {
+      "lfs": true,
+      "path": "model-00018-of-00018.safetensors",
+      "sha256": "ce1d29b421448b35559a7d19f1951e8a6d7c356825afbb029ecbbadd0851570b",
+      "size": 2914293360,
+      "upstream_blob": "dda17f948bd2c7e5a504bad93ab310e2e0612049"
+    },
+    {
+      "lfs": true,
+      "path": "model.safetensors.index.json",
+      "sha256": "cf5883a7efebc06a2f4658552a3c30fb69259934036c50666315227b530d8d19",
+      "size": 14733472,
+      "upstream_blob": "c2784c5ef506003b84f7f9460303782d8501eec6"
+    },
+    {
+      "lfs": true,
+      "path": "quantization_config.json",
+      "sha256": "914e643cabad4d45c5e00e79e51d24d9a86a515b88a2da247d83d1454ecac372",
+      "size": 54675438,
+      "upstream_blob": "979fdeeaaea3ce4989e605d540e3dbbb3a632045"
+    },
+    {
+      "lfs": false,
+      "path": "tokenizer.json",
+      "sha256": "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b",
+      "size": 6367257,
+      "upstream_blob": "6a15814dd25c934028034531da744c689f87ff21"
+    },
+    {
+      "lfs": false,
+      "path": "tokenizer_config.json",
+      "sha256": "6ac8c8dc065ed118161d02dd532749ae3f52c243deac27872134fae2f50d8547",
+      "size": 801,
+      "upstream_blob": "f3dad388a2bbfd6a8605bd02754acd86d9ca5112"
+    }
+  ],
+  "license": {
+    "file": "LICENSE",
+    "gated": false,
+    "name": "mit",
+    "requires_acceptance": false,
+    "sha256": "f2c6c602815669d292889e5be8c802f2ed950653b77999b1584e8e6aed25d040",
+    "spdx": "MIT",
+    "url": "https://huggingface.co/tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw"
+  },
+  "notes": "Generated from Hugging Face Hub API at the pinned revision on 2026-12-27; full repository tree inventory.",
+  "repository": "tekosML/DeepSeek-V4.1-Flash-1214-EXL3-1.60bpw",
+  "revision": "4c50e518102133f3b071141087be2ba2f303ed09",
+  "schema": "strixd.artifact-manifest.v1",
+  "total_file_bytes": 321177798016,
+  "unsupported": [
+    "symbolic links",
+    "pickle/checkpoint payloads (.bin/.pt/.pth/.ckpt)",
+    "extra or missing files",
+    "unpinned revisions"
+  ]
+}

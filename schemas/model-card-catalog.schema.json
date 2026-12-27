@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "strixd.model-card-catalog.v1",
+  "title": "strixd.model-card-catalog.v1 Model Card Catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "source", "counts", "cards"],
+  "properties": {
+    "schema": { "const": "strixd.model-card-catalog.v1" },
+    "source": {
+      "type": "object",
+      "required": ["reference", "commit", "license"],
+      "properties": {
+        "reference": { "type": "string" },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "license": { "type": "string" }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cards", "mbufo_derived_cards", "strixd_extra_cards", "cards_with_recipes"],
+      "properties": {
+        "cards": { "type": "integer", "minimum": 1 },
+        "mbufo_derived_cards": { "type": "integer", "minimum": 0 },
+        "strixd_extra_cards": { "type": "integer", "minimum": 0 },
+        "cards_with_recipes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "cards": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "model-card.schema.json" }
+    }
+  }
+}

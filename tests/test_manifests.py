@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+"""Revision-pinned multi-file manifest builder/verifier tests."""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+SCRIPTS = REPO_ROOT / "scripts"
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+
+import catalog_lib  # noqa: E402
+
+spec = importlib.util.spec_from_file_location(
+    "verify_manifest", SCRIPTS / "verify-manifest.py"
+)
+verify_manifest = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(verify_manifest)
+
+REVISION = "a" * 40
+
+
+def _write_snapshot(root: pathlib.Path) -> None:
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "LICENSE").write_text("Example Model License\n")
+    (root / "config.json").write_text('{"model_type":"qwen4"}\n')
+    nested = root / "weights"
+    nested.mkdir()
+    (nested / "model.safetensors").write_bytes(b"fake safetensors payload")
+
+
+def _hf_metadata(root: pathlib.Path, paths: list[str], revision: str = REVISION, blob="blob123"):
+    for relative in paths:
+        path = root / ".cache" / "huggingface" / "download" / f"{relative}.metadata"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"{revision}\n{blob}\n")
+
+
+class ManifestTests(unittest.TestCase):
+    def test_build_verify_canonical_and_hf_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp) / "snappy"
+            _write_snapshot(root)
+            manifest = verify_manifest.build_manifest(
+                root,
+                repository="example-org/model",
+                revision=REVISION,
+                license_name="Example Model License",
+                license_spdx="LicenseRef-Example",
+                license_url="https://huggingface.co/example-org/model",
+                license_file="LICENSE",
+                gated=False,
+                requires_acceptance=False,
+            )
+            self.assertEqual(manifest["schema"], catalog_lib.MANIFEST_SCHEMA)
+            self.assertEqual(manifest["file_count"], 3)
+            self.assertEqual(manifest["repository"], "example-org/model")
+            self.assertEqual(manifest["license"]["file"], "LICENSE")
+            self.assertEqual(
+                manifest["license"]["sha256"],
+                hashlib.sha256((root / "LICENSE").read_bytes()).hexdigest(),
+            )
+            paths = [entry["path"] for entry in manifest["files"]]
+            self.assertEqual(paths, sorted(paths))
+            self.assertEqual(
+                manifest["total_file_bytes"],
+                sum(entry["size"] for entry in manifest["files"]),
+            )
+            result = verify_manifest.verify_manifest(root, manifest)
+            self.assertTrue(result["ok"])
+            self.assertEqual(
+                result["manifest_sha256"],
+                verify_manifest.canonical_manifest_sha256(manifest),
+            )
+            # Canonical bytes deterministic and independent of dict insertion order.
+            reordered = json.loads(json.dumps(manifest))
+            reordered = dict(reversed(list(reordered.items())))
+            self.assertEqual(
+                verify_manifest.canonical_bytes(manifest),
+                verify_manifest.canonical_bytes(reordered),
+            )
+            # HF metadata checks (optional strict mode).
+            _hf_metadata(root, paths)
+            strict = verify_manifest.verify_manifest(
+                root, manifest, require_hf_metadata=True
+            )
+            self.assertTrue(strict["ok"])
+            # Wrong revision
+            _hf_metadata(root, paths, revision="b" * 40)
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "revision mismatch"):
+                verify_manifest.verify_manifest(root, manifest, require_hf_metadata=True)
+            # Missing metadata
+            (root / ".cache" / "huggingface" / "download" / "config.json.metadata").unlink()
+            _hf_metadata(root, ["LICENSE", "weights/model.safetensors"])
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "missing Hugging Face"):
+                verify_manifest.verify_manifest(root, manifest, require_hf_metadata=True)
+            # Empty upstream blob
+            _hf_metadata(root, paths, blob="")
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "upstream blob"):
+                verify_manifest.verify_manifest(root, manifest, require_hf_metadata=True)
+
+    def test_modified_missing_extra_and_symlink_checks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp) / "snap"
+            _write_snapshot(root)
+            manifest = verify_manifest.build_manifest(
+                root,
+                repository="example-org/model",
+                revision=REVISION,
+                license_name="MIT",
+                license_file="LICENSE",
+            )
+            # Modified file (same byte size -> sha256 mismatch path)
+            (root / "config.json").write_text('{"model_type":"qwen5"}\n')
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "sha256 mismatch"):
+                verify_manifest.verify_manifest(root, manifest)
+            (root / "config.json").write_text('{"model_type":"qwen4"}\n')
+            # Extra file
+            (root / "extra.txt").write_text("unexpected")
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "unexpected files"):
+                verify_manifest.verify_manifest(root, manifest)
+            (root / "extra.txt").unlink()
+            # Missing file
+            content = (root / "config.json").read_bytes()
+            (root / "config.json").unlink()
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "required files missing"):
+                verify_manifest.verify_manifest(root, manifest)
+            (root / "config.json").write_bytes(content)
+            # Symlink rejected on build and verify
+            link = root / "link.txt"
+            link.symlink_to(root / "config.json")
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "symbolic link"):
+                verify_manifest.build_manifest(
+                    root,
+                    repository="example-org/model",
+                    revision=REVISION,
+                    license_name="MIT",
+                    license_file="LICENSE",
+                )
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "symbolic link"):
+                verify_manifest.verify_manifest(root, manifest)
+            link.unlink()
+            # Manifest file symlink rejected
+            manifest_path = pathlib.Path(tmp) / "manifest.json"
+            verify_manifest.write_manifest(manifest_path, manifest)
+            manifest_link = pathlib.Path(tmp) / "manifest-link.json"
+            manifest_link.symlink_to(manifest_path)
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "manifest file must not be"):
+                verify_manifest.verify_manifest(root, manifest_link)
+
+    def test_pickle_and_license_hash_rejections(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for suffix in (".bin", ".pt", ".pth", ".ckpt"):
+                root = pathlib.Path(tmp) / f"snap{suffix}"
+                _write_snapshot(root)
+                bad = root / f"weights/model{suffix}"
+                bad.write_bytes(b"pickle")
+                with self.subTest(suffix=suffix):
+                    with self.assertRaisesRegex(
+                        verify_manifest.ManifestError, "pickle/checkpoint"
+                    ):
+                        verify_manifest.build_manifest(
+                            root,
+                            repository="example-org/model",
+                            revision=REVISION,
+                            license_name="MIT",
+                            license_file="LICENSE",
+                        )
+            good = pathlib.Path(tmp) / "good"
+            _write_snapshot(good)
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "license hash mismatch"):
+                verify_manifest.build_manifest(
+                    good,
+                    repository="example-org/model",
+                    revision=REVISION,
+                    license_name="MIT",
+                    license_file="LICENSE",
+                    license_sha256="b" * 64,
+                )
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "revision must be"):
+                verify_manifest.build_manifest(
+                    good,
+                    repository="example-org/model",
+                    revision="not-a-commit",
+                    license_name="MIT",
+                )
+            with self.assertRaisesRegex(verify_manifest.ManifestError, "repository"):
+                verify_manifest.build_manifest(
+                    good,
+                    repository="invalid",
+                    revision=REVISION,
+                    license_name="MIT",
+                )
+
+    def test_manifest_schema_rejections(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp) / "s"
+            _write_snapshot(root)
+            manifest = verify_manifest.build_manifest(
+                root,
+                repository="example-org/model",
+                revision=REVISION,
+                license_name="MIT",
+                license_file="LICENSE",
+            )
+        self.assertEqual(catalog_lib.validate_manifest(manifest, "m"), [])
+        bad = dict(manifest)
+        bad["revision"] = "short"
+        self.assertTrue(any("revision" in err for err in catalog_lib.validate_manifest(bad, "m")))
+        bad = dict(manifest)
+        bad["files"] = [dict(manifest["files"][0], path="../escape")]
+        self.assertTrue(any("safe relative" in err for err in catalog_lib.validate_manifest(bad, "m")))
+        bad = dict(manifest)
+        bad["files"] = [dict(manifest["files"][0], path="weights/model.pt")]
+        self.assertTrue(any("pickle" in err for err in catalog_lib.validate_manifest(bad, "m")))
+        bad = dict(manifest)
+        bad["file_count"] = 99
+        self.assertTrue(any("file_count" in err for err in catalog_lib.validate_manifest(bad, "m")))
+        bad = dict(manifest)
+        bad["license"] = dict(manifest["license"], sha256="c" * 64)
+        self.assertTrue(any("license" in err for err in catalog_lib.validate_manifest(bad, "m")))
+        bad = dict(manifest)
+        bad["unexpected"] = True
+        self.assertTrue(any("unknown key" in err for err in catalog_lib.validate_manifest(bad, "m")))
+
+    def test_committed_manifests_are_valid_and_bound(self):
+        manifest_dir = REPO_ROOT / "catalog" / "manifests"
+        manifests = sorted(manifest_dir.glob("*.json"))
+        self.assertEqual(len(manifests), 5)
+        provenance = json.loads(
+            (REPO_ROOT / "catalog" / "recipe-provenance.json").read_text()
+        )
+        bound = {}
+        for entry in provenance["recipes"]:
+            for source in entry["sources"]:
+                if source.get("manifest"):
+                    bound[source["manifest"]] = source["manifest_sha256"]
+        self.assertEqual(len(bound), 5)
+        for path in manifests:
+            manifest = json.loads(path.read_text())
+            label = path.name
+            self.assertEqual(catalog_lib.validate_manifest(manifest, label), [])
+            relative = f"catalog/manifests/{path.name}"
+            self.assertIn(relative, bound)
+            self.assertEqual(
+                catalog_lib.canonical_manifest_sha256(manifest), bound[relative]
+            )
+            self.assertEqual(len(manifest["files"]), manifest["file_count"])
+            self.assertEqual(
+                sum(entry["size"] for entry in manifest["files"]),
+                manifest["total_file_bytes"],
+            )
+            license_entry = next(
+                (e for e in manifest["files"] if e["path"] == manifest["license"]["file"]),
+                None,
+            )
+            if manifest["license"].get("sha256"):
+                self.assertIsNotNone(license_entry)
+                self.assertEqual(
+                    license_entry["sha256"], manifest["license"]["sha256"]
+                )
+        flash = json.loads(
+            (
+                manifest_dir
+                / "crucible-strix-halo--flash-next-exl3-4.05bpw.json"
+            ).read_text()
+        )
+        self.assertEqual(
+            flash["revision"], "55a732e0c4c3d4614bc42b68493bb930d9b02c0a"
+        )
+        self.assertEqual(flash["license"]["name"], "qwen-community-1.0")
+
+    def test_cli_build_verify_digest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp) / "snap"
+            _write_snapshot(root)
+            output = pathlib.Path(tmp) / "manifest.json"
+            build = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "verify-manifest.py"),
+                    "build",
+                    str(root),
+                    "--repository",
+                    "example-org/model",
+                    "--revision",
+                    REVISION,
+                    "--license-name",
+                    "MIT",
+                    "--license-file",
+                    "LICENSE",
+                    "--output",
+                    str(output),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(build.returncode, 0, build.stderr)
+            built = json.loads(build.stdout)
+            self.assertTrue(built["ok"])
+            verify = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "verify-manifest.py"),
+                    "verify",
+                    str(root),
+                    str(output),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(verify.returncode, 0, verify.stderr)
+            self.assertTrue(json.loads(verify.stdout)["ok"])
+            digest = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "verify-manifest.py"),
+                    "digest",
+                    str(output),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(digest.returncode, 0, digest.stderr)
+            manifest = json.loads(output.read_text())
+            self.assertEqual(
+                digest.stdout.strip(),
+                catalog_lib.canonical_manifest_sha256(manifest),
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
