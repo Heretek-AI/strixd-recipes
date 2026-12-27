@@ -7,6 +7,7 @@ revision = "4.05bpw_h6_ng6"
 [memory]
 estimated_ram_gib = 108.0
 min_host_ram_gib = 128
+context_assumption = 524288
 source = "estimated"
 
 [[artifacts]]

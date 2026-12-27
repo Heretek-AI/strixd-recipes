@@ -5,7 +5,12 @@
   "description": "Reusable, named launch configuration (context length and launch flags) bound to a Recipe by an Assignment. In TOML, omit engine for null/any Engine (TOML has no null); JSON emitters may write engine as null.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "id", "name", "context_length"],
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "context_length"
+  ],
   "properties": {
     "schema": {
       "const": "strixd.tune.v1"
@@ -59,23 +64,51 @@
     "vision": {
       "type": "boolean",
       "default": false,
-      "description": "Reserved toggle name (ADR-0005): semantics specced in S-26/S-27 tune work; carries no behavior in this phase."
+      "description": "Opt-in vision encoder toggle: when true the engine adapter passes the Recipe vision component (--mmproj where verified)."
     },
     "speculation": {
       "type": "boolean",
       "default": false,
-      "description": "Reserved toggle name (ADR-0005): semantics specced in S-26/S-27 tune work; carries no behavior in this phase."
+      "description": "Legacy speculation toggle (default false). true maps to speculation_mode=auto for compatibility; prefer speculation_mode for an explicit engine flag."
     },
     "enable_thinking": {
       "type": "boolean",
       "default": false,
       "description": "Reserved toggle name (ADR-0005): semantics specced in S-26/S-27 tune work; carries no behavior in this phase."
+    },
+    "speculation_mode": {
+      "type": "string",
+      "enum": [
+        "off",
+        "auto",
+        "dspark",
+        "dflash2",
+        "mtp"
+      ],
+      "description": "Typed speculative-decoding mode (gufo 0.45 / MBufo --speculative <mode>). Named modes require a Recipe drafter component and RunnerSupports.draft_kinds admission; auto is the legacy bool compatibility marker."
+    },
+    "kv_cache_quant": {
+      "type": "string",
+      "enum": [
+        "f16",
+        "q8",
+        "k8v4",
+        "k4v8",
+        "q4"
+      ],
+      "description": "Typed KV-cache precision request (MBufo --kv-quant). Gated per runner: gufo 0.45.0 rejects --kv-quant, so unsupported engines fail launch closed instead of emitting an unverified flag. Memory notes: k8v4 is the MBufo CLI default; q8 is its reference-quality setting; q4 halves KV relative to f16."
     }
   },
   "$defs": {
     "engine": {
       "type": "string",
-      "enum": ["libosmos", "project-maya", "gufo", "crucible-strix-halo", "llama-cpp"]
+      "enum": [
+        "libosmos",
+        "project-maya",
+        "gufo",
+        "crucible-strix-halo",
+        "llama-cpp"
+      ]
     }
   }
 }

@@ -6,6 +6,7 @@ engine = "libosmos"
 [memory]
 estimated_ram_gib = 31.0
 min_host_ram_gib = 48
+context_assumption = 131072
 source = "estimated"
 
 [[artifacts]]

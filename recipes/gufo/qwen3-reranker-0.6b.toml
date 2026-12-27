@@ -7,6 +7,7 @@ task = "rerank"
 [memory]
 estimated_ram_gib = 3.0
 min_host_ram_gib = 8
+context_assumption = 8192
 source = "estimated"
 
 [[artifacts]]
