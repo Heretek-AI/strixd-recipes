@@ -85,7 +85,7 @@
         "dflash2",
         "mtp"
       ],
-      "description": "Typed speculative-decoding mode (gufo 0.45 / MBufo --speculative <mode>). Named modes require a Recipe drafter component and RunnerSupports.draft_kinds admission; auto is the legacy bool compatibility marker."
+      "description": "Typed speculative-decoding mode (gufo 0.45 / MBufo --speculative <mode>). Named modes require a Recipe drafter component and RunnerSupports.draft_kinds admission; auto is the legacy bool compatibility marker and adapters require an explicit named mode at launch."
     },
     "kv_cache_quant": {
       "type": "string",
@@ -96,7 +96,7 @@
         "k4v8",
         "q4"
       ],
-      "description": "Typed KV-cache precision request (MBufo --kv-quant). Gated per runner: gufo 0.45.0 rejects --kv-quant, so unsupported engines fail launch closed instead of emitting an unverified flag. Memory notes: k8v4 is the MBufo CLI default; q8 is its reference-quality setting; q4 halves KV relative to f16."
+      "description": "Typed KV-cache precision request (MBufo --kv-quant). Gated per runner: gufo 0.45.0 rejects --kv-quant, so unsupported engines fail launch closed instead of emitting an unverified flag. Memory notes (MBufo 235c2736, Flash-Next 256K table): k8v4 is the MBufo CLI default, q8 is its reference-quality setting, and q4 uses about 28% of f16 KV (1.81 GB vs 6.44 GB), not half."
     }
   },
   "$defs": {
