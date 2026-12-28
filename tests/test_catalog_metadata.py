@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -921,6 +922,125 @@ class CatalogDriftDetectionTests(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 1)
             self.assertIn("FAIL", proc.stderr)
+
+    def test_dropped_recipe_toml_fails_catalog_validation(self):
+        def mutate(root):
+            (
+                root
+                / "recipes"
+                / "project-maya"
+                / "qwen4-35b-a3b.toml"
+            ).unlink()
+
+        errors = self._mutated_errors(mutate)
+        self.assertTrue(
+            any(
+                "references unknown recipe id" in err
+                and "project-maya/qwen4-35b-a3b" in err
+                for err in errors
+            ),
+            errors[:10],
+        )
+
+
+class CatalogTaskMappingTests(unittest.TestCase):
+    def _link_errors(
+        self, recipe_task: str | None, card_task: str
+    ) -> tuple[list[str], list[str]]:
+        recipe = {"id": "test/recipe"}
+        if recipe_task is not None:
+            recipe["task"] = recipe_task
+        recipes = {"test/recipe": recipe}
+        cards = [{"id": "test-card", "task": card_task, "recipe_ids": ["test/recipe"]}]
+        errors: list[str] = []
+        warnings: list[str] = []
+        catalog_lib._validate_recipe_links(cards, recipes, errors, warnings)
+        return errors, warnings
+
+    def test_every_recipe_task_maps_to_compatible_card_tasks(self):
+        compatible = (
+            ("llm", "chat"),
+            ("llm", "chat_vision"),
+            ("embedding", "embedding"),
+            ("rerank", "reranking"),
+            ("asr", "asr"),
+            ("tts", "tts"),
+            ("decision", "decide"),
+            ("image", "image_generation"),
+        )
+        self.assertEqual(
+            catalog_lib.RECIPE_TASKS,
+            {recipe_task for recipe_task, _card_task in compatible},
+        )
+        for recipe_task, card_task in compatible:
+            with self.subTest(recipe_task=recipe_task, card_task=card_task):
+                errors, warnings = self._link_errors(recipe_task, card_task)
+                self.assertEqual([], errors)
+                self.assertEqual([], warnings)
+
+    def test_omitted_recipe_task_defaults_to_llm(self):
+        errors, warnings = self._link_errors(None, "chat")
+        self.assertEqual([], errors)
+        self.assertEqual([], warnings)
+        errors, _warnings = self._link_errors(None, "embedding")
+        self.assertTrue(
+            any(
+                "incompatible" in err and "'embedding'" in err for err in errors
+            ),
+            errors,
+        )
+
+    def test_mismatched_and_unmapped_card_tasks(self):
+        errors, _warnings = self._link_errors("embedding", "chat")
+        self.assertTrue(
+            any("incompatible" in err for err in errors), errors
+        )
+        for card_task in ("video_generation", "ocr"):
+            with self.subTest(card_task=card_task):
+                errors, warnings = self._link_errors("llm", card_task)
+                self.assertEqual([], errors)
+                self.assertTrue(
+                    any("no strixd RecipeTask mapping yet" in warn for warn in warnings),
+                    warnings,
+                )
+
+
+class CatalogPathContainmentTests(unittest.TestCase):
+    def test_relative_paths_escaping_cwd_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp).resolve()
+            work = base / "work"
+            work.mkdir()
+            nested = work / "nested"
+            nested.mkdir()
+            outside = base / "outside.json"
+            outside.write_text('{"secret": true}', encoding="utf-8")
+            (work / "inside.json").write_text('{"inside": true}', encoding="utf-8")
+            os.symlink("../outside.json", work / "escape-link.json")
+            old_cwd = pathlib.Path.cwd()
+            os.chdir(work)
+            try:
+                self.assertEqual(
+                    {"inside": True}, catalog_lib.load_json("inside.json")
+                )
+                self.assertEqual(
+                    {"inside": True},
+                    catalog_lib.load_json("nested/../inside.json"),
+                )
+                for raw in (
+                    "../outside.json",
+                    "nested/../../outside.json",
+                    "escape-link.json",
+                ):
+                    with self.subTest(raw=raw):
+                        with self.assertRaises(ValueError) as caught:
+                            catalog_lib.load_json(raw)
+                        self.assertIn("escapes current directory", str(caught.exception))
+                        with self.assertRaises(ValueError):
+                            catalog_lib._resolve_path(raw)
+                self.assertEqual(outside, catalog_lib._resolve_path(outside))
+            finally:
+                os.chdir(old_cwd)
 
 
 if __name__ == "__main__":
