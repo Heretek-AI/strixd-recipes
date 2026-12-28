@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import tomllib
 import unittest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -348,6 +349,88 @@ class BuildCatalogTests(unittest.TestCase):
             self.assertNotEqual(0, result.returncode, result.stdout)
             self.assertFalse((root / "dist" / "catalog.json").exists())
             self.assertFalse((root / "dist" / "catalog-v2.json").exists())
+
+
+class ShippedCatalogCompletenessTests(unittest.TestCase):
+    """Build from the real shipped recipes/tunes tree, not only fixtures."""
+
+    def _shipped_ids(self) -> tuple[list[str], list[str]]:
+        recipe_ids = []
+        for path in sorted((REPO_ROOT / "recipes").rglob("*.toml")):
+            data = tomllib.loads(path.read_text(encoding="utf-8"))
+            recipe_ids.append(data["id"])
+        tune_ids = []
+        for path in sorted((REPO_ROOT / "tunes").glob("*.toml")):
+            data = tomllib.loads(path.read_text(encoding="utf-8"))
+            tune_ids.append(data["id"])
+        return sorted(recipe_ids), sorted(tune_ids)
+
+    def _copy_shipped_tree(self, root: pathlib.Path) -> pathlib.Path:
+        scripts_dir = root / "scripts"
+        scripts_dir.mkdir(parents=True, exist_ok=True)
+        for name in ("validate-recipes.py", "build-catalog.py"):
+            shutil.copy2(REPO_ROOT / "scripts" / name, scripts_dir / name)
+        shutil.copytree(REPO_ROOT / "recipes", root / "recipes")
+        shutil.copytree(REPO_ROOT / "tunes", root / "tunes")
+        return scripts_dir / "build-catalog.py"
+
+    def _build_shipped_tree(self, root: pathlib.Path):
+        builder = self._copy_shipped_tree(root)
+        return subprocess.run(
+            [sys.executable, str(builder), "--strict-kits"],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_shipped_tree_build_emits_every_recipe_and_tune(self):
+        expected_recipes, expected_tunes = self._shipped_ids()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            result = self._build_shipped_tree(root)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertIn(
+                f"with {len(expected_tunes)} tune(s) and {len(expected_recipes)} recipe(s)",
+                result.stdout,
+            )
+            catalog_path = root / "dist" / "catalog-v2.json"
+            self.assertTrue(catalog_path.is_file())
+            self.assertFalse((root / "dist" / "catalog.json").exists())
+            catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+            emitted_recipes = [recipe["id"] for recipe in catalog["recipes"]]
+            emitted_tunes = [tune["id"] for tune in catalog["tunes"]]
+            self.assertEqual(expected_recipes, emitted_recipes)
+            self.assertEqual(expected_tunes, emitted_tunes)
+            self.assertEqual(len(expected_recipes), len(emitted_recipes))
+            self.assertEqual(len(expected_tunes), len(emitted_tunes))
+            self.assertTrue(
+                all(
+                    recipe["schema"] == "strixd.recipe.v2"
+                    for recipe in catalog["recipes"]
+                )
+            )
+            self.assertTrue(
+                all(tune["schema"] == "strixd.tune.v1" for tune in catalog["tunes"])
+            )
+
+    def test_committed_catalog_matches_shipped_tree_and_rebuild(self):
+        expected_recipes, expected_tunes = self._shipped_ids()
+        committed_path = REPO_ROOT / "dist" / "catalog-v2.json"
+        committed = json.loads(committed_path.read_text(encoding="utf-8"))
+        self.assertEqual("strixd.catalog.v2", committed["schema"])
+        self.assertEqual(
+            expected_recipes, [recipe["id"] for recipe in committed["recipes"]]
+        )
+        self.assertEqual(expected_tunes, [tune["id"] for tune in committed["tunes"]])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            result = self._build_shipped_tree(root)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertEqual(
+                committed_path.read_bytes(),
+                (root / "dist" / "catalog-v2.json").read_bytes(),
+            )
 
 
 if __name__ == "__main__":

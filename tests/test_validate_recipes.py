@@ -231,16 +231,23 @@ class TaskGateTests(unittest.TestCase):
         self.assertEqual(recipe_task_enum, catalog_lib.RECIPE_TASKS)
         self.assertEqual(
             {
+                "chat": {"llm"},
+                "chat_vision": {"llm"},
+                "embedding": {"embedding"},
+                "reranking": {"rerank"},
                 "asr": {"asr"},
                 "tts": {"tts"},
                 "image_generation": {"image"},
+                "video_generation": set(),
                 "decide": {"decision"},
+                "ocr": set(),
             },
-            {
-                key: catalog_lib.TASK_TO_RECIPE[key]
-                for key in ("asr", "tts", "image_generation", "decide")
-            },
+            catalog_lib.TASK_TO_RECIPE,
         )
+        mapped_recipe_tasks = set().union(*catalog_lib.TASK_TO_RECIPE.values())
+        self.assertEqual(catalog_lib.RECIPE_TASKS, mapped_recipe_tasks)
+        for card_task, recipe_tasks in catalog_lib.TASK_TO_RECIPE.items():
+            self.assertLessEqual(recipe_tasks, catalog_lib.RECIPE_TASKS, card_task)
 
     def test_invalid_task_value_fails(self):
         recipe = valid_recipe()
@@ -1764,6 +1771,45 @@ class ContextAssumptionBackfillTests(unittest.TestCase):
             )
             self.assertEqual("estimated", memory.get("source"), recipe["id"])
             self.assertEqual([], validator.recipe_warnings(recipe), recipe["id"])
+
+
+class ImplementationPromptDocsTests(unittest.TestCase):
+    def test_mandatory_prompt_matches_live_schema_counts_and_metadata(self):
+        prompt_path = REPO_ROOT / "docs" / "IMPLEMENTATION_PROMPT.md"
+        text = prompt_path.read_text(encoding="utf-8")
+        recipe_count = len(list((REPO_ROOT / "recipes").rglob("*.toml")))
+        tune_count = len(list((REPO_ROOT / "tunes").glob("*.toml")))
+        files = catalog_lib.load_catalog_files(REPO_ROOT)
+        card_count = len(files["cards_doc"]["cards"])
+        profile_count = len(files["profiles_doc"]["profiles"])
+        provenance_count = len(files["provenance_doc"]["recipes"])
+        manifest_count = len(files["manifests"])
+        self.assertIn("strixd.recipe.v2", text)
+        self.assertIn("strixd.tune.v1", text)
+        self.assertIn("strixd.catalog.v2", text)
+        self.assertIn("dist/catalog-v2.json", text)
+        self.assertIn("Assignment", text)
+        for engine in sorted(validator.VALID_ENGINES):
+            self.assertIn(engine, text)
+        for task in sorted(validator.VALID_TASKS):
+            self.assertIn(task, text)
+        self.assertIn(f"{recipe_count} recipes", text)
+        self.assertIn(f"{tune_count} tunes", text)
+        self.assertIn(f"{card_count} model cards", text)
+        self.assertIn(f"{profile_count} quant profiles", text)
+        self.assertIn(f"{provenance_count} recipe", text)
+        self.assertIn(f"{manifest_count} revision-pinned manifests", text)
+        for stale in (
+            "strixd.recipe.v1",
+            "strixd.catalog.v1",
+            "dist/catalog.json",
+            "catalog.json",
+            "5 starter",
+        ):
+            self.assertNotIn(stale, text)
+        for doc in ("README.md", "AGENTS.md"):
+            self.assertIn("docs/IMPLEMENTATION_PROMPT.md", (REPO_ROOT / doc).read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

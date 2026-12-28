@@ -7,7 +7,8 @@ uses sorted JSON keys, so rebuilding from the same inputs yields
 byte-identical output. The pre-slim ``dist/catalog.json``
 (``strixd.catalog.v1``) is no longer emitted (ADR-0005 Q7 slim break).
 Refuses to write the catalog when any recipe or tune fails validation
-(see validate-recipes.py).
+(see validate-recipes.py), or when the emitted recipe/tune ids do not match
+the discovered TOML files.
 
 First-run kits (S-60, issue #13): the catalog also carries ``kits``
 — RAM tiers (``min_ram_gb`` = the tier floor, derived from the
@@ -90,6 +91,28 @@ def build_kits(recipes: list[dict], strict: bool = False) -> list[dict]:
     return kits
 
 
+def _completeness_errors(
+    kind: str, expected_ids: list[str], emitted_ids: list[str]
+) -> list[str]:
+    """Compare discovered TOML ids with the ids the catalog is about to emit."""
+    errors: list[str] = []
+    expected = set(expected_ids)
+    emitted = set(emitted_ids)
+    if len(emitted_ids) != len(emitted):
+        errors.append(f"{kind} output contains duplicate id(s)")
+    missing = sorted(expected - emitted)
+    extra = sorted(emitted - expected)
+    if missing:
+        errors.append(f"{kind} output is missing discovered id(s): {', '.join(missing)}")
+    if extra:
+        errors.append(f"{kind} output contains undiscovered id(s): {', '.join(extra)}")
+    if not errors and len(emitted_ids) != len(expected_ids):
+        errors.append(
+            f"{kind} output count {len(emitted_ids)} != discovered count {len(expected_ids)}"
+        )
+    return errors
+
+
 def _load_validator():
     validator_path = pathlib.Path(__file__).resolve().parent / "validate-recipes.py"
     spec = importlib.util.spec_from_file_location("validate_recipes", validator_path)
@@ -145,6 +168,19 @@ def main(argv: list[str] | None = None) -> int:
         (tune_data_by_path[path] for path in tune_files),
         key=lambda tune: tune["id"],
     )
+    completeness_errors = _completeness_errors(
+        "recipe",
+        [data_by_path[path]["id"] for path in recipe_files],
+        [recipe["id"] for recipe in recipes],
+    ) + _completeness_errors(
+        "tune",
+        [tune_data_by_path[path]["id"] for path in tune_files],
+        [tune["id"] for tune in tunes],
+    )
+    if completeness_errors:
+        for error in completeness_errors:
+            print(f"ERROR: {error}; catalog not written", file=sys.stderr)
+        return 1
     try:
         kits = build_kits(recipes, strict=strict_kits)
     except ValueError as err:

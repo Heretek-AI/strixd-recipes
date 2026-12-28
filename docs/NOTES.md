@@ -944,3 +944,39 @@ Commands run locally (trimmed):
 - `schemas/recipe.schema.json` regenerated from strixd-core (adds
   `kv_mib_per_1k_tokens` and updated `context_assumption` description);
   `schemas/tune.schema.json` updated; `dist/catalog-v2.json` rebuilt.
+
+## Docs sync (#241) and catalog completeness / containment tests (#277)
+
+- `docs/IMPLEMENTATION_PROMPT.md` rewritten to match the live repository:
+  `strixd.recipe.v2` Recipes + `strixd.tune.v1` Tunes bound by **Assignment**
+  in `strixd`, seven RecipeTask values across five Engines, 22 shipped
+  recipes/22 tunes, `dist/catalog-v2.json` (`strixd.catalog.v2`) with kits,
+  all schemas/validators/catalog scripts/tests, and the model-card catalog,
+  quant profiles, provenance, and pinned manifests. Removed references to the
+  retired v1 Recipe/catalog schema, 5-starter count, and legacy catalog file.
+  README/AGENTS links remain valid and now describe the current workflow.
+- `scripts/build-catalog.py` now rejects output whose Recipe/Tune ids differ
+  from the discovered TOML files (missing, extra, or duplicate ids), so
+  `--strict-kits` fails closed instead of publishing a silently incomplete
+  catalog.
+- Tests build the catalog from the shipped `recipes/` + `tunes/` tree in a
+  temporary directory and compare every id/count plus committed
+  `dist/catalog-v2.json` bytes; another test asserts a dropped Recipe file
+  fails `validate-catalog`. Added path-containment regression tests for
+  `catalog_lib._resolve_path` / `load_json` (relative escapes and symlinks),
+  complete TASK_TO_RECIPE coverage for all seven RecipeTask mappings, and a
+  docs-sync guard tying `IMPLEMENTATION_PROMPT.md` to live counts/schemas.
+- Mutation evidence (mutations applied locally then restored):
+  - Dropping `project-maya/qwen4-35b-a3b` in the builder before the fix still
+    wrote 21 recipes and passed `validate-catalog`; the new shipped-tree tests
+    failed. After the fix `build-catalog.py --strict-kits` exits 1 with
+    `ERROR: recipe output is missing discovered id(s):
+    project-maya/qwen4-35b-a3b; catalog not written` and the tests fail.
+  - Disabling the `is_relative_to` check in `catalog_lib.py` makes
+    `CatalogPathContainmentTests` fail on `../outside.json`,
+    `nested/../../outside.json`, and a symlink escape; with the check intact
+    it passes.
+- Gate: `validate-recipes.py` validated 22 recipes/22 tunes failed=0;
+  `build-catalog.py --strict-kits` wrote 22 tunes/22 recipes unchanged;
+  `validate-catalog.py` validated 57 cards/12 profiles/22 provenance/5
+  manifests failed=0; `unittest discover -s tests` ran 184 tests OK.
