@@ -39,6 +39,19 @@ def _load_validator():
 
 validator = _load_validator()
 
+
+def _load_catalog_lib():
+    path = REPO_ROOT / "scripts" / "catalog_lib.py"
+    spec = importlib.util.spec_from_file_location("catalog_lib_seam_test", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load catalog_lib from {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+catalog_lib = _load_catalog_lib()
+
 SHA64_LOWER = "a" * 64
 SHA64_UPPER = "A" * 64
 SHA40_HEX = "0123456789abcdef0123456789abcdef01234567"
@@ -203,10 +216,30 @@ class GoldenPassTests(unittest.TestCase):
 
 class TaskGateTests(unittest.TestCase):
     def test_valid_tasks_pass(self):
-        for task in ("llm", "embedding", "rerank"):
+        for task in ("llm", "embedding", "rerank", "tts", "asr", "decision", "image"):
             recipe = valid_recipe()
             recipe["task"] = task
             self.assertEqual([], validate(recipe), task)
+
+    def test_seven_modality_tasks_match_schema_enum_and_catalog_map(self):
+        schema = json.loads(
+            (REPO_ROOT / "schemas" / "recipe.schema.json").read_text(encoding="utf-8")
+        )
+        recipe_task_enum = set(schema["$defs"]["RecipeTask"]["enum"])
+        self.assertEqual(recipe_task_enum, validator.VALID_TASKS)
+        self.assertEqual(recipe_task_enum, catalog_lib.RECIPE_TASKS)
+        self.assertEqual(
+            {
+                "asr": {"asr"},
+                "tts": {"tts"},
+                "image_generation": {"image"},
+                "decide": {"decision"},
+            },
+            {
+                key: catalog_lib.TASK_TO_RECIPE[key]
+                for key in ("asr", "tts", "image_generation", "decide")
+            },
+        )
 
     def test_invalid_task_value_fails(self):
         recipe = valid_recipe()

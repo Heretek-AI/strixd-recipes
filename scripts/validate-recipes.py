@@ -23,7 +23,7 @@ VALID_ENGINES = {
     "llama-cpp",
 }
 VALID_TIERS = {"model_dir", "nvme_tier_dir"}
-VALID_TASKS = {"llm", "embedding", "rerank"}
+VALID_TASKS = {"llm", "embedding", "rerank", "tts", "asr", "decision", "image"}
 FOOTPRINT_SOURCES = {"measured", "vendor", "estimated"}
 VALID_SOURCE_SCHEMES = ("hf://", "https://", "local://")
 
