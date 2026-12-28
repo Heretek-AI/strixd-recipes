@@ -17,6 +17,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Cross-repo drift checks (S-24)
+        run: python3 scripts/check-drift.py --glossary --engines --tasks --recipe-schema --lineup-schema --ci
+
       - name: Validate recipe TOML schemas
         run: python3 scripts/validate-recipes.py
 
