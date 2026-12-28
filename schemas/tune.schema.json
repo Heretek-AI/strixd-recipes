@@ -62,7 +62,7 @@
         "runner_configuration": {
           "type": "string",
           "minLength": 1,
-          "pattern": "^\\S+$",
+          "pattern": "^(?!.*\\s)\\S+$",
           "description": "Optional Runner configuration identity (e.g. rocm-gfx1151-npu); selects the configured Runner variant / NPU device passthrough."
         }
       }

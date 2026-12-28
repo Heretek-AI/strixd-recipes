@@ -17,6 +17,7 @@ import copy
 import importlib.util
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -1277,7 +1278,7 @@ class TuneGateTests(unittest.TestCase):
             tune["launch"] = {"runner_configuration": value}
             with self.subTest(value=value):
                 self.assertEqual([], validate_tune_data(tune))
-        for value in ("", " ", "rocm gfx1151", "rocm\tgfx1151", 1, None, True):
+        for value in ("", " ", "rocm gfx1151", "rocm\tgfx1151", "runner\n", 1, None, True):
             tune = valid_tune()
             tune["launch"] = {"runner_configuration": value}
             with self.subTest(bad=value):
@@ -1599,6 +1600,10 @@ class TuneSchemaParityTests(unittest.TestCase):
             engine_schema,
         )
         self.assertEqual("strixd.tune.v1", schema["properties"]["schema"]["const"])
+        launch_pattern = schema["properties"]["launch"]["properties"][
+            "runner_configuration"
+        ]["pattern"]
+        self.assertIsNone(re.fullmatch(launch_pattern, "runner\n"))
 
     def test_recipe_schema_parity_is_slim_v2(self):
         schema = json.loads(
