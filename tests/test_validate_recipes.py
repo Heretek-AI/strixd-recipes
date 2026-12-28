@@ -1235,6 +1235,25 @@ class TuneGateTests(unittest.TestCase):
         tune["launch"] = {}
         self.assertEqual([], validate_tune_data(tune))
 
+    def test_runner_configuration_allowlisted_and_validated(self):
+        # #234 sibling seam: Tune.launch.runner_configuration selects a
+        # configured Runner variant (e.g. rocm-gfx1151-npu) and mirrors the
+        # strixd-core TuneLaunch validation (non-empty, no whitespace).
+        for value in ("rocm-gfx1151-npu", "rocm-gfx1151"):
+            tune = valid_tune()
+            tune["launch"] = {"runner_configuration": value}
+            with self.subTest(value=value):
+                self.assertEqual([], validate_tune_data(tune))
+        for value in ("", " ", "rocm gfx1151", "rocm\tgfx1151", 1, None, True):
+            tune = valid_tune()
+            tune["launch"] = {"runner_configuration": value}
+            with self.subTest(bad=value):
+                errors = validate_tune_data(tune)
+                self.assertTrue(
+                    any("launch.runner_configuration" in err for err in errors),
+                    errors,
+                )
+
     def test_sentinel_bool_exact(self):
         for value, ok in (
             (True, True),
