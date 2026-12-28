@@ -23,7 +23,7 @@ VALID_ENGINES = {
     "llama-cpp",
 }
 VALID_TIERS = {"model_dir", "nvme_tier_dir"}
-VALID_TASKS = {"llm", "embedding", "rerank"}
+VALID_TASKS = {"llm", "embedding", "rerank", "tts", "asr", "decision", "image"}
 FOOTPRINT_SOURCES = {"measured", "vendor", "estimated"}
 VALID_SOURCE_SCHEMES = ("hf://", "https://", "local://")
 
@@ -77,7 +77,7 @@ MEMORY_KEYS = {
     "source",
     "measured_on",
 }
-TUNE_LAUNCH_KEYS = {"extra_args", "sentinel"}
+TUNE_LAUNCH_KEYS = {"extra_args", "sentinel", "runner_configuration"}
 ARTIFACT_KEYS = {"kind", "tier", "source", "revision", "sha256"}
 COMPONENT_KEYS = {"tier", "source", "revision", "sha256"}
 
@@ -370,6 +370,16 @@ def validate_tune(data: dict, path: pathlib.Path | None = None) -> list[str]:
                     )
             if "sentinel" in launch and not isinstance(launch["sentinel"], bool):
                 errors.append("launch.sentinel must be a boolean")
+            if "runner_configuration" in launch:
+                config = launch["runner_configuration"]
+                if (
+                    not isinstance(config, str)
+                    or not config
+                    or any(ch.isspace() for ch in config)
+                ):
+                    errors.append(
+                        "launch.runner_configuration must be a non-empty string without whitespace"
+                    )
     for key in TUNE_RESERVED_TOGGLES:
         if key in data and not isinstance(data[key], bool):
             errors.append(f"{key} must be a boolean")

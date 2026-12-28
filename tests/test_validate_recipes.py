@@ -17,6 +17,7 @@ import copy
 import importlib.util
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -38,6 +39,19 @@ def _load_validator():
 
 
 validator = _load_validator()
+
+
+def _load_catalog_lib():
+    path = REPO_ROOT / "scripts" / "catalog_lib.py"
+    spec = importlib.util.spec_from_file_location("catalog_lib_seam_test", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load catalog_lib from {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+catalog_lib = _load_catalog_lib()
 
 SHA64_LOWER = "a" * 64
 SHA64_UPPER = "A" * 64
@@ -203,10 +217,30 @@ class GoldenPassTests(unittest.TestCase):
 
 class TaskGateTests(unittest.TestCase):
     def test_valid_tasks_pass(self):
-        for task in ("llm", "embedding", "rerank"):
+        for task in ("llm", "embedding", "rerank", "tts", "asr", "decision", "image"):
             recipe = valid_recipe()
             recipe["task"] = task
             self.assertEqual([], validate(recipe), task)
+
+    def test_seven_modality_tasks_match_schema_enum_and_catalog_map(self):
+        schema = json.loads(
+            (REPO_ROOT / "schemas" / "recipe.schema.json").read_text(encoding="utf-8")
+        )
+        recipe_task_enum = set(schema["$defs"]["RecipeTask"]["enum"])
+        self.assertEqual(recipe_task_enum, validator.VALID_TASKS)
+        self.assertEqual(recipe_task_enum, catalog_lib.RECIPE_TASKS)
+        self.assertEqual(
+            {
+                "asr": {"asr"},
+                "tts": {"tts"},
+                "image_generation": {"image"},
+                "decide": {"decision"},
+            },
+            {
+                key: catalog_lib.TASK_TO_RECIPE[key]
+                for key in ("asr", "tts", "image_generation", "decide")
+            },
+        )
 
     def test_invalid_task_value_fails(self):
         recipe = valid_recipe()
@@ -1235,6 +1269,25 @@ class TuneGateTests(unittest.TestCase):
         tune["launch"] = {}
         self.assertEqual([], validate_tune_data(tune))
 
+    def test_runner_configuration_allowlisted_and_validated(self):
+        # #234 sibling seam: Tune.launch.runner_configuration selects a
+        # configured Runner variant (e.g. rocm-gfx1151-npu) and mirrors the
+        # strixd-core TuneLaunch validation (non-empty, no whitespace).
+        for value in ("rocm-gfx1151-npu", "rocm-gfx1151"):
+            tune = valid_tune()
+            tune["launch"] = {"runner_configuration": value}
+            with self.subTest(value=value):
+                self.assertEqual([], validate_tune_data(tune))
+        for value in ("", " ", "rocm gfx1151", "rocm\tgfx1151", "runner\n", 1, None, True):
+            tune = valid_tune()
+            tune["launch"] = {"runner_configuration": value}
+            with self.subTest(bad=value):
+                errors = validate_tune_data(tune)
+                self.assertTrue(
+                    any("launch.runner_configuration" in err for err in errors),
+                    errors,
+                )
+
     def test_sentinel_bool_exact(self):
         for value, ok in (
             (True, True),
@@ -1547,6 +1600,10 @@ class TuneSchemaParityTests(unittest.TestCase):
             engine_schema,
         )
         self.assertEqual("strixd.tune.v1", schema["properties"]["schema"]["const"])
+        launch_pattern = schema["properties"]["launch"]["properties"][
+            "runner_configuration"
+        ]["pattern"]
+        self.assertIsNone(re.fullmatch(launch_pattern, "runner\n"))
 
     def test_recipe_schema_parity_is_slim_v2(self):
         schema = json.loads(

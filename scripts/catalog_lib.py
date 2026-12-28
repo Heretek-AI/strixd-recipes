@@ -46,14 +46,14 @@ TASK_TO_RECIPE = {
     "chat_vision": {"llm"},
     "embedding": {"embedding"},
     "reranking": {"rerank"},
-    "asr": set(),
-    "tts": set(),
-    "image_generation": set(),
+    "asr": {"asr"},
+    "tts": {"tts"},
+    "image_generation": {"image"},
     "video_generation": set(),
-    "decide": set(),
+    "decide": {"decision"},
     "ocr": set(),
 }
-RECIPE_TASKS = {"llm", "embedding", "rerank"}
+RECIPE_TASKS = {"llm", "embedding", "rerank", "tts", "asr", "decision", "image"}
 BACKENDS = {"gpu_hip", "npu"}
 SPECULATIVE_KINDS = {"mtp", "dflash", "dflash2", "dfly2", "dspark", "fermion-eagle3"}
 KV_MODES = {"f16", "q8", "k8v4", "k4v8", "q4"}
