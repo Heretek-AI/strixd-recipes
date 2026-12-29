@@ -9,6 +9,10 @@ permissions:
   contents: read
 
 jobs:
+  shared:
+    name: Shared checks
+    uses: Heretek-AI/.github/.github/workflows/checks.yml@0bf1c007012cc22ef1e0f143f6845b908c9c0427 # main
+
   validate:
     name: Validate strixd recipes
     runs-on: ubuntu-24.04
@@ -51,3 +55,19 @@ jobs:
           echo "${actionlint_sha256}  ${actionlint_tmpdir}/actionlint.tar.gz" | sha256sum -c -
           tar -xzf "$actionlint_tmpdir/actionlint.tar.gz" -C "$actionlint_tmpdir" actionlint
           "$actionlint_tmpdir/actionlint" .github/workflows/*.yml
+
+  # The one result a merge depends on. List every job above under `needs`.
+  required:
+    name: Required
+    # Runs even when a job above failed: GitHub counts a skipped check as passed.
+    if: always()
+    needs: [shared, validate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job above must have succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.value.result)\t\(.key)"'
+          echo "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")' > /dev/null
